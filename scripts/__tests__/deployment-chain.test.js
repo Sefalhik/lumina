@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeF
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, fillPath } from './support/sandbox.js';
+import { JOURNAL, fillPath, runSandboxed, waitForGroup } from './support/sandbox.js';
 import { DATE, EPOCH, git, inService, isLocked, layOut, lines, paths, read, releaseName } from './support/site.js';
 
 // The four deployment scripts together, each one the real one, from the first release of an empty
@@ -108,7 +108,7 @@ const at = (minute) => ({
 const named = (sha, minute) => releaseName(sha, at(minute).STUB_STAMP);
 
 function run(box, script, args, env) {
-    const result = spawnSync(join(box.bin, 'bash'), [script, ...args], {
+    const result = runSandboxed(join(box.bin, 'bash'), [script, ...args], {
         cwd: box.root,
         encoding: 'utf8',
         env: {
@@ -262,6 +262,7 @@ describe('the deployment scripts, one after the other', () => {
 
         process.kill(-killed.pid, 'SIGKILL');
         await gone;
+        waitForGroup(killed.pid);
 
         expect(isLocked(box.site)).toBe(false);
         expect(served(box)).toBe(commit.c1);
@@ -322,6 +323,7 @@ describe('the deployment scripts, one after the other', () => {
 
         const report = `Deployment of ${commit.c2} FAILED while running "npm run build" (exit status ${status}, interrupted by a signal).`;
         expect(await ended).toBe(status);
+        waitForGroup(stopped.pid);
         expect(stderr).toContain(report);
         const kept = read(join(box.site, 'shared', 'storage', 'logs', 'deployments', `${named(commit.c2, 1)}.log`));
         expect(kept).toContain('── npm run build');

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     cpSync,
@@ -18,7 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, callsIn, failingWhenFull, fillPath, locate } from './support/sandbox.js';
+import { JOURNAL, callsIn, failingWhenFull, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import {
     DATE,
     EPOCH,
@@ -182,7 +181,7 @@ function deploy(
     const letGo = locked ? holdLock(box.site) : () => {};
     let result;
     try {
-        result = spawnSync(join(box.root, bin, 'bash'), [join(release, 'scripts', 'deploy.sh'), ...args], {
+        result = runSandboxed(join(box.root, bin, 'bash'), [join(release, 'scripts', 'deploy.sh'), ...args], {
             cwd,
             encoding: 'utf8',
             env: {

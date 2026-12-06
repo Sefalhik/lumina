@@ -58,13 +58,22 @@ esac
 exec ${locate('date')} "$@"
 `;
 
+// What flock answers when another process holds the lock. Any other failure — flock that cannot
+// start, a lock file it cannot open — is no answer, and must not read as a lock held.
+const HELD = 75;
+
 // Appended to a stand-in that wants to say whether a deployment lock is held while it runs: a
 // second lock on the same file is refused as long as somebody holds one.
 //
-// Asked through a descriptor of its own, with flock and nothing else: a form that runs a command
-// would need that command on the PATH of the test, and "could not run it" reads exactly like
-// "could not lock" — which is how this line once answered `held` whatever the truth was.
-export const LOCK_STATE = `if ( exec 8>> "$STUB_LOCK" && flock --nonblock 8 ) 2> /dev/null; then lock_state=free; else lock_state=held; fi`;
+// Asked through a descriptor of its own, in a subshell that lets go of it, with flock and nothing
+// else: a form that runs a command would need that command on the PATH of the test. A lock file it
+// cannot open, or a flock it cannot run, answers `unknown`: "could not ask" once read exactly like
+// "could not lock", and this line answered `held` whatever the truth was.
+export const LOCK_STATE = `lock_state=$(
+  { exec 8>> "$STUB_LOCK"; } 2> /dev/null || { echo unknown; exit; }
+  flock --nonblock --conflict-exit-code ${HELD} 8 2> /dev/null
+  case $? in 0) echo free ;; ${HELD}) echo held ;; *) echo unknown ;; esac
+)`;
 
 export const releaseName = (sha, stamp = STAMP) => `${stamp}-${sha}`;
 
@@ -132,8 +141,26 @@ export const read = (path) => (existsSync(path) && statSync(path).isFile() ? rea
 
 export const lines = (path) => (read(path) ?? '').split('\n').filter(Boolean);
 
-export const isLocked = (site) =>
-    spawnSync('flock', ['--nonblock', paths(site).lock, 'true'], { env: GIT_ENV }).status !== 0;
+/**
+ * Whether a process holds the deployment lock of a site.
+ *
+ * @param {string} site
+ * @returns {boolean}
+ */
+export function isLocked(site) {
+    const lock = paths(site).lock;
+    const result = spawnSync('flock', ['--nonblock', '--conflict-exit-code', String(HELD), lock, 'true'], {
+        encoding: 'utf8',
+        env: GIT_ENV,
+    });
+    if (result.status === 0) {
+        return false;
+    }
+    if (result.status === HELD) {
+        return true;
+    }
+    throw new Error(`flock could not tell whether ${lock} is held: ${result.error?.message ?? result.stderr.trim()}`);
+}
 
 /**
  * Holds the deployment lock of a site, as a deployment in progress does.

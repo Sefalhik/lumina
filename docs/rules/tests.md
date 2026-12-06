@@ -41,6 +41,11 @@ however small the change: three lines of regex are not exempt.
 
 - PHP tests run on PostgreSQL, database `cardascia_it_test`; never SQLite, never `cardascia_it`.
 - Never reach the network: `Http::preventStrayRequests()` is on for the whole suite.
+- Start a shell script under test with `runSandboxed` (`scripts/__tests__/support/sandbox.js`), never
+  `spawnSync`: a socket on stdin makes bash load the developer's `~/.bashrc`, and a script that
+  hangs must fail its test, not the suite. `launches-support.test.js` fails on any other launch of
+  a shell; an exception carries `// unsandboxed: <reason>` on the line just above the call.
+- After killing a process group, wait for all of it with `waitForGroup` before reading what it left.
 - A deprecation fails the suite; so does a test that checks nothing — `failOnRisky` for PHPUnit,
   `expect.requireAssertions` for Vitest.
 - Coverage: 80% enforced, 99% targeted, 100% for logic. Never exclude code to pass a threshold: a

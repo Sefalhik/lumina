@@ -37,7 +37,7 @@ fi
 
 # One deployment at a time. The gate takes the lock before it comes here and says so; a human
 # takes it now. It is held on a file descriptor: released when the last process of the deployment
-# ends, however it ends.
+# ends, however it ends — the copies of the output below excepted, which let go of it.
 if [[ -z "${DEPLOY_LOCK_FD:-}" ]]; then
   if ! { exec 9>> "${SITE}/shared/deploy.lock"; } 2> /dev/null; then
     printf 'Error: the deployment lock %s/shared/deploy.lock cannot be opened.\n' "$SITE" >&2
@@ -88,6 +88,10 @@ TARGET="${SITE}/releases/${NAME}"
 # with the report of the failure and its line in the journal (LUMN-94). A signal ignored when a
 # process starts stays ignored through exec, in every version. This script takes the signals back
 # at once: until its own traps are set below, an interruption ends it as it did before.
+#
+# They close the descriptor of the lock before they start. They outlive the deployment by a moment,
+# finishing the file, and while they held the lock a deployment started just after this one had
+# ended was refused as busy.
 OUTPUT_KEPT=20
 OUTPUTS="${SITE}/shared/storage/logs/deployments"
 OUTPUT="${OUTPUTS}/${NAME}.log"
@@ -97,7 +101,8 @@ if { mkdir -p "$OUTPUTS" && : >> "$OUTPUT"; } 2> /dev/null; then
     rm -f "${KEPT[old]}"
   done
   trap '' HUP INT TERM
-  exec > >(exec tee -a -p "$OUTPUT") 2> >(exec tee -a -p "$OUTPUT" >&2)
+  exec > >(exec {DEPLOY_LOCK_FD}>&- tee -a -p "$OUTPUT") \
+    2> >(exec {DEPLOY_LOCK_FD}>&- tee -a -p "$OUTPUT" >&2)
   trap - HUP INT TERM
 else
   printf 'Warning: %s could not be opened: what this deployment says is not kept on the server.\n' "$OUTPUT" >&2

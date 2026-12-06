@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, failingWhenFull, fillPath, locate } from './support/sandbox.js';
+import { JOURNAL, failingWhenFull, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import {
     EPOCH,
     LOCK_STATE,
@@ -99,7 +98,7 @@ function rollback(
 ) {
     const site = paths(box.site);
     // Through the link, as a human types it: <site>/current/scripts/rollback.sh.
-    const result = spawnSync(join(box.root, bin, 'bash'), [join(site.current, 'scripts', 'rollback.sh'), ...args], {
+    const result = runSandboxed(join(box.root, bin, 'bash'), [join(site.current, 'scripts', 'rollback.sh'), ...args], {
         cwd,
         encoding: 'utf8',
         env: {
@@ -442,7 +441,7 @@ describe('rollback.sh — when it cannot go through', () => {
         mkdirSync(directory, { recursive: true });
         present.forEach((part) => mkdirSync(join(box.site, part), { recursive: true }));
         cpSync(ROLLBACK, join(directory, 'rollback.sh'));
-        const result = spawnSync(join(box.bin, 'bash'), [join(directory, 'rollback.sh'), A], {
+        const result = runSandboxed(join(box.bin, 'bash'), [join(directory, 'rollback.sh'), A], {
             encoding: 'utf8',
             env: { PATH: box.bin },
         });
@@ -458,7 +457,7 @@ describe('rollback.sh — a site whose link leads nowhere', () => {
     // and `current/scripts/rollback.sh` itself is gone. This is the day the script is needed most.
     const from = (box, release) => join(box.site, 'releases', release, 'scripts', 'rollback.sh');
     const run = (box, script, args) => {
-        const result = spawnSync(join(box.bin, 'bash'), [script, ...args], {
+        const result = runSandboxed(join(box.bin, 'bash'), [script, ...args], {
             encoding: 'utf8',
             env: {
                 PATH: box.bin,

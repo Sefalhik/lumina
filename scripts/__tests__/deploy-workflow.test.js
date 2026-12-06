@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, callsIn, fillPath, locate } from './support/sandbox.js';
+import { JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
 
 // .github/workflows/deploy.yml holds the one credential that reaches a server. Two kinds of test:
 // what the file declares, read as text; and what its step does, by running the very script the
@@ -86,7 +85,7 @@ function runStep(overrides = {}, { sshExit = 0, flags = ['-e'] } = {}) {
     writeFileSync(join(root, 'step.sh'), stepScript());
 
     // What the runner does with a step that names no shell: `bash -e {0}`.
-    const result = spawnSync(join(box.bin, 'bash'), [...flags, join(root, 'step.sh')], {
+    const result = runSandboxed(join(box.bin, 'bash'), [...flags, join(root, 'step.sh')], {
         cwd: root,
         encoding: 'utf8',
         env: {
