@@ -1,9 +1,20 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     ACCEPTED_FILE,
@@ -553,8 +564,12 @@ describe('readAudit', () => {
         expect(problem).not.toContain('second line');
     });
 
-    it('says so plainly when there is nothing to quote', () => {
-        expect(read({ stdout: '', stderr: '' }).problem).toContain('`npm audit --json` did not answer.\n');
+    it('says so plainly when there is nothing to quote, and why that is a failure', () => {
+        expect(read({ stdout: '', stderr: '' }).problem).toBe(
+            '`npm audit --json` did not answer.\n' +
+                '  An audit that cannot be read is not an audit that found nothing.\n' +
+                '  → run `npm audit --json` by hand and read what it says.',
+        );
     });
 
     it.each([
@@ -610,11 +625,17 @@ describe('audit', () => {
         ]);
     });
 
-    it('fails on a composer advisory as it does on an npm one', () => {
+    it('fails on a composer advisory as it does on an npm one, and says what it is, where, and what to do', () => {
         const { problems } = run({ spawn: answering({ composer: COMPOSER_REPORT }) });
 
         expect(problems.map((problem) => problem.split(' ')[0])).toEqual([DOMPDF, SVG_LIB]);
-        expect(problems[0]).toContain('in dompdf/dompdf, reported by composer');
+        // Its title and its link come from fields of their own in composer's report: `title` and `link`.
+        expect(problems[0]).toBe(
+            `${DOMPDF} (medium) in dompdf/dompdf, reported by composer: ` +
+                'Dompdf: Embedded SVG images can leak existence of files and directories within the filesystem\n' +
+                `  https://github.com/advisories/${DOMPDF}\n` +
+                `  → update the package, or accept the advisory in ${ACCEPTED_FILE} with a reason and a review date.`,
+        );
     });
 
     it('lets one acceptance cover an advisory both ecosystems report', () => {
@@ -874,8 +895,10 @@ describe('with a project on disk', () => {
         const start = (env = {}) =>
             spawnSync(process.execPath, [join(root, 'scripts', 'audit-advisories.js')], {
                 encoding: 'utf8',
-                // Nothing but the stand-ins and node itself: a real npm or composer cannot be reached.
-                env: { PATH: `${join(root, 'bin')}:${dirname(process.execPath)}`, ...env },
+                // Nothing but the stand-ins and a link to node: a real npm or composer cannot be reached.
+                // Node's own directory is not on it — under Fedora it is /usr/bin, which holds the real
+                // composer and npm too (LUMN-158).
+                env: { PATH: join(root, 'bin'), ...env },
             });
 
         const calls = () =>
@@ -885,6 +908,8 @@ describe('with a project on disk', () => {
 
         beforeEach(() => {
             mkdirSync(join(root, 'bin'));
+            // What the stand-ins' `#!/usr/bin/env node` finds.
+            symlinkSync(process.execPath, join(root, 'bin', 'node'));
             mkdirSync(join(root, 'scripts'));
             cpSync(SCRIPT, join(root, 'scripts', 'audit-advisories.js'));
             // The copy sits outside the repository, whose package.json is what makes .js a module.
@@ -937,6 +962,24 @@ describe('with a project on disk', () => {
                 status: 1,
                 stderr: expect.stringContaining('`npm audit --json` did not answer'),
             });
+        });
+
+        // LUMN-158: the PATH also held node's own directory, and under Fedora that is /usr/bin, where
+        // the real composer lives — so "not installed" ran it. Asked of the tools themselves, this
+        // holds on any machine, wherever its node is.
+        it('lets the tools it starts reach nothing but the stand-ins and node', () => {
+            write([accept(BRACES, never), accept(SHELL_QUOTE, never)]);
+            const seen = join(root, 'path.seen');
+            writeFileSync(
+                join(root, 'bin', 'npm'),
+                '#!/usr/bin/env node\n' +
+                    "import { writeFileSync } from 'node:fs';\n" +
+                    `writeFileSync(${JSON.stringify(seen)}, process.env.PATH);\n`,
+            );
+            start();
+
+            expect(readFileSync(seen, 'utf8')).toBe(join(root, 'bin'));
+            expect(readdirSync(join(root, 'bin')).sort()).toEqual(['composer', 'node', 'npm']);
         });
 
         it('exits 1 when a tool is not installed', () => {
