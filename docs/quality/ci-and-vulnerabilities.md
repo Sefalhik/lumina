@@ -145,11 +145,16 @@ exactly as the audit prints it — `GHSA-vfj7-8cjw-p6xm`, not a URL and not in a
 spelled differently would accept nothing while looking as if it did, so it is refused. Both dates
 are real calendar dates, and the review cannot come before the acceptance.
 
-**A reason that rests on a fact gets a test of that fact.** The two acceptances of 2026-11 rest on
-`@vue/test-utils` bundling the code of `js-beautify` and never loading the installed package, whose
-dependencies carry the flaws. `scripts/__tests__/advisory-premises.test.js` reads every built file of
-`@vue/test-utils` and fails the day one loads `js-beautify` — so the update that breaks the premise
-also says the reasons need reviewing (LUMN-152).
+**A reason that rests on a fact gets a test of that fact.** The acceptances of the `glob` and
+`minimatch` flaws, first written in 2026-11 and reviewed in 2026-12, rest on two. The flawed copies
+are reached through `js-beautify` alone: an acceptance holds for an advisory and a package, whatever
+path the package arrives by, so a build tool that came to require one would be covered without a
+word. `scripts/lock-requirers.js` reads `package-lock.json` and names any copy below its fixed
+version — read from the reason, "Fixed in … only" — that something outside that chain requires
+(LUMN-163). And `@vue/test-utils` bundles the code of `js-beautify` and never loads the installed
+package: `scripts/__tests__/advisory-premises.test.js` reads every built file of `@vue/test-utils`
+and fails the day one loads it (LUMN-152). The update that breaks either fact fails that test, and
+so says the reasons need reviewing.
 
 **`reviewBy` is the last day the acceptance holds.** Until then the advisory is silent; from the
 next day the audit fails on it every morning, until the entry is removed — the flaw is fixed — or

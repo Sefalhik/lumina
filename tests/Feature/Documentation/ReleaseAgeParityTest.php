@@ -54,6 +54,59 @@ class ReleaseAgeParityTest extends TestCase
         }
     }
 
+    /**
+     * The delay holds back what Renovate proposes from npm, from the GitHub Actions — and, since
+     * LUMN-163, from Packagist. Composer was left out because Packagist was believed to give no
+     * publication date; it gives two, and Renovate reads them (`published-time`, then `time`).
+     */
+    public function test_the_delay_covers_npm_the_github_actions_and_composer(): void
+    {
+        $this->assertSame(
+            ['github-tags', 'npm', 'packagist'],
+            $this->datasourcesWithTheDelay($this->read('renovate.json5')),
+        );
+    }
+
+    #[DataProvider('delayedDatasourcesInEitherQuote')]
+    public function test_the_delayed_datasources_are_read_in_either_quote(string $config): void
+    {
+        $this->assertSame(['github-tags', 'npm', 'packagist'], $this->datasourcesWithTheDelay($config));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function delayedDatasourcesInEitherQuote(): array
+    {
+        return [
+            'apostrophes' => ["            matchDatasources: ['npm', 'github-tags', 'packagist'],\n            minimumReleaseAge: '3 days',\n"],
+            'double quotes, as Renovate rewrites it' => [
+                "            matchDatasources: [\"npm\", \"github-tags\", \"packagist\"],\n            minimumReleaseAge: \"3 days\",\n",
+            ],
+        ];
+    }
+
+    #[DataProvider('rulesThatDelayNoDatasource')]
+    public function test_a_rule_that_does_not_delay_a_list_of_datasources_is_refused(string $config): void
+    {
+        $this->expectException(AssertionFailedError::class);
+
+        $this->datasourcesWithTheDelay($config);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function rulesThatDelayNoDatasource(): array
+    {
+        return [
+            'datasources without a delay' => ["            matchDatasources: ['npm', 'packagist'],\n            groupName: 'x',\n"],
+            'commented out, so not in force' => [
+                "            // matchDatasources: ['npm', 'packagist'],\n            minimumReleaseAge: '3 days',\n",
+            ],
+        ];
+    }
+
     public function test_renovate_does_not_inherit_the_delay_from_npmrc(): void
     {
         // Renovate exempts security fixes from the release age; npm, reading .npmrc, would not.
@@ -197,6 +250,25 @@ class ReleaseAgeParityTest extends TestCase
         );
 
         return (int) $declarations[2][0];
+    }
+
+    /**
+     * The datasources of the rule that sets the release age, sorted. That rule is the one whose
+     * minimumReleaseAge follows its matchDatasources; a commented-out line is not in force.
+     *
+     * @return list<string>
+     */
+    private function datasourcesWithTheDelay(string $config): array
+    {
+        $matched = preg_match('/^\s*matchDatasources:\s*\[([^\]]*)\],\s*\n\s*minimumReleaseAge:/m', $config, $rule);
+
+        $this->assertSame(1, $matched, 'No rule of renovate.json5 sets minimumReleaseAge on a list of datasources.');
+
+        preg_match_all('/[\'"]([a-z-]+)[\'"]/', $rule[1], $datasources);
+        $covered = $datasources[1];
+        sort($covered);
+
+        return $covered;
     }
 
     private function read(string $path): string

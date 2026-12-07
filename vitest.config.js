@@ -35,8 +35,10 @@ export default defineConfig({
             // scripts/postgres-version.js reads the PostgreSQL major of CI and of the documentation
             // (LUMN-55): a line it skipped would leave a version unchecked. 100%.
             //
-            // scripts/loads-module.js holds the premise of two tolerated advisories (LUMN-152): a load
+            // scripts/loads-module.js holds the premise of the tolerated advisories (LUMN-152): a load
             // it missed would leave a reason standing on a fact that stopped being true. 100%.
+            // scripts/lock-requirers.js holds the other half (LUMN-163) — the flawed copies reached
+            // through js-beautify alone — for the same reason. 100%.
             //
             // scripts/__tests__/support/ builds the sandboxes the tests of the shell scripts run in
             // (LUMN-159): a helper that got something wrong let every test built on it pass without
@@ -57,6 +59,7 @@ export default defineConfig({
                 'scripts/verify-boot-origins.js',
                 'scripts/postgres-version.js',
                 'scripts/loads-module.js',
+                'scripts/lock-requirers.js',
                 'scripts/__tests__/support/**/*.js',
             ],
             thresholds: {
@@ -101,6 +104,12 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/loads-module.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/lock-requirers.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,

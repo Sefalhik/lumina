@@ -42,7 +42,7 @@ because nothing can read it from one place:
 
 | Where | Setting | What it governs |
 |---|---|---|
-| `renovate.json5` | `minimumReleaseAge: '3 days'`, on the `npm` and `github-tags` datasources | what Renovate proposes |
+| `renovate.json5` | `minimumReleaseAge: '3 days'`, on the `npm`, `github-tags` and `packagist` datasources | what Renovate proposes |
 | `.npmrc` | `min-release-age=3` | what an `npm install` or an `npx` typed by hand resolves |
 
 `scripts/update-frankenphp.sh` applies the same delay to the FrankenPHP binary and is not a third
@@ -72,8 +72,14 @@ is what the delay is for; an **existing tag moved** to malicious code, as happen
 `tj-actions/changed-files` in March 2025, is what pinning by SHA is for. Renovate cannot see the
 second — for a tag it reads the commit date, not the day the tag was pushed.
 
-**Composer has no such delay.** Extending it needs Packagist to expose publication dates first;
-without them, `timestamp-required` would hold every PHP update forever. Not decided yet.
+**Composer waits too, since LUMN-163.** It had none: Packagist was believed to give no publication
+date. It gives two, and Renovate reads them — `published-time`, then `time`
+(`lib/modules/datasource/packagist/schema.ts`, read on 2026-12-07). On LUMN-163 a single
+`composer update` brought Guzzle 8.6.4, published that very day.
+
+**What it does not reach.** The weekly lock file maintenance runs `composer update`, which takes the
+newest version of every transitive package: Renovate passes `--before` to npm, and Composer has no
+such option. Read the dates of a lock file maintenance pull request before merging it.
 
 Sources: [Renovate — minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/),
 [Renovate — upgrade best practices](https://docs.renovatebot.com/upgrade-best-practices/) for the
