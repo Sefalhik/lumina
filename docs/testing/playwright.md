@@ -74,6 +74,15 @@ Note: `two_factor_confirmed_at` is not in `User::$fillable` — assign it direct
 ## Playwright — misc patterns
 - `fill()` respects HTML `maxlength` — use `locator.evaluate((el) => { el.value = '...' })` to bypass it in tests that check server-side max-length validation
 - `context.addInitScript()` applies to all pages created after the call; `page.addInitScript()` applies only to that page
+- **`toBeVisible()` does not wait for a fade.** Playwright calls an element visible at any opacity, 0
+  included. An axe scan of something that fades in — DaisyUI's dropdowns, for 200 ms — measures it
+  half drawn, and fails at random on a fast machine (LUMN-157). Scan it with
+  `test.use({ reducedMotion: 'reduce' })` rather than waiting for the animation to end: DaisyUI fades
+  only under `prefers-reduced-motion: no-preference`, so the state is final at once, and the site's
+  glows freeze at their brightest — the state their contrast is checked in. Waiting for an opacity
+  ties the test to how the fade is made. Then check the premise rather than assume it: no animation
+  runs in what is scanned (`getAnimations({ subtree: true })`). Without that check, losing the
+  emulation fails at random, and only on a fast machine.
 
 ## Playwright — boot overlay
 Most E2E tests need to skip the boot sequence overlay. Use `page.addInitScript()` **before** `page.goto()`:
