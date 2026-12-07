@@ -37,6 +37,17 @@ export default defineConfig({
             //
             // scripts/loads-module.js holds the premise of two tolerated advisories (LUMN-152): a load
             // it missed would leave a reason standing on a fact that stopped being true. 100%.
+            //
+            // scripts/__tests__/support/ builds the sandboxes the tests of the shell scripts run in
+            // (LUMN-159): a helper that got something wrong let every test built on it pass without
+            // checking anything — a lock read as held when it could not be read, on 2026-12-07. Its
+            // test files are not measured: Vitest leaves out every test file, whatever the include.
+            // site.js, launches.js and coverage-scope.js are held to 100%. sandbox.js may leave one
+            // line, statement and branch uncovered, no more: the rethrow in signalGroup of an error
+            // other than ESRCH, kept without a test by decision — only an EPERM, which no test can
+            // cause safely, would reach it. A negative threshold counts what is uncovered: with a
+            // percentage, a new bare line could hide behind lines added around it.
+            // coverage-scope.test.js fails when a file held to a threshold is not measured.
             include: [
                 'resources/js/utils/**/*.js',
                 'scripts/audit-advisories.js',
@@ -46,6 +57,7 @@ export default defineConfig({
                 'scripts/verify-boot-origins.js',
                 'scripts/postgres-version.js',
                 'scripts/loads-module.js',
+                'scripts/__tests__/support/**/*.js',
             ],
             thresholds: {
                 statements: 80,
@@ -93,6 +105,30 @@ export default defineConfig({
                     branches: 100,
                     functions: 100,
                     lines: 100,
+                },
+                'scripts/__tests__/support/site.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/__tests__/support/launches.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/__tests__/support/coverage-scope.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/__tests__/support/sandbox.js': {
+                    statements: -1,
+                    branches: -1,
+                    functions: 100,
+                    lines: -1,
                 },
             },
         },

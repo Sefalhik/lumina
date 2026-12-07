@@ -14,6 +14,7 @@ import {
     existsSync,
     lstatSync,
     mkdirSync,
+    mkdtempSync,
     readdirSync,
     readFileSync,
     readlinkSync,
@@ -22,8 +23,9 @@ import {
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { BASH, locate } from './sandbox.js';
+import { BASH, locate, pause } from './sandbox.js';
 
 export const GIT_ENV = {
     ...process.env,
@@ -165,22 +167,38 @@ export function isLocked(site) {
 /**
  * Holds the deployment lock of a site, as a deployment in progress does.
  *
+ * The process that takes it leaves a mark once the lock is its own, and that mark is what is waited
+ * for: a lock somebody else holds is not one this test holds. Asking whether the lock was held, as
+ * this did before, took another's lock for this test's own.
+ *
  * @param {string} site
+ * @param {{timeoutMs?: number}} [options]
  * @returns {() => void} lets go of it
  */
-export function holdLock(site) {
+export function holdLock(site, { timeoutMs = 5000 } = {}) {
+    const marks = mkdtempSync(join(tmpdir(), 'held-lock-'));
+    const mark = join(marks, 'held');
     // One process and no child: killing it is letting go of the lock.
-    const holder = spawn(BASH, ['-c', 'exec 9>> "$1"; flock 9; exec sleep 30', 'bash', paths(site).lock], {
-        stdio: 'ignore',
-    });
-    const deadline = Date.now() + 5000;
-    while (!isLocked(site)) {
+    const holder = spawn(
+        BASH,
+        ['-c', 'exec 9>> "$1"; flock 9; : > "$2"; exec sleep 30', 'bash', paths(site).lock, mark],
+        {
+            stdio: 'ignore',
+        },
+    );
+    const letGo = () => {
+        holder.kill('SIGKILL');
+        rmSync(marks, { recursive: true, force: true });
+    };
+    const deadline = Date.now() + timeoutMs;
+    while (!existsSync(mark)) {
         if (Date.now() > deadline) {
-            holder.kill('SIGKILL');
+            letGo();
             throw new Error('The deployment lock could not be taken for the test.');
         }
+        pause(20);
     }
-    return () => holder.kill('SIGKILL');
+    return letGo;
 }
 
 /**

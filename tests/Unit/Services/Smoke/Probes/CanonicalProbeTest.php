@@ -57,4 +57,15 @@ class CanonicalProbeTest extends TestCase
 
         $this->assertBlocks($check, '/fr → http://lumina.test/fr');
     }
+
+    public function test_it_blocks_on_a_page_without_a_canonical(): void
+    {
+        // A page that names no canonical at all is no better than one naming the wrong host: what
+        // cannot be read fails, it does not pass for empty.
+        $page = str_replace('<link rel="canonical" href="'.self::SITE.'/fr">', '', self::deployedPage('fr', '/fr', 'Biographie fr'));
+        $this->assertStringNotContainsString('canonical', $page);
+        $check = $this->check(['GET '.self::SITE.'/fr' => fn () => Http::response($page)]);
+
+        $this->assertBlocks($check, '/fr → none');
+    }
 }
