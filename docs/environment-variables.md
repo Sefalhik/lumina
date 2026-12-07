@@ -109,5 +109,10 @@ Two of them are worth a sentence anyway:
 |---|---|
 | `ANTHROPIC_API_KEY` | Since LUMN-29 the translated content ships **with the deployment**, in `database/data/homepage-content.php`. Neither `i18n:translate` nor `cms:translate` runs on a server. A key that is never used can only be leaked |
 | `OCTANE_SERVER`, `OCTANE_HTTPS` | Octane is the development server. alwaysdata serves through Apache |
-| `PHP_INI_SCAN_DIR` | Points at a local FrankenPHP build |
 | `SMOKE_BASIC_USER`, `SMOKE_BASIC_PASSWORD`, `SMOKE_TIMEOUT` | `deploy:smoke` looks at a deployment **from the outside**, so it runs on a developer's machine or a CI runner — never on the server it probes. Putting the Basic credentials in the server's `.env` would store the password to the door inside the room it guards, for a command that host never runs. Same reasoning as `ANTHROPIC_API_KEY` above. In CI they are GitHub environment secrets |
+
+FrankenPHP's development settings are no variable at all: they are in the `php_ini` block of the
+`Caddyfile`, which `npm start` alone reads —
+[The development server](architecture.md#the-development-server). Until LUMN-153 `.env` named their
+directory in `PHP_INI_SCAN_DIR`, which reached every PHP the application started and left it without
+its extensions.

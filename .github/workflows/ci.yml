@@ -38,10 +38,6 @@ jobs:
           --health-retries 5
 
     env:
-      # PHPStan parallel workers don't inherit PHP_INI_SCAN_DIR from the parent
-      # process — same issue as local (Ubuntu APT install, conf.d not auto-scanned
-      # by child processes). Without this, workers fail with Class "Phar" not found.
-      PHP_INI_SCAN_DIR: /etc/php/8.5/cli/conf.d
       # Override phpunit.xml defaults (port 5433 → 5432 for GH Actions service)
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1

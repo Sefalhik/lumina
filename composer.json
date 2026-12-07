@@ -67,8 +67,8 @@
             "@php -d pcov.enabled=1 scripts/check-coverage.php --min=80"
         ],
         "analyse": [
-            "PHP_INI_SCAN_DIR=/etc/php/8.5/cli/conf.d ./vendor/bin/phpstan analyse",
-            "PHP_INI_SCAN_DIR=/etc/php/8.5/cli/conf.d ./vendor/bin/phpstan analyse -c phpstan-tests.neon"
+            "./vendor/bin/phpstan analyse",
+            "./vendor/bin/phpstan analyse -c phpstan-tests.neon"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

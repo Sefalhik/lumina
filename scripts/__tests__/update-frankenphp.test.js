@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import {
     chmodSync,
     existsSync,
+    lstatSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -202,6 +203,9 @@ function aRelease({ tag = LATEST, age = 10 * DAY, asset = {}, ...overrides } = {
  * @param {object} box       a sandbox
  * @param {object} [options] what the outside world answers
  */
+// What ./frankenphp holds, when it is a file: a first install may meet a directory or a link there.
+const binaryAt = (path) => (lstatSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, 'utf8') : null);
+
 function run(
     box,
     {
@@ -265,7 +269,7 @@ function run(
         asked: requests.filter((call) => call.at(-1).startsWith('https://api.github.com/')),
         downloads: requests.filter((call) => !call.at(-1).startsWith('https://api.github.com/')),
         elevated: calls.filter(([tool]) => tool === 'sudo'),
-        binary: existsSync(binary) ? readFileSync(binary, 'utf8') : null,
+        binary: binaryAt(binary),
         executable: isExecutable(binary),
         leftovers: readdirSync(box.tmp),
     };
@@ -323,14 +327,67 @@ describe('update-frankenphp.sh — the nominal update', () => {
         expect(result.downloads).toEqual([]);
         expectNothingInstalled(result, NEW_BINARY);
     });
+});
 
-    it('refuses to run where there is no binary to update', () => {
+// LUMN-153: a fresh clone has no binary, and the script used to refuse to run without one — the one
+// road that verifies what it installs was closed to the first install. No binary is now older than
+// every release: the same checks apply, and the same refusals.
+describe('update-frankenphp.sh — the first install', () => {
+    it('installs, where there is no binary yet, the highest release old enough, verified as an update is', () => {
         const result = run(sandbox({ current: null }));
 
+        expectInstalled(result);
+        expect(result.downloads).toHaveLength(1);
+        expect(result.stdout).toContain('FrankenPHP install available');
+        expect(result.stdout).toContain('Current    none');
+        expect(result.stdout).toContain(`SHA-256 verified ${sha256(NEW_BINARY)}`);
+        expect(result.stdout).toContain('Installed v1.13.0');
+        expect(result.stdout).not.toContain('Updated');
+    });
+
+    it('refuses a download whose SHA-256 is not the published one, and leaves no binary behind', () => {
+        const result = run(sandbox({ current: null }), { served: OTHER_BINARY });
+
         expect(result.status).toBe(1);
-        expect(result.stderr).toContain('./frankenphp not found');
-        expect(result.requests).toEqual([]);
+        expect(result.stderr).toContain(`the downloaded file is not the ${ASSET} that release v1.13.0 publishes.`);
         expect(result.binary).toBeNull();
+        expect(result.elevated).toEqual([]);
+        expect(result.leftovers).toEqual([]);
+    });
+
+    it('holds back a release too young, as for an update, and installs nothing', () => {
+        const result = run(sandbox({ current: null }), { release: aRelease({ age: DAY }) });
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('FrankenPHP v1.13.0 is held back');
+        expect(result.stdout).toContain('Current     none');
+        expect(result.downloads).toEqual([]);
+        expect(result.binary).toBeNull();
+    });
+
+    it('asks first, and installs nothing when the answer is no', () => {
+        const result = run(sandbox({ current: null }), { args: [], input: 'n\n' });
+
+        expect(result.stdout).toContain('Proceed? [y/N]');
+        expect(result.stdout).toContain('Aborted.');
+        expect(result.downloads).toEqual([]);
+        expect(result.binary).toBeNull();
+    });
+
+    // `mv` onto a directory moves the download into it; a dangling link would be replaced by a file
+    // nobody asked for. Neither is "no binary".
+    it.each([
+        ['a directory', (path) => mkdirSync(path)],
+        ['a link to nothing', (path) => symlinkSync('nowhere', path)],
+    ])('refuses, asking nothing of GitHub, a ./frankenphp that is %s', (_, make) => {
+        const box = sandbox({ current: null });
+        make(join(box.project, 'frankenphp'));
+        const result = run(box);
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('./frankenphp is there but is not a file.');
+        expect(result.requests).toEqual([]);
+        expect(lstatSync(join(box.project, 'frankenphp')).isFile()).toBe(false);
     });
 });
 
@@ -1014,13 +1071,6 @@ describe('update-frankenphp.sh — what the mechanical pass found', () => {
         expect(result.stderr).toContain('could not determine current FrankenPHP version');
         expect(result.requests).toEqual([]);
         expect(result.binary).toBe(current);
-    });
-
-    it('says one thing, and stops, when there is no binary at all', () => {
-        const result = run(sandbox({ current: null }));
-
-        expect(result.stderr).toContain('./frankenphp not found');
-        expect(result.stderr).not.toContain('could not determine');
     });
 
     it.each([

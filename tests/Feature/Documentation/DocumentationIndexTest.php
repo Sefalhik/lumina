@@ -220,11 +220,13 @@ class DocumentationIndexTest extends TestCase
     }
 
     /**
-     * @return list<string> CLAUDE.md and every reference document, as repository-relative paths
+     * @return list<string> CLAUDE.md, the README and every reference document, as repository-relative
+     *                      paths. The README is what a newcomer reads first: three of its links led
+     *                      nowhere, unseen, until LUMN-153 added it here.
      */
     private function documentation(): array
     {
-        return ['CLAUDE.md', ...$this->referenceDocuments()];
+        return ['CLAUDE.md', 'README.md', ...$this->referenceDocuments()];
     }
 
     /** @return list<string> */

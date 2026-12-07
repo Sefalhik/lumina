@@ -27,6 +27,13 @@ Without `--force`, no answer is a refusal too: at the end of the input, or on a 
 ends — `printf y` piped in — the script says `Aborted: no answer.` and exits 0, as after `n`. Until
 2026-11-07 it stopped on `read` itself, under `set -e`: exit 1, and not a word.
 
+**A fresh clone gets its first binary the same way** (LUMN-153). With no `./frankenphp` at all, the
+script reads the version in place as older than every release: the same release is chosen, through
+the same three checks, and the summary says *install* rather than *update*. Until then it refused to
+run without a binary, so the first one — the one every other is compared with — could only come in
+unverified. A `./frankenphp` that is there but is not a file is refused: `mv` would put the download
+inside a directory, and replace a dangling link with a file nobody asked for.
+
 ### What each check is worth
 
 **The checksum proves the file is the one GitHub holds, and nothing more.** It catches a truncated

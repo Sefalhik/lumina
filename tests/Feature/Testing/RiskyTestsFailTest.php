@@ -58,11 +58,9 @@ class RiskyTestsFailTest extends TestCase
             }
             PHP);
 
-        // PHP_INI_SCAN_DIR unset as in ComplexityThresholdsTest: the local .env points it at
-        // FrankenPHP's configuration. No coverage: phpunit.xml configures a report, which a nested
-        // run under PCOV would otherwise produce.
+        // No coverage: phpunit.xml configures a report, which a nested run under PCOV would otherwise
+        // produce.
         return Process::path(base_path())
-            ->env(['PHP_INI_SCAN_DIR' => false])
             ->run(['vendor/bin/phpunit', '--configuration', 'phpunit.xml', '--no-coverage', $file]);
     }
 }
