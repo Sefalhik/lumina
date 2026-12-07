@@ -129,7 +129,14 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
 test.describe('Accessibility — home page, mobile menu open', () => {
     // The desktop scan never sees the mobile menu: it is display:none above the
     // md breakpoint. Here it is open, so axe checks its links in every theme.
-    test.use({ viewport: { width: 390, height: 844 } });
+    //
+    // With motion reduced, for two reasons (LUMN-157). DaisyUI fades the menu in for 200 ms, and
+    // only under prefers-reduced-motion: no-preference; toBeVisible() waits for none of it, since
+    // Playwright calls an element at opacity 0 visible. axe measured the links half drawn, and
+    // failed at random on a fast machine. Reduced, the menu opens in its final state: nothing to
+    // wait for. And every glow is frozen at its brightest, the state its contrast is lowest in —
+    // the scan is stricter, not only steadier.
+    test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
     for (const theme of THEMES) {
         test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
@@ -138,8 +145,12 @@ test.describe('Accessibility — home page, mobile menu open', () => {
             await page.goto('/fr/');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
+            const menu = page.locator('#mobile-menu');
             await page.getByRole('button', { name: 'Menu' }).click();
-            await expect(page.locator('#mobile-menu a').first()).toBeVisible();
+            await expect(menu.locator('a').first()).toBeVisible();
+            // The premise of the scan, checked rather than assumed: nothing in the menu is moving.
+            // Without it, losing the reduced motion would fail at random, and only on a fast machine.
+            expect(await menu.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
