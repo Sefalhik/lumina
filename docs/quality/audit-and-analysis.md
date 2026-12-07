@@ -221,11 +221,19 @@ favour of `expectExceptionMessageIsOrContains()`; nothing had reported them. The
 - Annotate `public array $translatable` on translatable models with `/** @var list<string> */`
 - Never use `@phpstan-ignore` without a written justification comment
 
-### PHP_INI_SCAN_DIR
-PHPStan's ReactPHP worker processes don't inherit the conf.d scan path from the parent process.
-The `analyse` script in `composer.json` always exports `PHP_INI_SCAN_DIR=/etc/php/8.5/cli/conf.d`
-so that `phar.so` (and other extensions) are loaded in child processes too.
-Without this, child workers fail with `Class "Phar" not found`.
+### No `PHP_INI_SCAN_DIR`
 
-It points at a local FrankenPHP build and has no business on a server:
-[Environment variables](../environment-variables.md#deliberately-absent-from-preprod-and-production).
+Nothing in the project sets `PHP_INI_SCAN_DIR`, and nothing should. Until LUMN-153 `.env` pointed it
+at FrankenPHP's development settings, and PHPStan failed with `Class "Phar" not found`. The cause
+was the opposite of what this page said then. Larastan boots Laravel, Dotenv copies `.env` into the
+environment of the process, and PHPStan's workers, its children, **inherited** the variable: they
+read that directory alone, which holds no extension — 21 modules out of 56, measured on Fedora.
+Exporting the command line's own directory before each command hid it, because Dotenv does not
+overwrite a variable already set; but that directory exists on Ubuntu alone, and everywhere else
+the export broke the main process too.
+
+`ChildPhpProcessTest` fails when a PHP the application starts loses its extensions — under the
+developer's `.env`, and under `.env.example` as a fresh clone gets it — and when a tool of the
+project sets the variable again: on Ubuntu, CI's system, the old export still works, so nothing
+else would notice. FrankenPHP's development
+settings are in the `Caddyfile`: [The development server](../architecture.md#the-development-server).

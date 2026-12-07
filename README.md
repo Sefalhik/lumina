@@ -17,22 +17,99 @@ Personal website and portfolio of **Laurent Bernard-Cardascia** — Lead Develop
 
 ## Requirements
 
-- PHP 8.5+
+- PHP 8.5 command line, with `pdo_pgsql` and `pcov` — `composer install` names any other extension
+  missing
+- Composer 2
 - PostgreSQL 18 or later (local port: 5433) — production runs 18
 - Node.js 24+ (`engines` in `package.json`)
-- [mkcert](https://github.com/FiloSottile/mkcert) for local HTTPS
+- [mkcert](https://github.com/FiloSottile/mkcert) for local HTTPS, and `certutil` (`nss-tools` on
+  Fedora, `libnss3-tools` on Debian) to trust it without root
+- `curl`, `jq` and `sha256sum`, which fetch and verify the FrankenPHP binary
+- `setcap` (`libcap`), and an entry in `/etc/hosts`
 
 ## Installation
 
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-# Configure DB_* and ADMIN_* in .env (see Environment variables section below)
-php artisan migrate
-php artisan db:seed --class=AdminSeeder   # creates the admin role + account
-npm install
-```
+A fresh clone, from nothing to `npm start`. Steps marked **root** change the machine rather than the
+repository; each is needed once per machine.
+
+1. **PHP's command line, set for development — root.** A distribution's default `php.ini` is a
+   production one: on Fedora, PCOV is off (the tests and the pre-commit hook then run nothing),
+   128 MB stops PHPStan, and assertions are compiled away. The settings are in the repository:
+
+   ```bash
+   sudo install -D -m 644 config/php/cli-development.ini /etc/php.d/99-lumina.ini
+   # Debian, Ubuntu: /etc/php/8.5/cli/conf.d/99-lumina.ini — `php --ini` names the directory elsewhere
+   ```
+
+2. **Dependencies.**
+
+   ```bash
+   composer install
+   npm install
+   ```
+
+3. **Environment.** Copy the example, then fill in `DB_USERNAME`, `DB_PASSWORD` and the `ADMIN_*`
+   block, which seeds the admin account — [Environment variables](docs/environment-variables.md).
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+4. **Database.** A PostgreSQL role and a database it owns, on port 5433, as `.env` names them; then
+   the schema, the admin account and the homepage content:
+
+   ```bash
+   createdb -h 127.0.0.1 -p 5433 cardascia_it
+   php artisan migrate
+   php artisan db:seed
+   ```
+
+5. **The FrankenPHP binary.** Fetched from its GitHub release and verified — origin, release age,
+   SHA-256 — by the same script that updates it:
+   [The FrankenPHP binary](docs/dependencies/frankenphp.md#the-frankenphp-binary).
+
+   ```bash
+   npm run update:frankenphp
+   ```
+
+6. **Port 443 for the binary — root.** The capability belongs to the file, and is lost each time the
+   binary is replaced: `npm run update:frankenphp` restores it when it can, and prints this command
+   when it cannot.
+
+   ```bash
+   sudo setcap cap_net_bind_service=+ep ./frankenphp
+   ```
+
+7. **Octane's worker**, which FrankenPHP starts the application with. Generated, so not in the
+   repository: a copy of Octane's own.
+
+   ```bash
+   cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/frankenphp-worker.php
+   ```
+
+8. **Certificates.** mkcert's authority, trusted by the browser, and a certificate for the
+   development host. `TRUST_STORES=nss` puts the authority in the browsers' own stores only, without
+   root; `mkcert -install` alone writes it to the system's, which takes root. Vite runs
+   `mkcert -install` on its own at each start: keep the variable exported in the shell that runs
+   `npm start`.
+
+   ```bash
+   export TRUST_STORES=nss
+   mkcert -install
+   mkdir -p storage/certs
+   mkcert -cert-file storage/certs/cert.pem -key-file storage/certs/key.pem dev.cardascia-it.org
+   ```
+
+9. **The host name — root.** Add this line to `/etc/hosts`:
+
+   ```
+   127.0.0.1 dev.cardascia-it.org
+   ```
+
+10. **Start**: `npm start`, then <https://dev.cardascia-it.org>. PHP's development settings for the
+    server are in the `Caddyfile`, and need no step:
+    [The development server](docs/architecture.md#the-development-server).
 
 ## Admin CMS
 
@@ -72,7 +149,7 @@ php artisan cms:translate --force       # Translate every field again
 Only what needs it is translated: a missing key, a key whose French changed, or one a failed run
 left owed. The translations in the repository — and, for CMS content, in the database — are the
 reference: nothing expires, and a correction made by hand survives. Details, and the registry
-`lang/.translation-sources.json` to commit with the files: [docs/i18n.md](docs/i18n.md).
+`lang/.translation-sources.json` to commit with the files: [docs/i18n/README.md](docs/i18n/README.md).
 
 The list of CMS models to translate is declared in `config/i18n.php` under `cms_models`.
 
@@ -82,10 +159,8 @@ The list of CMS models to translate is declared in `config/i18n.php` under `cms_
 npm start
 ```
 
-Starts FrankenPHP (HTTPS on `https://dev.cardascia-it.org`) and Vite HMR in parallel.
-
-> Requires a `/etc/hosts` entry: `127.0.0.1 dev.cardascia-it.org`
-> and mkcert certificates in `storage/certs/` (`cert.pem` + `key.pem`).
+Starts FrankenPHP (HTTPS on `https://dev.cardascia-it.org`) and Vite HMR in parallel. What it needs
+the first time is in [Installation](#installation).
 
 ## Authentication
 
@@ -157,7 +232,7 @@ npm run test:e2e:ui             # Playwright — interactive UI mode
 composer test                   # Full test suite (Unit + Feature)
 composer test:unit              # Unit suite only
 composer test:coverage          # Unit suite + line coverage enforcement (≥ 80%)
-# Branch coverage, on demand with Xdebug: docs/testing-conventions.md, "Branches — Xdebug, on demand"
+# Branch coverage, on demand with Xdebug: docs/testing/doctrine.md, "Branches — Xdebug, on demand"
 ```
 
 The pre-commit hook (Husky + lint-staged) runs lint-staged, JS coverage, and PHP coverage
@@ -183,11 +258,9 @@ npm run update:frankenphp -- --force              # Non-interactive (CI/CD) — 
 npm run update:frankenphp -- --min-release-age=0  # Install a release younger than the project's release age
 ```
 
-The script detects the current platform, asks `php/frankenphp` for its latest release, and replaces the binary only once three checks have passed: the answer and the download address are that repository's own, the release is at least as old as the `min-release-age` of `.npmrc` (3 days — a younger one is held back, not refused), and the downloaded file has the SHA-256 GitHub publishes for it. It needs `curl`, `jq`, and `sha256sum` or `shasum`. What each check covers, and what it does not, is in [`docs/dependency-updates.md`](docs/dependency-updates.md#the-frankenphp-binary).
+The script detects the current platform, asks `php/frankenphp` for its latest release, and replaces the binary only once three checks have passed: the answer and the download address are that repository's own, the release is at least as old as the `min-release-age` of `.npmrc` (3 days — a younger one is held back, not refused), and the downloaded file has the SHA-256 GitHub publishes for it. It needs `curl`, `jq`, and `sha256sum` or `shasum`. What each check covers, and what it does not, is in [`docs/dependencies/frankenphp.md`](docs/dependencies/frankenphp.md#the-frankenphp-binary).
 
-It also re-applies `cap_net_bind_service` automatically — the Linux capability required to bind port 443 is tied to the binary inode and is lost whenever the file is replaced.
-
-> **First-time setup** (or after a manual binary replacement): `sudo setcap cap_net_bind_service=+ep ./frankenphp`
+It also tries to re-apply `cap_net_bind_service` — the Linux capability required to bind port 443 is tied to the binary inode and is lost whenever the file is replaced. Where it cannot, without `sudo`, it prints the command to run as root. Run without a binary in place, it installs the first one, with the same checks: [Installation](#installation), step 5.
 
 ## Continuous integration
 

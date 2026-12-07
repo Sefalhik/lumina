@@ -1,5 +1,30 @@
 {
-	frankenphp
+	# PHP's development settings, for `npm start` only: never on a server, where Apache serves the
+	# site. They live here rather than in a file of the system, which took a root step on every
+	# developer's machine, or in PHP_INI_SCAN_DIR, which reached every PHP the application started
+	# and left it without its extensions (LUMN-153). `php artisan octane:start` runs Octane's own
+	# Caddyfile, and PHP's defaults with it.
+	frankenphp {
+		php_ini {
+			display_errors On
+			display_startup_errors On
+			error_reporting E_ALL
+			log_errors On
+
+			zend.assertions 1
+
+			opcache.validate_timestamps 1
+			opcache.revalidate_freq 0
+
+			memory_limit 512M
+			max_execution_time 60
+			upload_max_filesize 64M
+			post_max_size 64M
+
+			date.timezone Europe/Paris
+			expose_php Off
+		}
+	}
 	auto_https off
 	admin 127.0.0.1:2019
 

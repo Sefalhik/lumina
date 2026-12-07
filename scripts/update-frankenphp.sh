@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Update the local FrankenPHP binary to the newest GitHub release that is old enough.
+# Update the local FrankenPHP binary to the newest GitHub release that is old enough, or install it
+# where there is none yet: a first install takes the same road, and passes the same checks.
 # Usage: bash scripts/update-frankenphp.sh [--force] [--min-release-age=<days>]
 #        npm run update:frankenphp [-- --force] [-- --min-release-age=<days>]
 #
@@ -75,18 +76,25 @@ DIGEST_PATTERN='^sha256:[0123456789abcdef]{64}$'
 
 # ── Current version ───────────────────────────────────────────────────────────
 
-if [[ ! -f "$BINARY" ]]; then
-  printf "${RED}Error:${RESET} %s not found in current directory.\n" "$BINARY" >&2
-  exit 1
+# No binary at all is a first install (LUMN-153): an empty version, older than every release. Until
+# then this script refused to run without one, and a fresh clone had no verified way to get it.
+# What is there and is not a file is refused: `mv` would put the download inside a directory, and
+# replace a dangling link with a file nobody asked for.
+if [[ ! -e "$BINARY" && ! -L "$BINARY" ]]; then
+  CURRENT_VERSION=""
+elif [[ ! -f "$BINARY" ]]; then
+  refuse "${BINARY} is there but is not a file." "Move it out of the way, then run this again."
+else
+  # `|| true`: a binary that prints no version makes grep fail, and with `pipefail` the script used to
+  # stop on this very line, in silence, before it could say what follows.
+  CURRENT_VERSION=$("$BINARY" --version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+  if [[ -z "$CURRENT_VERSION" ]]; then
+    printf "${RED}Error:${RESET} could not determine current FrankenPHP version.\n" >&2
+    exit 1
+  fi
 fi
-
-# `|| true`: a binary that prints no version makes grep fail, and with `pipefail` the script used to
-# stop on this very line, in silence, before it could say what follows.
-CURRENT_VERSION=$("$BINARY" --version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
-if [[ -z "$CURRENT_VERSION" ]]; then
-  printf "${RED}Error:${RESET} could not determine current FrankenPHP version.\n" >&2
-  exit 1
-fi
+# What the messages show as the version in place.
+CURRENT_SHOWN="${CURRENT_VERSION:-none}"
 
 # ── Release age ───────────────────────────────────────────────────────────────
 
@@ -193,6 +201,7 @@ CHOICE=$(jq -r \
   --arg current "$CURRENT_VERSION" \
   --argjson now "$(date +%s)" \
   --argjson required "$((MIN_RELEASE_AGE * SECONDS_PER_DAY))" '
+  # No version, a first install, splits into [] by itself: below every list of numbers.
   def version: ltrimstr("v") | split(".") | map(tonumber);
   def epoch: try (. as $date | fromdateiso8601 as $at
     | if ($at | todateiso8601) == $date then $at else null end) catch null;
@@ -234,7 +243,7 @@ held_until() { jq -rn --argjson at "$(($1 + REQUIRED_AGE))" '$at | todateiso8601
 if [[ -z "$TARGET_VERSION" ]]; then
   echo ""
   printf "  ${BOLD}FrankenPHP %s is held back${RESET}\n" "$NEWEST_VERSION"
-  printf "  Current     ${DIM}%s${RESET}\n" "$CURRENT_VERSION"
+  printf "  Current     ${DIM}%s${RESET}\n" "$CURRENT_SHOWN"
   printf "  Published   ${DIM}%s${RESET}\n" "$NEWEST_PUBLISHED"
   printf "  Held until  ${YELLOW}%s${RESET} ${DIM}— a release waits %s days (%s)${RESET}\n" \
     "$(held_until "$NEWEST_EPOCH")" "$MIN_RELEASE_AGE" "$MIN_RELEASE_AGE_SOURCE"
@@ -294,8 +303,12 @@ fi
 # ── Summary + confirmation ────────────────────────────────────────────────────
 
 echo ""
-printf "  ${BOLD}FrankenPHP update available${RESET}\n"
-printf "  Current    ${DIM}%s${RESET}\n" "$CURRENT_VERSION"
+if [[ -z "$CURRENT_VERSION" ]]; then
+  printf "  ${BOLD}FrankenPHP install available${RESET}\n"
+else
+  printf "  ${BOLD}FrankenPHP update available${RESET}\n"
+fi
+printf "  Current    ${DIM}%s${RESET}\n" "$CURRENT_SHOWN"
 printf "  Install    ${GREEN}${BOLD}%s${RESET}\n" "$TARGET_VERSION"
 printf "  Published  ${DIM}%s (%s days ago)${RESET}\n" "$PUBLISHED_AT" "$((AGE / SECONDS_PER_DAY))"
 printf "  Binary     ${DIM}%s${RESET}\n" "$ASSET_NAME"
@@ -341,7 +354,11 @@ chmod +x "$TMPFILE"
 mv "$TMPFILE" "$BINARY"
 
 echo ""
-printf "  ${GREEN}✔${RESET}  Updated ${DIM}%s${RESET} → ${GREEN}${BOLD}%s${RESET}\n" "$CURRENT_VERSION" "$TARGET_VERSION"
+if [[ -z "$CURRENT_VERSION" ]]; then
+  printf "  ${GREEN}✔${RESET}  Installed ${GREEN}${BOLD}%s${RESET}\n" "$TARGET_VERSION"
+else
+  printf "  ${GREEN}✔${RESET}  Updated ${DIM}%s${RESET} → ${GREEN}${BOLD}%s${RESET}\n" "$CURRENT_VERSION" "$TARGET_VERSION"
+fi
 # The space before PHP is what tells it from the end of "FrankenPHP", whose own version this
 # line printed until 2026-10-10.
 BUNDLED_PHP=$("$BINARY" --version 2>/dev/null | grep -oE ' PHP [0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)

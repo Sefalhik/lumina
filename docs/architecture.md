@@ -53,6 +53,7 @@ the development server runs, and where the fonts come from.
 | `config/i18n.php` | Supported locales, **indexable locales**, default locale, native names, cache path, `cms_models` list |
 | `config/seo.php` | `public_routes` allowlist — route names allowed to carry canonical/`hreflang` — and `indexable`, read from `SITE_INDEXABLE` |
 | `config/security-headers.php` | HSTS duration and the content security policy (LUMN-37) |
+| `config/php/cli-development.ini` | Not Laravel's: the settings of PHP's command line the tooling needs, installed once per machine as root (README, Installation). Laravel reads only the `.php` files of `config/` (LUMN-153) |
 | `lang/fr/` | PHP translation files — French source of truth for Blade `__()` |
 | `storage/app/i18n/` | `cms-sources.json`, the registry of where each CMS translation comes from, beside the local database it describes (gitignored) |
 | `docs/` | Technical documentation: `CLAUDE.md` is the map, `docs/rules/` the rules each loaded by Claude Code when a file of its domain is read or written, the rest the references — [Rules](rules/README.md) |
@@ -87,8 +88,18 @@ restarts them when the code changes: its `watch` directives, FrankenPHP's own wa
 `octane:start --watch` feeds to the same watcher; `DevServerWatchParityTest` fails when the two
 differ.
 
+**PHP's development settings are in the `Caddyfile` too**, in the `php_ini` block of its
+`frankenphp` option: errors shown, assertions on, OPcache revalidating every file, 512 MB,
+Europe/Paris, no `X-Powered-By`. They are read by the server that `npm start` runs, and by no other
+PHP. `DevServerPhpSettingsTest` starts FrankenPHP with that block and asks every setting back — a
+key PHP does not know is ignored without a word; it is skipped where there is no binary, CI
+included. Until LUMN-153 they were in a directory named by `PHP_INI_SCAN_DIR` in `.env` — which
+`npm start` never applied, and which reached every PHP the application started, leaving it without
+its extensions: [No `PHP_INI_SCAN_DIR`](quality/audit-and-analysis.md#no-php_ini_scan_dir).
+
 `php artisan octane:start` serves plain HTTP on `127.0.0.1`, where a browser refuses a cookie bound
-to another domain, and shows the restarts only with `--log-level=info`. Octane's Node watcher, the
+to another domain, and shows the restarts only with `--log-level=info`. It runs Octane's own
+`Caddyfile`, so PHP's defaults rather than the development settings. Octane's Node watcher, the
 one that needs `chokidar`, only serves Swoole and RoadRunner: `chokidar` is not a dependency of this
 project (LUMN-88).
 
