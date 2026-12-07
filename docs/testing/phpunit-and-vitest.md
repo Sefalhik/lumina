@@ -39,6 +39,14 @@ printing a failure. Rewritten from the cases the script must refuse, then checke
 78 mutations, none survives. One of them had found a guard that could never fire; it was deleted,
 not excluded.
 
+A mutation chosen by hand is chosen by whoever wrote the tests. The mechanical pass, run on
+2026-12-07 (LUMN-158), deleted each of the script's 244 lines: four deletions went unnoticed. The
+title and the link of a composer advisory, and the middle line of a refusal, were printed by the
+script and read by no test; each test now asserts the whole message. The fourth is kept with its
+verdict: `report = null`, in the `catch` of an output that is not JSON. Without it `report` stays
+`undefined` and takes the same path, but a report that does not exist is then implied rather than
+said. After the new tests, one deletion goes unnoticed: that one.
+
 ## Coverage thresholds
 Both suites enforce **80% line coverage minimum** — commits are blocked by the pre-commit hook if the threshold is not met.
 
