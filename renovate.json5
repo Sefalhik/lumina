@@ -70,15 +70,19 @@
             // documented as 14 days without anyone reading it in a job log. 14 days is what
             // Renovate recommends for automerged updates, and nothing is automerged here.
             // .npmrc carries the same number for installs typed by hand, and
-            // ReleaseAgeParityTest fails when the two disagree. Composer has no delay: Packagist
-            // exposes no publication date, so timestamp-required would hold every PHP update
-            // forever.
+            // ReleaseAgeParityTest fails when the two disagree.
+            // packagist is where Composer packages come from (LUMN-163). Packagist gives each
+            // version two dates, and Renovate reads them, `published-time` before `time`
+            // (lib/modules/datasource/packagist/schema.ts, read on 2026-12-07): it was believed to
+            // give none, and Composer had no delay until then. What the delay cannot reach: the
+            // weekly lock file maintenance runs `composer update`, which takes the newest version
+            // of every transitive package — Composer has no equivalent of npm's --before.
             // github-tags is where actions come from. A compromised release of an action runs with
             // access to the repository and its secrets, and CI cannot tell: only waiting can. For
             // a tag Renovate reads the commit date, not the day the tag was pushed, and cannot see
             // a tag that was moved — pinning by SHA is what covers that.
-            description: 'npm and GitHub Actions releases wait 3 days before being proposed.',
-            matchDatasources: ['npm', 'github-tags'],
+            description: 'npm, GitHub Actions and Composer releases wait 3 days before being proposed.',
+            matchDatasources: ['npm', 'github-tags', 'packagist'],
             minimumReleaseAge: '3 days',
         },
         {

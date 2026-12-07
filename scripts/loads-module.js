@@ -1,11 +1,12 @@
 // Loads module — tells whether a JavaScript source loads a given package (LUMN-152).
 // Imported by scripts/__tests__/advisory-premises.test.js.
 //
-// Two tolerated advisories (accepted-advisories.json) rest on a fact: @vue/test-utils bundles the code
-// of js-beautify and never loads the installed package, whose dependencies carry the flaws. A later
-// @vue/test-utils that loaded it would make both reasons false without a word. This reads the code
-// only: a `require('js-beautify')` inside a comment — js-beautify's own documentation, bundled with it —
-// loads nothing.
+// The tolerated advisories of glob and minimatch (accepted-advisories.json) rest on a fact:
+// @vue/test-utils bundles the code of js-beautify and never loads the installed package, whose
+// dependencies carry the flaws. A later @vue/test-utils that loaded it would make their reasons false
+// without a word. This reads the code only: a `require('js-beautify')` inside a comment —
+// js-beautify's own documentation, bundled with it — loads nothing. The other fact, that the flaws
+// are reached through js-beautify alone, is scripts/lock-requirers.js.
 
 /**
  * The source with its comments blanked out, string literals kept: a comment marker inside a string is
