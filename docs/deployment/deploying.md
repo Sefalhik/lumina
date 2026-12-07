@@ -108,6 +108,9 @@ What follows from running in a directory of its own:
   last process of the deployment ends, however it ends: there is no file to delete after a crash.
   A second deployment is refused at once — `a deployment is already running on this server`.
   A script that is told the lock is held checks that it is before it believes it.
+  The two copies of the output that keep `shared/storage/logs/deployments/` let go of it before
+  they start: they outlive the deployment by a moment, finishing its file, and while they held the
+  lock a deployment started just after was refused as busy.
 - **`--force` on `db:seed`.** In production Laravel asks *"Are you sure you want to run this
   command?"*, and a session nobody is typing in answers no: `Command cancelled`, exit 1.
   `--no-interaction` leaves the seeder's own question on its default, which is to keep published

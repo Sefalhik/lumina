@@ -158,3 +158,46 @@ files, links and anchors it names (LUMN-150). Each is a pure function, proven on
 `tests/Feature/Documentation/DocumentationIndexTest.php`. Run on the repository alone, a detection
 never took its failing branch: one mechanical pass deleted the line recording a problem 35 times
 without a test noticing. `tests/Support/Smoke/` holds the probes the smoke tests' own tests use.
+
+## Shell scripts under test — `runSandboxed`
+
+Every test that runs a real shell script starts it through `runSandboxed`, in
+`scripts/__tests__/support/sandbox.js`, never through `spawnSync`. Two things set it apart
+(LUMN-154):
+
+- **Its standard input is a file.** Node gives a child a socket by default, and a non-interactive
+  bash whose stdin is a socket believes sshd started it and loads `~/.bashrc`: the developer's
+  `PATH` ahead of the sandbox's. Under Fedora it went on to `/etc/bashrc`, whose
+  `command_not_found_handle` looped without end on a reduced `PATH` — about 2,400 processes, a load
+  of 780, a suite that never answered. A file is inherited by every process the script starts, so
+  none of them loads it either.
+- **It runs in a session of its own, for 30 seconds at most, and what it started is part of the
+  run.** `release.sh` returns while the copies of its output still finish their file: the run ends
+  when the last process of the session does, never cut short — killing them at once changed what
+  the tests saw, and left the lock read while they still held it. Whatever still runs at the limit
+  is killed, by `SIGKILL` — a script that traps `TERM` to clean up would otherwise go on — and the
+  test fails. Under three suites run side by side, 6 runs out of 15 failed before this; none
+  since, out of 35.
+
+A `pid` of 0 means nothing was started, and killing group `-0` would be killing the caller's own
+group: the test runner, and the hook or `check:full` that ran it. The helper never does. A mutation
+pass on it runs its command under `setsid --wait` for the same reason.
+
+Tests that start a script in the background with `spawn`, to signal it, give it `'ignore'` as
+standard input for the same first reason.
+
+`launches-support.test.js` holds every file of `scripts/__tests__` to this. It fails on a shell
+started by `spawnSync`, `execFileSync` or `execFile`; on any `exec` or `execSync`, which always go
+through a shell; and on a background `spawn` of a shell whose standard input is not `'ignore'`.
+Every call site had been moved by hand, and moving one back broke no test. An exception is announced
+on the line just above the call, by `// unsandboxed: <reason>`: the two in
+`sandbox-support.test.js` prove that the default launch springs the trap.
+
+A test that kills a process group itself, outside `runSandboxed`, waits for the whole group with
+`waitForGroup` before it reads what the group left behind: the leader may be gone before what it
+started. Under the whole suite, a build outlived its bash in 2 runs out of 6, still holding the
+deployment lock.
+
+A mutation pass on `support/` runs in a disposable clone, without network (`unshare -rn`, loopback
+up, every capability dropped so that file permissions still hold): a deleted line can take away the
+`cwd`, the `PATH` or the `HOME` a script was given, and send it to the real ones.

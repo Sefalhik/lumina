@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     cpSync,
@@ -16,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, callsIn, failingWhenFull, fillPath, locate } from './support/sandbox.js';
+import { JOURNAL, callsIn, failingWhenFull, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import {
     DATE,
     LOCK_STATE,
@@ -63,6 +62,16 @@ elif [[ -n "\${STUB_DEPLOY_SAYS:-}" ]]; then
   printf 'complained of by the build\\n' >&2
 fi
 exit "\${STUB_DEPLOY_EXIT:-0}"
+`;
+
+// Copies as tee does, then says whether the deployment lock was free once it had finished: the two
+// copies of the output outlive the script by a moment.
+const TELLING_TEE = `#!/bin/bash
+${locate('tee')} "$@"
+status=$?
+${LOCK_STATE}
+printf '%s\\n' "$lock_state" >> "$STUB_DIR/tee-lock"
+exit "$status"
 `;
 
 const BROKEN_TAR = `${JOURNAL}
@@ -159,6 +168,10 @@ beforeAll(() => {
         real: ['bash', 'git', 'tar', 'dirname', 'rm', 'cat', 'flock', 'tee', 'sleep'],
         standins: { date: DATE, mkdir: failingWhenFull('mkdir') },
     });
+    fillPath(join(template, 'bin-telling-tee'), {
+        real: ['bash', 'git', 'tar', 'dirname', 'mkdir', 'rm', 'cat', 'flock', 'sleep'],
+        standins: { date: DATE, tee: TELLING_TEE },
+    });
     fillPath(join(template, 'bin-broken-tar'), {
         real: ['bash', 'git', 'dirname', 'mkdir', 'rm', 'cat', 'flock', 'tee'],
         standins: { date: DATE, tar: BROKEN_TAR },
@@ -206,7 +219,7 @@ function release(
     { cwd = box.root, lockFd, bin = 'bin', deployExit = 0, script, full = '', signal = 'TERM', says = false } = {},
 ) {
     const site = paths(box.site);
-    const result = spawnSync(
+    const result = runSandboxed(
         join(box.root, bin, 'bash'),
         [script ?? join(site.current, 'scripts', 'release.sh'), ...args],
         {
@@ -418,6 +431,16 @@ describe('release.sh — one deployment at a time', () => {
         expect(isLocked(box.site)).toBe(false);
     });
 
+    it('lets the lock go before the copies of its output have finished the file', () => {
+        // They outlive the script by a moment. Holding the lock through them refused, as busy, a
+        // deployment started just after this one had ended.
+        const box = sandbox();
+        const result = release(box, [commit.c2], { bin: 'bin-telling-tee' });
+
+        expect(result.status).toBe(0);
+        expect(lines(join(box.root, 'tee-lock'))).toEqual(['free', 'free']);
+    });
+
     it('refuses while another deployment holds the lock, with the exit code that says "busy"', () => {
         const box = sandbox();
         const letGo = holdLock(box.site);
@@ -485,7 +508,7 @@ describe('release.sh — the commits it keeps in the repository', () => {
 
     // A second release, a moment later: the stand-in for `date` answers one name per run.
     const releaseLater = (box, sha) =>
-        spawnSync(join(box.root, 'bin', 'bash'), [join(paths(box.site).current, 'scripts', 'release.sh'), sha], {
+        runSandboxed(join(box.root, 'bin', 'bash'), [join(paths(box.site).current, 'scripts', 'release.sh'), sha], {
             encoding: 'utf8',
             env: {
                 PATH: join(box.root, 'bin'),
@@ -608,7 +631,7 @@ describe('release.sh — what a deployment said, kept on the server', () => {
         const site = paths(box.site);
         const bin = join(box.root, 'bin-interrupted-tar');
         // In a session of its own, so that "everything it started" is not the test runner too.
-        const result = spawnSync(
+        const result = runSandboxed(
             join(bin, 'setsid'),
             ['--wait', join(bin, 'bash'), join(site.current, 'scripts', 'release.sh'), commit.c2],
             {
@@ -647,7 +670,7 @@ describe('release.sh — what a deployment said, kept on the server', () => {
             const box = sandbox();
             const site = paths(box.site);
             const bin = join(box.root, 'bin-interrupting-git');
-            const result = spawnSync(
+            const result = runSandboxed(
                 join(bin, 'setsid'),
                 ['--wait', join(bin, 'bash'), join(site.current, 'scripts', 'release.sh'), commit.c2],
                 {
@@ -675,7 +698,7 @@ describe('release.sh — what a deployment said, kept on the server', () => {
         // A connection that drops: whatever was reading is gone, and the script is not told.
         const box = sandbox();
         const site = paths(box.site);
-        spawnSync(
+        runSandboxed(
             join(box.root, 'bin', 'bash'),
             [
                 '-c',

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     cpSync,
@@ -15,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASH, JOURNAL, callsIn, fillPath, locate } from './support/sandbox.js';
+import { BASH, JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import {
     DATE,
     EPOCH,
@@ -239,7 +238,7 @@ function ask(box, request, { args = [], cwd = box.root, locale, now = EPOCH, git
     }
     const served = inService(box.site);
     // Through the link, as the forced command of authorized_keys names it.
-    const result = spawnSync(join(box.bin, 'bash'), [join(site.current, 'scripts', 'deploy-gate.sh'), ...args], {
+    const result = runSandboxed(join(box.bin, 'bash'), [join(site.current, 'scripts', 'deploy-gate.sh'), ...args], {
         cwd,
         encoding: 'utf8',
         env,
@@ -507,7 +506,7 @@ describe('deploy-gate.sh — a caller who chooses the locale', () => {
     // collation rather than by code: `[0-9a-f]` then matches é, and digits of other scripts.
     const LOCALE = 'en_US.UTF-8';
     const widens = (range, character) =>
-        spawnSync(BASH, ['-c', `pattern='^[${range}]$'; [[ "$1" =~ $pattern ]]`, 'bash', character], {
+        runSandboxed(BASH, ['-c', `pattern='^[${range}]$'; [[ "$1" =~ $pattern ]]`, 'bash', character], {
             env: { LC_ALL: LOCALE },
         }).status === 0;
     const withinSha = (character) => `${character}${commit.c2.slice(1)}`;
@@ -897,10 +896,14 @@ describe('deploy-gate.sh — the journal', () => {
 
     it('still keeps its line when sshd says nothing of where the request came from', () => {
         const box = sandbox();
-        const result = spawnSync(join(box.bin, 'bash'), [join(paths(box.site).current, 'scripts', 'deploy-gate.sh')], {
-            encoding: 'utf8',
-            env: { PATH: box.bin, SSH_ORIGINAL_COMMAND: 'id' },
-        });
+        const result = runSandboxed(
+            join(box.bin, 'bash'),
+            [join(paths(box.site).current, 'scripts', 'deploy-gate.sh')],
+            {
+                encoding: 'utf8',
+                env: { PATH: box.bin, SSH_ORIGINAL_COMMAND: 'id' },
+            },
+        );
 
         expect(result.status).toBe(1);
         expect(lines(paths(box.site).gateJournal)).toEqual([

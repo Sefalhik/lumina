@@ -1,12 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters as plain } from 'node:util';
-import { JOURNAL, callsIn, fillPath } from './support/sandbox.js';
+import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 
 // scripts/check-deploy-key.sh measures a real server; here it measures a stand-in for ssh that
 // plays a server whose restrictions are listed one by one. What is tested is the judgement: that
@@ -183,7 +182,7 @@ function check({
     writeFileSync(join(root, 'key'), KEY);
     writeFileSync(join(root, 'known-hosts'), 'ssh-example.alwaysdata.net ssh-ed25519 AAAANOTAREALHOSTKEY\n');
 
-    const result = spawnSync(
+    const result = runSandboxed(
         join(bin, 'bash'),
         [SCRIPT, ...(args ?? ['example@ssh-example.alwaysdata.net', join(root, 'key'), join(root, 'known-hosts')])],
         {

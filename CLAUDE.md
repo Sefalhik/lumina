@@ -86,7 +86,7 @@ in [Homepage content](docs/homepage-content.md), `deploy:smoke` in [Smoke tests]
 | Assets | Vite 8 + SCSS + Tailwind 4 (`@tailwindcss/vite`) + DaisyUI 5 |
 | Routes (JS) | `tightenco/ziggy` — `route('name')` helper available in all JS via `@routes` directive |
 | Testing (PHP) | PHPUnit 13, PCOV for line coverage; Xdebug, off by default, for branches on demand — [Branches — Xdebug, on demand](docs/testing/doctrine.md#branches--xdebug-on-demand) |
-| Testing (JS) | Vitest 4 + `@vitest/coverage-v8`, Playwright for E2E |
+| Testing (JS) | Vitest 5 + `@vitest/coverage-v8`, Playwright for E2E |
 | Blog | Database-backed, custom lightweight CMS (planned) |
 
 ## Architecture

@@ -1,11 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-    accessSync,
     chmodSync,
-    constants,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -16,8 +13,9 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BASH, isExecutable, locate, runSandboxed } from './support/sandbox.js';
 import { stripVTControlCharacters as plain } from 'node:util';
 
 // The real script is run, never a copy of its logic — in a directory that holds a stand-in for
@@ -51,26 +49,6 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const iso = (epoch) => new Date(epoch * 1000).toISOString().replace('.000Z', 'Z');
 const urlOf = (tag, name, repo = REPO) => `https://github.com/${repo}/releases/download/${tag}/${name}`;
 
-function isExecutable(path) {
-    try {
-        accessSync(path, constants.X_OK);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-function locate(tool) {
-    const found = process.env.PATH.split(delimiter)
-        .map((directory) => join(directory, tool))
-        .find(isExecutable);
-    if (!found) {
-        throw new Error(`${tool} is needed to run scripts/update-frankenphp.sh and was not found on PATH.`);
-    }
-    return found;
-}
-
-const BASH = locate('bash');
 const CP = locate('cp');
 const CAT = locate('cat');
 const SHA256SUM = locate('sha256sum');
@@ -248,7 +226,7 @@ function run(
     writeFileSync(join(box.stub, 'redirect.json'), JSON.stringify(redirectsTo));
     writeFileSync(join(box.stub, 'asset'), served);
 
-    const result = spawnSync(join(box.bin, 'bash'), [SCRIPT, ...args], {
+    const result = runSandboxed(join(box.bin, 'bash'), [SCRIPT, ...args], {
         cwd: box.project,
         input,
         encoding: 'utf8',
@@ -946,7 +924,7 @@ describe('update-frankenphp.sh — the checksum', () => {
         function shasum(args) {
             const box = sandbox({ hashTools: ['shasum'] });
             const file = join(box.project, 'frankenphp');
-            const result = spawnSync(join(box.bin, 'shasum'), args(file), {
+            const result = runSandboxed(join(box.bin, 'shasum'), args(file), {
                 encoding: 'utf8',
                 env: { PATH: box.bin },
             });
@@ -1156,7 +1134,7 @@ describe('update-frankenphp.sh — run from a UTF-8 locale', () => {
     // `a-f` by collation — they match the digits of other scripts, and é.
     const LOCALE = 'en_US.UTF-8';
     const widens = (range, character) =>
-        spawnSync(BASH, ['-c', `pattern='^[${range}]$'; [[ "$1" =~ $pattern ]]`, 'bash', character], {
+        runSandboxed(BASH, ['-c', `pattern='^[${range}]$'; [[ "$1" =~ $pattern ]]`, 'bash', character], {
             env: { LC_ALL: LOCALE },
         }).status === 0;
 
