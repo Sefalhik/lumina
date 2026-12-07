@@ -127,9 +127,25 @@ download.
 ### How it is tested
 
 `scripts/__tests__/update-frankenphp.test.js` runs the real script in a temporary directory, with
-a `PATH` that holds nothing but the tools it needs and stand-ins for `curl`, `uname`, `date` and
-`sudo`. No request leaves the machine. The stand-in `curl` follows a redirect only with `-L` and
-fails on an HTTP error only with `--fail`, so the tests can tell which one the script passed.
+a `PATH` that holds nothing but the tools it needs and stand-ins for `curl`, `uname`, `date`,
+`sudo` and `shasum`. No request leaves the machine. The stand-in `curl` follows a redirect only with
+`-L` and fails on an HTTP error only with `--fail`, so the tests can tell which one the script passed.
+
+`shasum` is a stand-in because a default Fedora has none: it comes with Perl, where `sha256sum`
+comes with coreutils. The tests asked every machine for both, and failed 198 of 201 on Fedora,
+though the script needs only one (LUMN-156). The stand-in hands `shasum -a 256 <file>` to the real
+`sha256sum`, and fails on any other form — `shasum` computes SHA-1 by default, and a script that
+dropped `-a 256` must be caught. The fallback is thus tested on every machine, with nothing more
+than coreutils.
+
+Two tests keep it so. One runs the suite's own sandboxes from a machine it builds without
+`shasum`, so the CI, on Ubuntu where `shasum` is installed, still fails the day the harness asks for
+it again. The other holds the stand-in to its one form: a stand-in that took any form passed a
+script that had dropped `-a 256`, all tests green. Mutated by hand: 7 mutations of the script's
+hashing, 9 of the harness, none survived — two of the harness only show on a machine that has
+`shasum`, and were run with one put on the `PATH`. The mechanical pass, 236 lines deleted in turn,
+left eight unnoticed, the same eight as ever: six blank lines of output, a `;;` before `esac`, and
+an `exit` that `set -u` makes redundant.
 
 Mutated as [the doctrine](../testing/doctrine.md#a-test-is-trusted-once-it-has-bitten) asks, in
 two passes.

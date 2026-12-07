@@ -45,6 +45,9 @@ however small the change: three lines of regex are not exempt.
   `expect.requireAssertions` for Vitest.
 - Coverage: 80% enforced, 99% targeted, 100% for logic. Never exclude code to pass a threshold: a
   guard that cannot fire is deleted.
+- Cover every line a change adds or modifies at 100%, whatever the threshold. Where no tool measures
+  it — a shell script, a test harness, a workflow — prove it by mutation: each new line, and each
+  side of each new condition, killed.
 - Playwright: import `test` and `expect` from `tests/e2e/helpers/test.js`. The suite tests the
   compiled build — run `npm run build` after a front-end change; `E2E_DEV_SERVER=1` tests the dev
   server, on purpose only.

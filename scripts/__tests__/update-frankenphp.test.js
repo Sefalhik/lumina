@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -22,8 +22,9 @@ import { stripVTControlCharacters as plain } from 'node:util';
 
 // The real script is run, never a copy of its logic — in a directory that holds a stand-in for
 // ./frankenphp, with a PATH that contains nothing but what the test put there: the real tools the
-// script needs, and stand-ins for curl, uname, date and sudo. Nothing reaches the network, nothing
-// is installed, and a tool the script starts calling without it being listed here fails the suite.
+// script needs, and stand-ins for curl, uname, date, sudo and shasum. Nothing reaches the network,
+// nothing is installed, and a tool the script starts calling without it being listed here fails the
+// suite.
 const SCRIPT = fileURLToPath(new URL('../update-frankenphp.sh', import.meta.url));
 
 const REAL_TOOLS = ['bash', 'grep', 'head', 'jq', 'mktemp', 'rm', 'sed', 'cut', 'chmod', 'mv'];
@@ -72,6 +73,7 @@ function locate(tool) {
 const BASH = locate('bash');
 const CP = locate('cp');
 const CAT = locate('cat');
+const SHA256SUM = locate('sha256sum');
 
 // Every stand-in appends its name and arguments to the log, one call per line.
 const LOG = `{ printf '%s' "\${0##*/}"; printf '\\x1f%s' "$@"; printf '\\n'; } >> "$STUB_LOG"`;
@@ -131,6 +133,18 @@ exit "$STUB_SUDO_EXIT"
 `,
 };
 
+// sha256sum comes with coreutils, on every Linux; shasum comes with Perl, and a default Fedora has
+// none (LUMN-156). The script falls back on shasum only where sha256sum is missing: a stand-in plays
+// that machine on every machine, so the fallback is tested everywhere and asks for nothing more.
+const HASH_STANDINS = {
+    // The one form the script uses. Any other fails: shasum computes SHA-1 by default, and a script
+    // that dropped `-a 256` must be caught here, not pass on another algorithm.
+    shasum: `#!${BASH}
+[[ $# -eq 3 && "$1" == -a && "$2" == 256 ]] || exit 1
+exec ${SHA256SUM} -- "$3"
+`,
+};
+
 const sandboxes = [];
 
 afterEach(() => {
@@ -158,8 +172,11 @@ function sandbox({
     };
     [box.project, box.bin, box.tmp, box.stub].forEach((directory) => mkdirSync(directory));
 
-    [...REAL_TOOLS, ...hashTools].forEach((tool) => symlinkSync(locate(tool), join(box.bin, tool)));
-    Object.entries(STANDINS).forEach(([tool, source]) => {
+    const realHashTools = hashTools.filter((tool) => !(tool in HASH_STANDINS));
+    const hashStandIns = Object.entries(HASH_STANDINS).filter(([tool]) => hashTools.includes(tool));
+
+    [...REAL_TOOLS, ...realHashTools].forEach((tool) => symlinkSync(locate(tool), join(box.bin, tool)));
+    [...Object.entries(STANDINS), ...hashStandIns].forEach(([tool, source]) => {
         writeFileSync(join(box.bin, tool), source);
         chmodSync(join(box.bin, tool), 0o755);
     });
@@ -922,6 +939,40 @@ describe('update-frankenphp.sh — the checksum', () => {
         expectRefused(result, 'neither sha256sum nor shasum is installed.');
         expect(result.downloads).toEqual([]);
     });
+
+    // The stand-in is what catches a script that dropped `-a 256`: one that took any form would
+    // hash with SHA-256 whatever the script asked, and that script would pass every test above.
+    describe('the stand-in shasum', () => {
+        function shasum(args) {
+            const box = sandbox({ hashTools: ['shasum'] });
+            const file = join(box.project, 'frankenphp');
+            const result = spawnSync(join(box.bin, 'shasum'), args(file), {
+                encoding: 'utf8',
+                env: { PATH: box.bin },
+            });
+            return { ...result, file };
+        }
+
+        it('prints the SHA-256 as shasum -a 256 does', () => {
+            const result = shasum((file) => ['-a', '256', file]);
+
+            expect(result.status).toBe(0);
+            expect(result.stdout).toBe(`${sha256(CURRENT_BINARY)}  ${result.file}\n`);
+        });
+
+        it.each([
+            ['no algorithm, which is SHA-1 for shasum', (file) => [file]],
+            ['another algorithm', (file) => ['-a', '1', file]],
+            ['the algorithm given another way', (file) => ['--algorithm', '256', file]],
+            ['no file', () => ['-a', '256']],
+            ['two files', (file) => ['-a', '256', file, file]],
+        ])('fails on %s, and prints nothing', (_, args) => {
+            const result = shasum(args);
+
+            expect(result.status).not.toBe(0);
+            expect(result.stdout).toBe('');
+        });
+    });
 });
 
 describe('update-frankenphp.sh — the confirmation', () => {
@@ -1142,5 +1193,27 @@ describe('update-frankenphp.sh — run from a UTF-8 locale', () => {
 
     it('still installs a release that is in order', () => {
         expectInstalled(run(sandbox(), { locale: LOCALE }));
+    });
+});
+
+// LUMN-156: the tests asked the machine for shasum, which a default Fedora does not have, and 198
+// of 201 failed there. The CI runs on Ubuntu, which has it: only a machine without shasum can show
+// the harness asking for it again, so this test makes one, whatever machine it runs on.
+describe('update-frankenphp.sh — the machine its tests run on', () => {
+    it('needs no shasum: the tests run where the machine has only sha256sum', () => {
+        const host = mkdtempSync(join(tmpdir(), 'update-frankenphp-host-'));
+        sandboxes.push(host);
+        [...REAL_TOOLS, 'sha256sum'].forEach((tool) => symlinkSync(locate(tool), join(host, tool)));
+
+        vi.stubEnv('PATH', host);
+        try {
+            // Proof the machine is the one described, not the one the suite was started on.
+            expect(() => locate('shasum')).toThrow('shasum is needed');
+
+            expectInstalled(run(sandbox()));
+            expectInstalled(run(sandbox({ hashTools: ['shasum'] })));
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });

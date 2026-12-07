@@ -150,6 +150,13 @@ The bar for logic is 100%. The threshold enforced today is lower — see
 coverage to pass a threshold, and **a guard that cannot fire is deleted, not excluded**: it claims
 to check something that is already guaranteed.
 
+**Whatever the threshold, code a change adds or modifies is covered at 100%.** The threshold
+measures what the project holds; this measures what a pull request delivers — a line added and never
+run passes under 80% unnoticed. Where the tool measures nothing — a shell script, a test harness, a
+workflow — the same is proven by mutation: every new line, and each side of every new condition,
+seen killed. On LUMN-156 the change was a test harness, outside any coverage report; nine mutations
+of it were the proof.
+
 A covered line is one that ran, not one that is tested. Line coverage is blind to:
 
 - **several rules on one line.** A validation array is covered by any request and exercised by
