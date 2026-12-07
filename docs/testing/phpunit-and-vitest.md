@@ -50,6 +50,17 @@ said. After the new tests, one deletion goes unnoticed: that one.
 ## Coverage thresholds
 Both suites enforce **80% line coverage minimum** — commits are blocked by the pre-commit hook if the threshold is not met.
 
+Some tooling is held to a threshold of its own, listed with its reason in `vitest.config.js`: a
+watch, the mutation pass, the contrast check, and since LUMN-159 the helpers of
+`scripts/__tests__/support/`, which build the sandboxes of the shell-script tests. A helper that got
+something wrong let every test built on it pass without checking anything. Their test files cannot
+be measured: Vitest leaves out every test file, whatever the include.
+
+`sandbox.js` is held by a negative threshold, which counts what is left uncovered: one line, one
+statement, one branch — the rethrow kept without a test by decision. A percentage would let a new
+bare line hide behind lines added around it. `coverage-scope.test.js` fails when a file held to a
+threshold is not measured: Vitest says nothing then, and the threshold passes over nothing.
+
 ## PHP — a deprecation fails the suite
 
 A deprecation is the only notice a package gives before removing something. Until LUMN-71 this
