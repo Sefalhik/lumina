@@ -18,6 +18,7 @@
         "tightenco/ziggy": "^2.6"
     },
     "require-dev": {
+        "driftingly/rector-laravel": "^2.7.3",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",
@@ -27,6 +28,7 @@
         "nunomaduro/collision": "^8.6",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpunit/phpunit": "^13.0",
+        "rector/rector": "^2.9.4",
         "tomasvotruba/cognitive-complexity": "^1.3"
     },
     "autoload": {
@@ -66,6 +68,8 @@
             "@php artisan config:clear --ansi",
             "@php -d pcov.enabled=1 scripts/check-coverage.php --min=80"
         ],
+        "rector": "./vendor/bin/rector process",
+        "rector:check": "./vendor/bin/rector process --dry-run --no-progress-bar",
         "analyse": [
             "./vendor/bin/phpstan analyse",
             "./vendor/bin/phpstan analyse -c phpstan-tests.neon"

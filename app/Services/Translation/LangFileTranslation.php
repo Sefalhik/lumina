@@ -16,15 +16,15 @@ use Illuminate\Support\Facades\Log;
  * value is written back as it was — a correction made by hand survives. The registry
  * ({@see TranslationSources}) only remembers which French each key was translated from.
  */
-final class LangFileTranslation
+final readonly class LangFileTranslation
 {
     public function __construct(
-        private readonly LangFiles $files,
-        private readonly TranslationPlanner $planner,
-        private readonly TranslationSources $sources,
-        private readonly AnthropicTranslator $translator,
-        private readonly string $langPath,
-        private readonly string $jsPath,
+        private LangFiles $files,
+        private TranslationPlanner $planner,
+        private TranslationSources $sources,
+        private AnthropicTranslator $translator,
+        private string $langPath,
+        private string $jsPath,
     ) {}
 
     /**

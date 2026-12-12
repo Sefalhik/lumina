@@ -102,8 +102,8 @@ class HomepageProseTest extends TestCase
 
         $this->get('/fr/')
             ->assertOk()
-            ->assertDontSee('<script>alert(1)</script>', false)
-            ->assertSee('&lt;script&gt;', false);
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSeeHtml('&lt;script&gt;');
     }
 
     public function test_an_empty_database_falls_back_without_an_about_section(): void

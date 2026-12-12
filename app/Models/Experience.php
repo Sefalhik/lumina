@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Contracts\TranslatableContent;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -24,23 +26,21 @@ use Spatie\Translatable\HasTranslations;
  * @property Carbon $started_at
  * @property Carbon|null $ended_at
  */
+#[Fillable([
+    'employer',
+    'job_title',
+    'location',
+    'started_at',
+    'ended_at',
+    'description',
+    'achievements',
+])]
 class Experience extends Model implements TranslatableContent
 {
     use HasTranslations;
 
     /** @var list<string> */
     public array $translatable = ['description', 'achievements'];
-
-    /** @var list<string> */
-    protected $fillable = [
-        'employer',
-        'job_title',
-        'location',
-        'started_at',
-        'ended_at',
-        'description',
-        'achievements',
-    ];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -74,7 +74,8 @@ class Experience extends Model implements TranslatableContent
      *
      * @param  Builder<Experience>  $query
      */
-    public function scopeCurrent(Builder $query): void
+    #[Scope]
+    protected function current(Builder $query): void
     {
         $query->whereNull('ended_at');
     }
@@ -94,7 +95,8 @@ class Experience extends Model implements TranslatableContent
      *
      * @param  Builder<Experience>  $query
      */
-    public function scopeMostRecentFirst(Builder $query): void
+    #[Scope]
+    protected function mostRecentFirst(Builder $query): void
     {
         $query->orderByDesc('started_at')->orderByDesc('id');
     }

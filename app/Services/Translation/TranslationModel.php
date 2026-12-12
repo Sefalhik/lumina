@@ -23,7 +23,7 @@ final readonly class TranslationModel
     ) {}
 
     /** The levels of `output_config.effort` the API knows. */
-    public const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+    public const array EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
     /**
      * Refuses a configuration that would only fail at the first request — an unknown effort is a

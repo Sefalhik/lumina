@@ -15,22 +15,16 @@ use DOMDocument;
  * failure: CI would otherwise block on a certificate that still has ten good days, which is exactly
  * the noise that teaches people to ignore a red build.
  */
-final class SmokeReport
+final readonly class SmokeReport
 {
     /**
      * @param  list<SmokeCheck>  $checks
      */
-    public function __construct(private readonly SmokeTarget $target, private readonly array $checks) {}
+    public function __construct(private SmokeTarget $target, private array $checks) {}
 
     public function blocked(): bool
     {
-        foreach ($this->checks as $check) {
-            if ($check->blocks()) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->checks, fn ($check) => $check->blocks());
     }
 
     /**

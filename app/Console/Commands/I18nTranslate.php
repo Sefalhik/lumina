@@ -8,6 +8,8 @@ use App\Console\Concerns\TranslatesFromFrench;
 use App\Services\Translation\LangFileTranslation;
 use App\Services\Translation\TranslationPlan;
 use App\Services\Translation\TranslationTask;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -16,17 +18,15 @@ use Illuminate\Support\Facades\Log;
  * that need it and no others (LUMN-110). The work is {@see LangFileTranslation}'s; this command
  * shows the plan, what it will cost on the interface model, and asks before spending anything.
  */
-class I18nTranslate extends Command
-{
-    use TranslatesFromFrench;
-
-    protected $signature = 'i18n:translate
+#[Description('Translate i18n files from French (source of truth) to EU locales using the Anthropic API')]
+#[Signature('i18n:translate
                             {--locale= : Target locale (default: all non-French EU locales)}
                             {--force   : Translate every key again, not only those that need it}
                             {--yes     : Accept the plan without asking — required outside a terminal}
-                            {--dry-run : Show the plan and write nothing}';
-
-    protected $description = 'Translate i18n files from French (source of truth) to EU locales using the Anthropic API';
+                            {--dry-run : Show the plan and write nothing}')]
+class I18nTranslate extends Command
+{
+    use TranslatesFromFrench;
 
     public function __construct(
         private readonly LangFileTranslation $translation,

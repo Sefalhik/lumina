@@ -35,7 +35,7 @@ class TwoFactorService
         $url = $this->google2fa->getQRCodeUrl(config('app.name'), $email, $secret);
         $renderer = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd);
 
-        return (new Writer($renderer))->writeString($url);
+        return new Writer($renderer)->writeString($url);
     }
 
     /**
@@ -43,7 +43,7 @@ class TwoFactorService
      * needs an integer here: given null, it answers `true` instead of the time step it accepted,
      * and there would be nothing to record.
      */
-    private const NO_CODE_ACCEPTED_YET = 0;
+    private const int NO_CODE_ACCEPTED_YET = 0;
 
     /**
      * The time step of a six-digit code newer than the last one this user had accepted, or null

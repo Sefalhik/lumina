@@ -24,9 +24,9 @@ use Illuminate\Support\Facades\Log;
  *
  *     { "php:nav": { "sources": { "home": "3f2a…" }, "pending": { "de": ["home"] } } }
  */
-final class TranslationSources
+final readonly class TranslationSources
 {
-    public function __construct(private readonly string $path) {}
+    public function __construct(private string $path) {}
 
     /**
      * The fingerprint the registry stores for a French value. Also used to compare against it:

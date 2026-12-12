@@ -25,9 +25,9 @@ class HomepageHeroProfilesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const LINKEDIN = 'https://www.linkedin.com/in/someone/';
+    private const string LINKEDIN = 'https://www.linkedin.com/in/someone/';
 
-    private const MASTODON = 'https://mastodon.social/@Sefalhik';
+    private const string MASTODON = 'https://mastodon.social/@Sefalhik';
 
     /** @param array<string, string|null> $attributes */
     private function identity(array $attributes): void

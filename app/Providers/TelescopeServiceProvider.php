@@ -2,62 +2,16 @@
 
 namespace App\Providers;
 
-use App\Models\User;
-use Illuminate\Support\Facades\Gate;
-use Laravel\Telescope\IncomingEntry;
-use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
 
-class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
-{
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        // Telescope::night();
-
-        $this->hideSensitiveRequestDetails();
-
-        $isLocal = $this->app->environment('local');
-
-        Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
-            return $isLocal ||
-                   $entry->isReportableException() ||
-                   $entry->isFailedRequest() ||
-                   $entry->isFailedJob() ||
-                   $entry->isScheduledTask() ||
-                   $entry->hasMonitoredTag();
-        });
-    }
-
-    /**
-     * Prevent sensitive request details from being logged by Telescope.
-     */
-    protected function hideSensitiveRequestDetails(): void
-    {
-        if ($this->app->environment('local')) {
-            return;
-        }
-
-        Telescope::hideRequestParameters(['_token']);
-
-        Telescope::hideRequestHeaders([
-            'cookie',
-            'x-csrf-token',
-            'x-xsrf-token',
-        ]);
-    }
-
-    /**
-     * Register the Telescope gate.
-     *
-     * This gate determines who can access Telescope in non-local environments.
-     */
-    protected function gate(): void
-    {
-        Gate::define('viewTelescope', function (User $user) {
-            return $user->hasRole('admin');
-        });
-    }
-}
+/**
+ * Telescope, on a developer's machine only: AppServiceProvider registers this provider in the
+ * `local` environment and nowhere else — TelescopeRegistrationTest holds it. It overrides nothing.
+ *
+ * The stub Telescope publishes filtered entries, hid request details and defined who may open the
+ * console outside `local`. None of it ever ran here, since there is no outside: in `local` the filter
+ * kept every entry, the details were never hidden, and Telescope authorizes without asking the gate.
+ * Mutating it changed no test (LUMN-160), and a guard that cannot fire is deleted. Should Telescope
+ * ever be registered elsewhere, the parent's gate refuses everyone until one is written.
+ */
+class TelescopeServiceProvider extends TelescopeApplicationServiceProvider {}

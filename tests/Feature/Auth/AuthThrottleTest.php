@@ -25,7 +25,7 @@ class AuthThrottleTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PASSWORD = 'correct-password';
+    private const string PASSWORD = 'correct-password';
 
     protected function setUp(): void
     {

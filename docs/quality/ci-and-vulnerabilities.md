@@ -19,7 +19,7 @@ from the Actions tab, or with `gh workflow run ci.yml --ref <branch>`.
 
 | Job | Steps |
 |-----|-------|
-| `PHP — PHPStan + PHPUnit` | setup-php from `.php-version` (pcov) → composer install → key:generate → Pint → PHPStan app (level 8, cognitive complexity included) → PHPStan tests (level 5) → `composer test:coverage` (80% threshold enforced) |
+| `PHP — PHPStan + PHPUnit` | setup-php from `.php-version` (pcov) → composer install → key:generate → Rector (`--dry-run`) → Pint → PHPStan app (level 8, cognitive complexity included) → PHPStan tests (level 5) → `composer test:coverage` (80% threshold enforced) |
 | `JS — ESLint + Stylelint + Vitest` | Node from `.nvmrc` → npm ci → ESLint → Stylelint → Vitest |
 | `E2E — Playwright` | setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → Playwright Chromium → key:generate → `npm run test:e2e` |
 | `Security — Dependency review` | pull requests only → fails when the PR introduces a package with a known vulnerability, severity high or worse |

@@ -42,9 +42,9 @@ trait FakesDeployedSite
         });
 
         $expiry = $noCertificate ? null : ($certificateExpiry ?? CarbonImmutable::now()->addDays(90));
-        $this->app->instance(CertificateInspector::class, new class($expiry) implements CertificateInspector
+        $this->app->instance(CertificateInspector::class, new readonly class($expiry) implements CertificateInspector
         {
-            public function __construct(private readonly ?DateTimeImmutable $expiry) {}
+            public function __construct(private ?DateTimeImmutable $expiry) {}
 
             public function expiresAt(string $host, int $port): ?DateTimeImmutable
             {

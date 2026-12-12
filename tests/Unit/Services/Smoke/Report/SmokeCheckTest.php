@@ -24,7 +24,7 @@ class SmokeCheckTest extends TestCase
      */
     public function test_a_check_can_only_be_built_through_a_named_constructor(): void
     {
-        $constructor = (new ReflectionClass(SmokeCheck::class))->getConstructor();
+        $constructor = new ReflectionClass(SmokeCheck::class)->getConstructor();
 
         $this->assertNotNull($constructor);
         $this->assertTrue(

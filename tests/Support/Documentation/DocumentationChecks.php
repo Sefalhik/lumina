@@ -18,7 +18,7 @@ use InvalidArgumentException;
 final class DocumentationChecks
 {
     /** The file that indexes a subdirectory of docs/: the subdirectory is indexed through it. */
-    public const SUBDIRECTORY_INDEX = 'README.md';
+    public const string SUBDIRECTORY_INDEX = 'README.md';
 
     /**
      * The Markdown files of docs/ that are references: every one outside the given directories.

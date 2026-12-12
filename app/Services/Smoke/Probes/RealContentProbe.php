@@ -15,7 +15,7 @@ use App\Services\Smoke\SmokeProbe;
 final class RealContentProbe implements SmokeProbe
 {
     /** Localised strings the homepage shows only when its content row is empty. */
-    private const FALLBACK_KEYS = ['home.fallback_tagline', 'home.fallback_subtitle', 'home.fallback_bio'];
+    private const array FALLBACK_KEYS = ['home.fallback_tagline', 'home.fallback_subtitle', 'home.fallback_bio'];
 
     public function id(): string
     {

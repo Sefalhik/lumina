@@ -32,6 +32,8 @@ class BootOriginTest extends TestCase
     {
         // Ziggy publishes every named route in a JSON object, its path escaped (api\/geo): the name
         // is what reads the same in the page.
-        $this->get('/fr/')->assertOk()->assertDontSee('"api.geo"', false);
+        $this->get('/fr/')
+            ->assertOk()
+            ->assertDontSeeHtml('"api.geo"');
     }
 }

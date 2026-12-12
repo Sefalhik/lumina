@@ -81,7 +81,7 @@ class TwoFactorTest extends TestCase
         $response = $this->actingAs($admin)->get('/fr/two-factor/setup');
 
         $response->assertStatus(200);
-        $response->assertSee('<svg', false);
+        $response->assertSeeHtml('<svg');
     }
 
     public function test_setup_page_keeps_the_same_secret_across_refreshes(): void

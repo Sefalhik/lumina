@@ -54,18 +54,18 @@ class SmokeTargetTest extends TestCase
 
     public function test_it_derives_the_port_from_the_scheme_unless_given(): void
     {
-        $this->assertSame(443, (new SmokeTarget('https://a.example'))->port());
-        $this->assertSame(80, (new SmokeTarget('http://a.example'))->port());
-        $this->assertSame(8001, (new SmokeTarget('http://localhost:8001'))->port());
-        $this->assertTrue((new SmokeTarget('https://a.example'))->isHttps());
-        $this->assertFalse((new SmokeTarget('http://a.example'))->isHttps());
+        $this->assertSame(443, new SmokeTarget('https://a.example')->port());
+        $this->assertSame(80, new SmokeTarget('http://a.example')->port());
+        $this->assertSame(8001, new SmokeTarget('http://localhost:8001')->port());
+        $this->assertTrue(new SmokeTarget('https://a.example')->isHttps());
+        $this->assertFalse(new SmokeTarget('http://a.example')->isHttps());
     }
 
     public function test_credentials_count_only_when_a_user_is_given(): void
     {
-        $this->assertTrue((new SmokeTarget('https://a.example', null, 'laurent', 's3cret'))->hasCredentials());
-        $this->assertFalse((new SmokeTarget('https://a.example', null, '', 's3cret'))->hasCredentials());
-        $this->assertFalse((new SmokeTarget('https://a.example', null, 'laurent', null))->hasCredentials());
-        $this->assertFalse((new SmokeTarget('https://a.example'))->hasCredentials());
+        $this->assertTrue(new SmokeTarget('https://a.example', null, 'laurent', 's3cret')->hasCredentials());
+        $this->assertFalse(new SmokeTarget('https://a.example', null, '', 's3cret')->hasCredentials());
+        $this->assertFalse(new SmokeTarget('https://a.example', null, 'laurent', null)->hasCredentials());
+        $this->assertFalse(new SmokeTarget('https://a.example')->hasCredentials());
     }
 }

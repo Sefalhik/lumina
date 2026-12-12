@@ -15,10 +15,10 @@ use PHPUnit\Framework\TestCase;
  */
 class SecurityHeadersTest extends TestCase
 {
-    private const NONCE = 'r4nd0mN0nce';
+    private const string NONCE = 'r4nd0mN0nce';
 
     /** @var array<string, list<string>> */
-    private const POLICY = [
+    private const array POLICY = [
         'default-src' => ["'self'"],
         'script-src' => ["'self'"],
         'style-src' => ["'self'"],

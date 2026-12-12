@@ -8,6 +8,8 @@ use App\Services\Smoke\Report\SmokeCheck;
 use App\Services\Smoke\Report\SmokeReport;
 use App\Services\Smoke\Site\SmokeTarget;
 use App\Services\Smoke\SmokeTestService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -19,15 +21,13 @@ use InvalidArgumentException;
  * Basic credentials come from SMOKE_BASIC_USER / SMOKE_BASIC_PASSWORD, never from an option: an
  * option ends up in shell history and in CI logs.
  */
-class DeploySmoke extends Command
-{
-    protected $signature = 'deploy:smoke
+#[Description('Smoke-test a deployed environment from the outside')]
+#[Signature('deploy:smoke
         {--url= : Base URL of the environment, e.g. https://preprod.cardascia-it.org}
         {--expect-release= : Commit SHA the environment must be serving}
-        {--format=text : text, json or junit}';
-
-    protected $description = 'Smoke-test a deployed environment from the outside';
-
+        {--format=text : text, json or junit}')]
+class DeploySmoke extends Command
+{
     public function handle(SmokeTestService $smoke): int
     {
         $format = (string) $this->option('format');

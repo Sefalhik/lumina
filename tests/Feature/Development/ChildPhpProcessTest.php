@@ -24,9 +24,9 @@ use Tests\TestCase;
 class ChildPhpProcessTest extends TestCase
 {
     /** Two extensions the command line loads from its scan directory, and the project cannot do without. */
-    private const PROBE = 'echo json_encode(["phar" => extension_loaded("phar"), "pdo_pgsql" => extension_loaded("pdo_pgsql")]);';
+    private const string PROBE = 'echo json_encode(["phar" => extension_loaded("phar"), "pdo_pgsql" => extension_loaded("pdo_pgsql")]);';
 
-    private const LOADED = ['phar' => true, 'pdo_pgsql' => true];
+    private const array LOADED = ['phar' => true, 'pdo_pgsql' => true];
 
     /**
      * @param  array<string, string>  $environment  added to the one the child inherits

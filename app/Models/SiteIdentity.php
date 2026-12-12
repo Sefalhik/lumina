@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -16,15 +17,12 @@ use Illuminate\Database\Eloquent\Model;
  * localised one would only ever have matched in `fr`. docs/site-identity.md
  * records the decision — SiteIdentityTest guards it.
  */
-class SiteIdentity extends Model
-{
-    /** @var list<string> */
-    protected $fillable = [
-        'full_name',
-        'job_title',
-        'contact_email',
-        'github_url',
-        'linkedin_url',
-        'mastodon_url',
-    ];
-}
+#[Fillable([
+    'full_name',
+    'job_title',
+    'contact_email',
+    'github_url',
+    'linkedin_url',
+    'mastodon_url',
+])]
+class SiteIdentity extends Model {}

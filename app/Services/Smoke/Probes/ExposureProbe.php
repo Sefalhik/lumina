@@ -16,7 +16,7 @@ use App\Services\Smoke\SmokeProbe;
 final class ExposureProbe implements SmokeProbe
 {
     /** Files a misconfigured document root would serve: the first two leak every secret. */
-    private const EXPOSED_PATHS = ['/.env', '/.git/HEAD', '/composer.json', '/vendor/autoload.php'];
+    private const array EXPOSED_PATHS = ['/.env', '/.git/HEAD', '/composer.json', '/vendor/autoload.php'];
 
     public function id(): string
     {
