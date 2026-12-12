@@ -4,9 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The Node version is written once, in .nvmrc (LUMN-97). Every setup-node step reads it with
-// node-version-file, nvm reads it on the developer machine, Renovate proposes its next LTS, and
-// the documentation sends the alwaysdata panel to it. A version written anywhere else is a second
-// copy, and the next LTS would move one and leave the other behind.
+// node-version-file, Renovate proposes its next LTS, and the documentation sends the alwaysdata
+// panel to it. A version written anywhere else is a second copy, and the next LTS would move one and
+// leave the other behind. engines in package.json is the one copy kept on purpose (LUMN-162): it
+// warns on a machine still on the previous major, so it is held to the same number below.
 const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const read = (path) => readFileSync(inRepository(path), 'utf8');
 
@@ -18,6 +19,15 @@ describe('.nvmrc', () => {
     it('holds a bare major, so that patches and security fixes of that line flow', () => {
         // "26.13.0" would freeze CI on one patch; "lts/*" would move the major without a decision.
         expect(read('.nvmrc')).toMatch(/^[123456789][0123456789]*\n$/);
+    });
+});
+
+describe('package.json', () => {
+    it('declares as its floor the major .nvmrc names, so that the two cannot drift apart', () => {
+        const major = read('.nvmrc').trim();
+        const { engines } = JSON.parse(read('package.json'));
+
+        expect(engines?.node).toBe(`>=${major}`);
     });
 });
 
@@ -48,10 +58,22 @@ describe('the documentation', () => {
             .find((line) => line.startsWith('| Node.js |'));
 
         expect(row).toBeDefined();
-        // The value cell: no number at all, bold or not — "26 (see .nvmrc)" is a copy too. The
-        // floor of package.json, ">=24", lives in the next cell and is not the version run.
+        // The value cell: no number at all, bold or not — "26 (see .nvmrc)" is a copy too.
         const value = row.split('|')[2];
         expect(value).toContain('`.nvmrc`');
-        expect(value).not.toMatch(/[0123456789]/);
+        // Nor anywhere else on the row: its notes once quoted the floor of package.json, ">=24",
+        // a copy nothing held to the file (LUMN-162).
+        expect(row).not.toMatch(/[0123456789]/);
+    });
+
+    it('sends the README prerequisite to .nvmrc instead of naming a version', () => {
+        // "Node.js 24+" stood here, a copy the move to 26 had to find by hand (LUMN-162).
+        const line = read('README.md')
+            .split('\n')
+            .find((text) => text.startsWith('- Node.js'));
+
+        expect(line).toBeDefined();
+        expect(line).toContain('`.nvmrc`');
+        expect(line).not.toMatch(/[0123456789]/);
     });
 });

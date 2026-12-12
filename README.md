@@ -21,7 +21,7 @@ Personal website and portfolio of **Laurent Bernard-Cardascia** — Lead Develop
   missing
 - Composer 2
 - PostgreSQL 18 or later (local port: 5433) — production runs 18
-- Node.js 24+ (`engines` in `package.json`)
+- Node.js, the major written in `.nvmrc` — `engines` in `package.json` holds it as a floor
 - [mkcert](https://github.com/FiloSottile/mkcert) for local HTTPS, and `certutil` (`nss-tools` on
   Fedora, `libnss3-tools` on Debian) to trust it without root
 - `curl`, `jq` and `sha256sum`, which fetch and verify the FrankenPHP binary
