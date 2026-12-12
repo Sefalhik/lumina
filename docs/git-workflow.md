@@ -37,9 +37,10 @@ plain `npm audit`. See [Known vulnerabilities](quality/ci-and-vulnerabilities.md
 pull request opened before it waiting for a check its own workflow never runs. Merge the job first,
 then edit the ruleset.
 
-**`JIRA Sync` is deliberately excluded.** It is not a quality gate: it only runs on pull-request
-events, and it cannot fail by design — a refused transition is a `::warning::` (see LUMN-17).
-Requiring it would prove nothing.
+**`JIRA Sync` is deliberately excluded.** It is not a quality gate: it runs when a pull request is
+opened and when it is merged, not on every push, so it cannot gate a merge. Since LUMN-17 it does
+fail, visibly, on anything but a move made or already made — the red run is the signal, never a
+warning that passes.
 
 ## Approvals, strict mode and merge method
 

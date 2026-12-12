@@ -41,14 +41,16 @@ Workflow strict à 9 statuts. Référence des IDs pour les automatisations
 | 16 | Annulé | **globale** (tous statuts) → Annulé | Manuel |
 | 17 | Réactivation | Annulé → Backlog | Manuel |
 
-## Appel REST type
+## Moving an issue
+
+Through `scripts/jira-transition.sh` (LUMN-17), never by a bare `POST`: it reads the issue's
+status first, does nothing when the issue is already where the transition leads, applies the
+transition when it is available from there, and fails — naming the status it read — in every other
+case, 401, 403, 404, 5xx and no answer included.
 
 ```bash
-curl -s -X POST \
-  -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  "https://cardascia-it.atlassian.net/rest/api/3/issue/$KEY/transitions" \
-  -d '{"transition":{"id":"4"}}'
+JIRA_BASE_URL=… JIRA_EMAIL=… JIRA_API_TOKEN=… \
+  bash scripts/jira-transition.sh LUMN-17 4 10040   # issue, transition, status it leads to
 ```
 
 Les transitions `Bloquer` (8) et ses sorties (9, 10, 11) ne sont valides que depuis/vers
@@ -81,8 +83,8 @@ C'est aussi ce qui a clos la question des statuts intermédiaires — « déploi
 le couvrir ferait mentir le statut dans l'autre sens.
 
 **Le renommage est sans effet sur les automatisations** : `jira-sync.yml` ne référence que des IDs
-de transition, l'ID du statut ne change pas, et les noms n'y apparaissent que dans des messages
-`echo`. Attention en revanche : dans Jira, un statut est un **objet global** — le renommer le
+— de transition, et depuis LUMN-17 de statut visé — et l'ID d'un statut ne change pas quand on le
+renomme ; les noms affichés sont ceux que JIRA renvoie. Attention en revanche : dans Jira, un statut est un **objet global** — le renommer le
 renomme dans tout projet qui l'utilise.
 
 Les brain dumps de `docs/blog-prep/` gardent l'ancien nom : ce sont des comptes rendus datés, pas

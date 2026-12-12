@@ -168,7 +168,7 @@ breaking change is a red check before the merge. LUMN-68 read the five majors th
 internal rewrites, and there was no decision for a ticket to record.
 
 **This holds only while every action is exercised by a pull request.** That is true today: every
-job of `ci.yml` runs on pull requests, and `jira-sync.yml` uses no action. An action used by a
+job of `ci.yml` runs on pull requests, and so does `jira-sync.yml`, whose one action is a checkout. An action used by a
 deployment workflow alone would be updated without ever being run before the merge.
 
 The deployment workflow exists since LUMN-50, and the rule did not have to be narrowed:

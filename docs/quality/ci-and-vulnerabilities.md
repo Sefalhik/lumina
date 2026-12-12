@@ -34,7 +34,8 @@ from the Actions tab, or with `gh workflow run ci.yml --ref <branch>`.
 
 **`permissions: contents: read`** : declared at the top of the workflow. It is already the
 repository default, but that default is a setting, changeable without a commit. `jira-sync.yml`
-declares `permissions: {}` — it never uses the GitHub token, only its own JIRA secrets. CodeQL's
+declares `permissions: contents: read` too, since LUMN-17 checks the repository out to run
+`scripts/jira-transition.sh`; it calls JIRA with its own secrets, never with the GitHub token. CodeQL's
 first analysis, on 2026-10-03, reported exactly this: four `actions/missing-workflow-permissions`
 results, one per job, and nothing else.
 
