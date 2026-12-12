@@ -10,7 +10,7 @@ Part of [Dependency updates](README.md).
 | Composer minor + patch | one grouped PR per week |
 | Any major of a library | held until approved from the **Dependency Dashboard** issue |
 | GitHub Actions | one grouped PR for every update, **majors included**, no approval — see [GitHub Actions are routine](#github-actions-are-routine-majors-included) |
-| **Node majors** | **once LTS**, held until approved from the dashboard — read from `.nvmrc`, see [Node: the next LTS, never a release before it](#node-the-next-lts-never-a-release-before-it) |
+| **Node majors** | **once LTS**, on the dashboard as a signal, moved under a ticket — read from `.nvmrc`, see [Node: the next LTS, never a release before it](#node-the-next-lts-never-a-release-before-it) |
 | **PostgreSQL majors in CI** | **disabled** — see [Runtime majors](#runtime-majors) |
 | **`"php"` constraint of `composer.json`** | **disabled** — same reason |
 | GitHub Actions, CI Docker images | pinned to a SHA / digest, digests kept current |
@@ -161,14 +161,16 @@ Renovate does not read `setup-php`'s `php-version` at all.
 
 ### Node: the next LTS, never a release before it
 
-Node is the exception, since LUMN-97: its majors are **proposed once they reach LTS**, and held for
-approval on the dashboard like any other major.
+Node is the exception, since LUMN-97: its majors are **proposed once they reach LTS**, and held on
+the dashboard like any other major.
 
-**The version is written once, in `.nvmrc`** — a bare major, `24`, so that its patches flow. Every
-`actions/setup-node` step reads it with `node-version-file`, nvm reads it on the developer machine,
-and Renovate tracks it with its `nvm` manager. `scripts/__tests__/node-version.test.js` fails when a
-workflow writes a version of its own, or when the alwaysdata row of `docs/deployment/README.md` names a
-number instead of pointing to the file. That row is the one copy left: the panel is set by hand.
+**The version is written once, in `.nvmrc`** — a bare major, so that its patches flow. Every
+`actions/setup-node` step reads it with `node-version-file`, and Renovate tracks it with its `nvm`
+manager. `scripts/__tests__/node-version.test.js` fails when a workflow writes a version of its own,
+or when the alwaysdata row of `docs/deployment/server.md` names a number instead of pointing to the
+file. Two places cannot read it and follow it by hand: alwaysdata's panel, and the developer
+machine, where Node comes from the distribution's packages — Fedora's `nodejsNN-bin` — not from
+nvm. `engines` in `package.json` names the same major, as a floor: npm warns on an older Node.
 
 **Why only LTS lines are proposed.** Renovate's `node` versioning treats a major as unstable until
 its line reaches LTS, and `ignoreUnstable` — on by default — keeps unstable releases out. Measured
@@ -177,17 +179,14 @@ v27.0.0-alpha.0.0.0; the dry run proposed `major:26` alone, on `renovate/node-26
 it proposed nothing. Node 25 never reached LTS; 27 is the first major of the yearly schedule, and
 will be proposed when it does.
 
-**Still a coordinated change.** The pull request changes `.nvmrc`, which moves CI and the
-developer machine at once — but not alwaysdata, where `npm ci` and `npm run build` run on every
-deployment with the version the panel selects. Approving the update means a ticket that moves the
-panel, deploys, and checks the build there.
-
-**Where it stands, 2026-11-07: Node 24, with 26 waiting on the dashboard.** Node 26 is LTS since
-2026-10-28, but alwaysdata's panel offers Node 24 alone — as it already did on 2026-11-05. Moving
-CI and the developer machine ahead of it would test a runtime the preproduction does not run, the
-very thing this section forbids. `.nvmrc` therefore stays at `24`, and Renovate proposes
-`renovate/node-26.x` for approval: approve it the day the panel offers 26, under LUMN-99, which
-moves the panel first.
+**A signal, never the change.** Node is a runtime, and a runtime major is never a Renovate PR (the
+[dependencies rule](../rules/dependencies.md)): Renovate's pull request would change `.nvmrc`
+alone, moving CI ahead of alwaysdata, where `npm ci` and `npm run build` run on every deployment
+with the version the panel selects. The proposal on the dashboard is what says a new LTS exists; it
+is never approved. The move is a ticket, in this order: the panel first, then a deployment run by
+hand on `main` to check the build there; the developer machine; then one pull request for
+`.nvmrc`, `engines` and this document. Once `.nvmrc` names the new major, Renovate drops its
+proposal. Node 26 came this way, under LUMN-162 (December 2026), as soon as the panel offered it.
 
 ### `:pinDevDependencies` is ignored
 

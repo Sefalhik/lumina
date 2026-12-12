@@ -123,13 +123,14 @@
         },
         {
             // The Node version is written once, in .nvmrc: every setup-node step reads it with
-            // node-version-file, nvm reads it on the developer machine. Its majors are proposed
-            // once they reach LTS, and only then: Renovate's node versioning treats a major as
-            // unstable until its line is LTS, and ignoreUnstable keeps it out (LUMN-97). It is
-            // still a coordinated change — alwaysdata's panel, where `npm ci` and `npm run build`
-            // run on every deployment, follows by hand under a ticket. Hence approval, stated here
-            // even though the rule for every major already asks for it.
-            description: 'Node majors: on the Dependency Dashboard once they are LTS, held for approval.',
+            // node-version-file. Its majors are proposed once they reach LTS, and only then:
+            // Renovate's node versioning treats a major as unstable until its line is LTS, and
+            // ignoreUnstable keeps it out (LUMN-97). The proposal is a signal and is never
+            // approved: a runtime major moves every environment under a ticket — alwaysdata's
+            // panel, where `npm ci` and `npm run build` run on every deployment, the developer
+            // machine, then .nvmrc (LUMN-162). Approval is what keeps it on the dashboard without
+            // a pull request, stated here even though the rule for every major already asks for it.
+            description: 'Node majors: on the Dependency Dashboard once they are LTS, as a signal for a ticket.',
             matchManagers: ['nvm'],
             matchDepNames: ['node'],
             matchUpdateTypes: ['major'],
