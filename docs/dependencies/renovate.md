@@ -10,9 +10,9 @@ Part of [Dependency updates](README.md).
 | Composer minor + patch | one grouped PR per week |
 | Any major of a library | held until approved from the **Dependency Dashboard** issue |
 | GitHub Actions | one grouped PR for every update, **majors included**, no approval — see [GitHub Actions are routine](#github-actions-are-routine-majors-included) |
-| **Node majors** | **once LTS**, on the dashboard as a signal, moved under a ticket — read from `.nvmrc`, see [Node: the next LTS, never a release before it](#node-the-next-lts-never-a-release-before-it) |
-| **PostgreSQL majors in CI** | **disabled** — see [Runtime majors](#runtime-majors) |
-| **`"php"` constraint of `composer.json`** | **disabled** — same reason |
+| **Node majors** | **once LTS**, on the dashboard as a signal, moved under a ticket — read from `.nvmrc`, see [Node: the next LTS, never a release before it](runtimes.md#node-the-next-lts-never-a-release-before-it) |
+| **PostgreSQL majors in CI** | **disabled** — see [Runtime majors](runtimes.md#runtime-majors) |
+| **PHP** | **every new minor or major**, on the dashboard as a signal, moved under a ticket — read from `.php-version`; the `"php"` constraint of `composer.json` is never updated — see [PHP: every new version announced, never a pull request](runtimes.md#php-every-new-version-announced-never-a-pull-request) |
 | GitHub Actions, CI Docker images | pinned to a SHA / digest, digests kept current |
 | Lockfiles | refreshed weekly |
 | Release age | 3 days for npm and for GitHub Actions; npm also in `.npmrc` — see [Release age](#release-age) |
@@ -144,50 +144,6 @@ fixed** — the first Renovate PR afterwards will add those six entries, and tha
 The workaround stops at Renovate: `npm install --package-lock-only` typed by hand still fails under
 npm 12.
 
-### Runtime majors
-
-Renovate can only change the version written in the repository. Accepting "postgres 19" would
-move CI alone while production stays on the version its host offers — CI would then test a runtime
-production does not run. A runtime major is a coordinated change across every environment, with its
-own ticket (LUMN-55 for PostgreSQL 18). Patches and image digests still flow.
-
-PostgreSQL majors stay disabled: the version this project runs is the one production runs, and
-production takes the latest major its host offers — a rule Renovate cannot express. See
-[The PostgreSQL version](../deployment/postgresql-version.md).
-
-The `"php"` constraint is disabled for the same reason. `^8.5` already admits 8.6, so nothing would
-be proposed today — but only as a side effect of the range strategy, which is not a guarantee.
-Renovate does not read `setup-php`'s `php-version` at all.
-
-### Node: the next LTS, never a release before it
-
-Node is the exception, since LUMN-97: its majors are **proposed once they reach LTS**, and held on
-the dashboard like any other major.
-
-**The version is written once, in `.nvmrc`** — a bare major, so that its patches flow. Every
-`actions/setup-node` step reads it with `node-version-file`, and Renovate tracks it with its `nvm`
-manager. `scripts/__tests__/node-version.test.js` fails when a workflow writes a version of its own,
-or when the alwaysdata row of `docs/deployment/server.md` names a number instead of pointing to the
-file. Two places cannot read it and follow it by hand: alwaysdata's panel, and the developer
-machine, where Node comes from the distribution's packages — Fedora's `nodejsNN-bin` — not from
-nvm. `engines` in `package.json` names the same major, as a floor: npm warns on an older Node.
-
-**Why only LTS lines are proposed.** Renovate's `node` versioning treats a major as unstable until
-its line reaches LTS, and `ignoreUnstable` — on by default — keeps unstable releases out. Measured
-on 2026-11-07 with `.nvmrc` set to `24`: `nodejs/node` listed v25.0.0, v26.0.0 and
-v27.0.0-alpha.0.0.0; the dry run proposed `major:26` alone, on `renovate/node-26.x`. Set to `26`,
-it proposed nothing. Node 25 never reached LTS; 27 is the first major of the yearly schedule, and
-will be proposed when it does.
-
-**A signal, never the change.** Node is a runtime, and a runtime major is never a Renovate PR (the
-[dependencies rule](../rules/dependencies.md)): Renovate's pull request would change `.nvmrc`
-alone, moving CI ahead of alwaysdata, where `npm ci` and `npm run build` run on every deployment
-with the version the panel selects. The proposal on the dashboard is what says a new LTS exists; it
-is never approved. The move is a ticket, in this order: the panel first, then a deployment run by
-hand on `main` to check the build there; the developer machine; then one pull request for
-`.nvmrc`, `engines` and this document. Once `.nvmrc` names the new major, Renovate drops its
-proposal. Node 26 came this way, under LUMN-162 (December 2026), as soon as the panel offered it.
-
 ### `:pinDevDependencies` is ignored
 
 The preset pins devDependencies to exact versions; this project
@@ -223,8 +179,8 @@ it keeps this rule true as a consequence. **Narrow the rule the day a deployment
 action** (LUMN-51 to 54).
 
 The rule matches `depType: action`, which leaves out the `postgres` service image: see
-[Runtime majors](#runtime-majors). The Node version is no longer in the workflows at all — see
-[Node: the next LTS, never a release before it](#node-the-next-lts-never-a-release-before-it).
+[Runtime majors](runtimes.md#runtime-majors). The Node version is no longer in the workflows at all — see
+[Node: the next LTS, never a release before it](runtimes.md#node-the-next-lts-never-a-release-before-it).
 
 ### No auto-merge
 

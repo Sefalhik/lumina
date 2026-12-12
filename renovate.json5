@@ -52,6 +52,23 @@
     // A setting added to .npmrc later, a registry for instance, has to be repeated here.
     npmrc: '# Renovate ignores the repository .npmrc on purpose: see renovate.json5',
 
+    // PHP's version is written once, in .php-version (LUMN-166): every setup-php step reads it with
+    // php-version-file. No built-in manager reads that file, hence this one. It exists for the
+    // signal alone — see the PHP rules below: a new PHP is never a Renovate PR.
+    customManagers: [
+        {
+            customType: 'regex',
+            description: 'PHP: the major and minor written in .php-version.',
+            managerFilePatterns: ['/(^|/)\\.php-version$/'],
+            matchStrings: ['^(?<currentValue>\\d+\\.\\d+)\\s*$'],
+            depNameTemplate: 'php',
+            packageNameTemplate: 'php/php-src',
+            datasourceTemplate: 'github-tags',
+            extractVersionTemplate: '^php-(?<version>\\d+\\.\\d+\\.\\d+)$',
+            versioningTemplate: 'loose',
+        },
+    ],
+
     packageRules: [
         {
             description: 'npm routine updates: one grouped PR per week.',
@@ -137,13 +154,26 @@
             dependencyDashboardApproval: true,
         },
         {
-            // composer.json's "php" constraint is the runtime, not a library. ^8.5 already admits
-            // 8.6, so the default strategy proposes nothing today — but that is a side effect of the
-            // range strategy, not a guarantee. Moving PHP is a coordinated change across every
-            // environment, like the rule above.
+            // composer.json's "php" constraint is the runtime, not a library, and a floor that
+            // php-version.test.js holds to .php-version: it moves with that file, under a ticket,
+            // never on its own. PHP's next version is announced from .php-version (LUMN-166), by the
+            // regex manager above and the two PHP rules below.
             description: 'The PHP runtime constraint is never a Renovate PR.',
             matchManagers: ['composer'],
             matchDepNames: ['php'],
+            enabled: false,
+        },
+        {
+            description: 'PHP: every new minor or major on the Dependency Dashboard, never approved.',
+            matchManagers: ['custom.regex'],
+            matchDepNames: ['php'],
+            dependencyDashboardApproval: true,
+        },
+        {
+            description: 'PHP patches are not proposed: .php-version does not carry them.',
+            matchManagers: ['custom.regex'],
+            matchDepNames: ['php'],
+            matchUpdateTypes: ['patch'],
             enabled: false,
         },
     ],

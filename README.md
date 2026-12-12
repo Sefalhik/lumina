@@ -6,7 +6,7 @@ Personal website and portfolio of **Laurent Bernard-Cardascia** — Lead Develop
 
 | Layer | Technology |
 |-------|------------|
-| Backend | Laravel 13, PHP 8.5, PostgreSQL 18 (production; 19 accepted on a developer machine) |
+| Backend | Laravel 13, PHP (the version in `.php-version`), PostgreSQL 18 (production; 19 accepted on a developer machine) |
 | Server | FrankenPHP via Laravel Octane (worker mode) |
 | Auth | Laravel Sanctum (session-based) + TOTP 2FA enforced for admin |
 | Roles | `spatie/laravel-permission` — `admin`, `maintainer`, `member`, `public` |
@@ -17,7 +17,7 @@ Personal website and portfolio of **Laurent Bernard-Cardascia** — Lead Develop
 
 ## Requirements
 
-- PHP 8.5 command line, with `pdo_pgsql` and `pcov` — `composer install` names any other extension
+- PHP command line, the version written in `.php-version`, with `pdo_pgsql` and `pcov` — `composer install` names any other extension
   missing
 - Composer 2
 - PostgreSQL 18 or later (local port: 5433) — production runs 18
@@ -38,7 +38,7 @@ repository; each is needed once per machine.
 
    ```bash
    sudo install -D -m 644 config/php/cli-development.ini /etc/php.d/99-lumina.ini
-   # Debian, Ubuntu: /etc/php/8.5/cli/conf.d/99-lumina.ini — `php --ini` names the directory elsewhere
+   # Debian, Ubuntu: /etc/php/<version>/cli/conf.d/99-lumina.ini — `php --ini` names the directory elsewhere
    ```
 
 2. **Dependencies.**

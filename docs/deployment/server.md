@@ -8,7 +8,7 @@ Part of [Deployment](README.md).
 |---|---|
 | Site | `preprod.cardascia-it.org` |
 | Root directory | `lumina/preprod/current/public` — the `public/` of the release in service. **Not** `current`, and not the default `www/` |
-| PHP | 8.5 |
+| PHP | the version written in `.php-version` |
 | Force HTTPS | on |
 | WAF | basic |
 | HTTP cache | disabled — Laravel sets its own cache headers |
@@ -156,14 +156,14 @@ The fix is not a wrapper script or absolute paths. It is **Admin → Environment
 
 | Setting | Value | Why |
 |---|---|---|
-| PHP | **8.5** | Pick the *major*, not `8.5.10` — the panel then tracks the latest minor, so security fixes land without action |
-| Node.js | the major written in `.nvmrc` | Same. `.nvmrc` is the one place the project writes its Node version: CI reads it, Renovate proposes its next LTS — [Node: the next LTS, never a release before it](../dependencies/renovate.md#node-the-next-lts-never-a-release-before-it). This panel is the one copy that cannot read it: set it by hand when `.nvmrc` changes. `engines` in `package.json` repeats that major as a floor, held to it by the same test |
+| PHP | the version written in `.php-version` | Pick that version, not a patch release — the panel then tracks the latest patch, so security fixes land without action. `.php-version` is the one place the project writes its PHP version: CI reads it, Renovate announces the next one — [PHP: every new version announced, never a pull request](../dependencies/runtimes.md#php-every-new-version-announced-never-a-pull-request). This panel cannot read it: set it by hand when `.php-version` changes |
+| Node.js | the major written in `.nvmrc` | Same. `.nvmrc` is the one place the project writes its Node version: CI reads it, Renovate proposes its next LTS — [Node: the next LTS, never a release before it](../dependencies/runtimes.md#node-the-next-lts-never-a-release-before-it). This panel is the one copy that cannot read it: set it by hand when `.nvmrc` changes. `engines` in `package.json` repeats that major as a floor, held to it by the same test |
 | Python, Ruby, Elixir, Java, Deno, .NET | **leave alone** | Nothing in this project executes them. Changing a runtime nothing uses is risk without benefit |
 | Custom `php.ini` | **leave empty** (besides what the panel put there) | See below |
 
 **The custom `php.ini` field is a trap worth naming.** The bare binary at
-`/usr/alwaysdata/php/8.5/bin/php` loads no configuration, so `php -m` on it lists almost
-nothing and suggests every extension is missing. It is not: selecting PHP 8.5 in the panel
+`/usr/alwaysdata/php/<version>/bin/php` loads no configuration, so `php -m` on it lists almost
+nothing and suggests every extension is missing. It is not: selecting the version in the panel
 makes the `php` on the `PATH` load `~/admin/config/php/php.ini`, which already provides
 `pdo`, `pdo_pgsql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `fileinfo`,
 `bcmath`, `curl` and `intl` — everything Laravel needs.

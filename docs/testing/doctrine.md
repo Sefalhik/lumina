@@ -173,8 +173,8 @@ A covered line is one that ran, not one that is tested. Line coverage is blind t
 ### Branches — Xdebug, on demand
 
 PCOV, which the hook and CI use, measures lines only. Xdebug measures branches. Both are installed
-for PHP 8.5 CLI; **Xdebug stays `off`** (`xdebug.mode=off` in
-`/etc/php/8.5/mods-available/xdebug.ini`) and is switched on for one run:
+for the PHP CLI; **Xdebug stays `off`** (`xdebug.mode=off` in
+`/etc/php/<version>/mods-available/xdebug.ini`) and is switched on for one run:
 
 ```bash
 XDEBUG_MODE=coverage php -d memory_limit=6G vendor/bin/phpunit --path-coverage \
@@ -193,7 +193,7 @@ XDEBUG_MODE=coverage php -d memory_limit=6G vendor/bin/phpunit --path-coverage \
 Two kinds of unseen branch are not paths through the code. They get the verdict "unreachable", and
 no test:
 
-- **`JMP_FRAMELESS`.** Since PHP 8.4, and so on our 8.5, a call to some built-in functions without a
+- **`JMP_FRAMELESS`.** Since PHP 8.4, and so on the PHP this project runs, a call to some built-in functions without a
   leading `\` — `in_array`, `trim`, `dirname`, `implode`, `substr`, `str_replace`… — compiles to a
   jump taken only if a function of the same name exists in the current namespace. None does. To
   check a file:
