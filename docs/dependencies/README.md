@@ -15,3 +15,4 @@ only, no bypass.
 | [renovate-day-to-day.md](renovate-day-to-day.md) | Renovate — installing it, and day to day |
 | [runtimes.md](runtimes.md) | Runtime versions: Node, PHP, PostgreSQL — announced by Renovate, moved under a ticket |
 | [frankenphp.md](frankenphp.md) | The FrankenPHP binary |
+| [frankenphp-testing.md](frankenphp-testing.md) | The FrankenPHP binary: how it is tested |

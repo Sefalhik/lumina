@@ -7,11 +7,12 @@
 # --force                   skip the confirmation prompt (CI/CD usage) — never a verification
 # --min-release-age=<days>  replace, for this run, the delay read from .npmrc
 #
-# Three things stand between a release and ./frankenphp since LUMN-74, and the binary in place is
-# only replaced once all three have passed:
+# Four things stand between a release and ./frankenphp — three since LUMN-74, the fourth since
+# LUMN-161 — and the binary in place is only replaced once all four have passed:
 #   1. the answer comes from $REPO, read without following a redirect      → otherwise exit 1
 #   2. the release is at least as old as the project's release age         → otherwise exit 0, held
 #   3. the downloaded file has the SHA-256 GitHub publishes for that asset → otherwise exit 1
+#   4. the PHP it bundles is the one .php-version names                     → otherwise exit 1
 #
 # The second is not a failure: nothing is wrong, the release is waiting its turn. It is applied to
 # every release, not to the latest alone (LUMN-98): when the latest is too young, the highest
@@ -55,6 +56,7 @@ done
 
 BINARY="./frankenphp"
 NPMRC="./.npmrc"
+PHP_VERSION_FILE="./.php-version"
 # The project left dunglas/frankenphp for php/frankenphp. The old name still redirects, which is
 # the reason not to use it: a redirect followed in silence works until the day it stops, or until
 # someone else owns the old name.
@@ -72,6 +74,11 @@ DIGIT='[0123456789]'
 DAYS_PATTERN="^(0|[123456789]${DIGIT}{0,3})$"
 VERSION_PATTERN="^v${DIGIT}+\\.${DIGIT}+\\.${DIGIT}+$"
 EPOCH_PATTERN="^${DIGIT}+$"
+# How long the download may take to say its version, before it is stopped and refused: it answers
+# at once, and a binary that never does would hold this script forever. Then KILL, two seconds on.
+VERSION_TIMEOUT=5
+# A major and a minor, as .php-version writes them (php-version.test.js holds the file to it).
+PHP_VERSION_PATTERN="^[123456789]${DIGIT}*\\.${DIGIT}+$"
 DIGEST_PATTERN='^sha256:[0123456789abcdef]{64}$'
 
 # ── Current version ───────────────────────────────────────────────────────────
@@ -116,6 +123,28 @@ if [[ ! "$MIN_RELEASE_AGE" =~ $DAYS_PATTERN ]]; then
     "A delay that cannot be read is not a delay of zero."
 fi
 
+# ── The project's PHP ─────────────────────────────────────────────────────────
+
+# FrankenPHP publishes one binary per version, and each embeds one PHP: the 1.13 line bundles 8.5,
+# the 1.14 line 8.6. Taking the highest release old enough used to move the development server to
+# another PHP without anyone deciding it (seen on 2026-12-07). The PHP is the project's, written
+# once in .php-version (LUMN-166); a binary that bundles another is refused, below.
+if [[ ! -f "$PHP_VERSION_FILE" ]]; then
+  refuse "${PHP_VERSION_FILE} not found: it names the PHP the binary must bundle." \
+    "Run from the project root."
+fi
+# $(<…) drops the final newlines, and only those: a second line, or a carriage return, is refused.
+# A file that is there and cannot be read is refused in words: `set -e` alone stopped here in
+# silence, with nothing but bash's own complaint.
+if ! { PROJECT_PHP=$(<"$PHP_VERSION_FILE"); } 2>/dev/null; then
+  refuse "${PHP_VERSION_FILE} could not be read." "Check its permissions."
+fi
+if [[ ! "$PROJECT_PHP" =~ $PHP_VERSION_PATTERN ]]; then
+  refuse "${PHP_VERSION_FILE} does not name a PHP version this script reads (read: '${PROJECT_PHP}')." \
+    "Expected a major and a minor, as in 8.6." \
+    "A version that cannot be read cannot be matched."
+fi
+
 # ── Platform detection ────────────────────────────────────────────────────────
 
 OS=$(uname -s)
@@ -150,7 +179,11 @@ ASSET_NAME="frankenphp-${OS_NAME}-${ARCH_NAME}"
 
 RELEASES_FILE=$(mktemp)
 RELEASE_FILE=$(mktemp)
-TMPFILE=$(mktemp)
+# The download is made next to the binary it may replace, not in $TMPDIR: it is run once before it
+# is moved — to read the PHP it bundles — and a $TMPDIR mounted noexec would refuse every release.
+# The same directory also makes the final mv a rename, where a /tmp on another file system made it
+# a copy that an interruption could leave half-written.
+TMPFILE=$(mktemp "${BINARY}.download.XXXXXX")
 trap 'rm -f "$RELEASES_FILE" "$RELEASE_FILE" "$TMPFILE"' EXIT
 
 printf "  Checking FrankenPHP releases…\n"
@@ -350,7 +383,30 @@ if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
 fi
 printf "  ${GREEN}✔${RESET}  SHA-256 verified ${DIM}%s${RESET}\n" "$EXPECTED_SHA256"
 
+# Run only now that it is the file GitHub holds. The space before PHP is what tells it from the end
+# of "FrankenPHP", whose own version a line of this script printed until 2026-10-10. `|| true`: a
+# binary that prints no PHP is refused below, with a word, rather than by `pipefail`, without one.
 chmod +x "$TMPFILE"
+VERSION_STATUS=0
+VERSION_OUTPUT=$(timeout -k 2 "$VERSION_TIMEOUT" "$TMPFILE" --version 2>/dev/null) || VERSION_STATUS=$?
+# 124: stopped by TERM at the limit; 137: killed after it.
+if (( VERSION_STATUS == 124 || VERSION_STATUS == 137 )); then
+  refuse "release ${TARGET_VERSION} did not answer --version within ${VERSION_TIMEOUT} seconds." \
+    "${BINARY} was left untouched."
+fi
+BUNDLED_PHP=$(grep -oE " PHP ${DIGIT}+\.${DIGIT}+\.${DIGIT}+" <<< "$VERSION_OUTPUT" | head -1 || true)
+BUNDLED_PHP="${BUNDLED_PHP# PHP }"
+if [[ -z "$BUNDLED_PHP" ]]; then
+  refuse "release ${TARGET_VERSION} prints no PHP version this script reads." \
+    "${BINARY} was left untouched."
+fi
+if [[ "${BUNDLED_PHP%.*}" != "$PROJECT_PHP" ]]; then
+  refuse "release ${TARGET_VERSION} bundles PHP ${BUNDLED_PHP}, and the project runs PHP ${PROJECT_PHP} (${PHP_VERSION_FILE})." \
+    "Moving to another PHP is a decision: .php-version changes under a ticket, and this script follows." \
+    "${BINARY} was left untouched."
+fi
+printf "  ${GREEN}✔${RESET}  Bundles PHP %s, as %s asks\n" "$BUNDLED_PHP" "$PHP_VERSION_FILE"
+
 mv "$TMPFILE" "$BINARY"
 
 echo ""
@@ -359,10 +415,7 @@ if [[ -z "$CURRENT_VERSION" ]]; then
 else
   printf "  ${GREEN}✔${RESET}  Updated ${DIM}%s${RESET} → ${GREEN}${BOLD}%s${RESET}\n" "$CURRENT_VERSION" "$TARGET_VERSION"
 fi
-# The space before PHP is what tells it from the end of "FrankenPHP", whose own version this
-# line printed until 2026-10-10.
-BUNDLED_PHP=$("$BINARY" --version 2>/dev/null | grep -oE ' PHP [0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
-[[ -n "$BUNDLED_PHP" ]] && printf "  ${DIM}Bundled%s${RESET}\n" "$BUNDLED_PHP"
+printf "  ${DIM}Bundled PHP %s${RESET}\n" "$BUNDLED_PHP"
 
 # Restore capability to bind privileged ports (lost when binary is replaced)
 if sudo setcap cap_net_bind_service=+ep "$BINARY" 2>/dev/null; then

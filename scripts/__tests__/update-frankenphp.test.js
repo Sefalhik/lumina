@@ -26,7 +26,7 @@ import { stripVTControlCharacters as plain } from 'node:util';
 // suite.
 const SCRIPT = fileURLToPath(new URL('../update-frankenphp.sh', import.meta.url));
 
-const REAL_TOOLS = ['bash', 'grep', 'head', 'jq', 'mktemp', 'rm', 'sed', 'cut', 'chmod', 'mv'];
+const REAL_TOOLS = ['bash', 'grep', 'head', 'jq', 'mktemp', 'rm', 'sed', 'cut', 'chmod', 'mv', 'timeout'];
 const HASH_TOOLS = ['sha256sum', 'shasum'];
 
 const DAY = 24 * 60 * 60;
@@ -41,7 +41,7 @@ const LATEST = 'v1.13.0';
 
 // What `./frankenphp --version` prints is all the script reads from the binary, so a shell script
 // that prints it is a binary as far as the script can tell.
-const binaryOf = (version) => `#!/bin/sh\necho "FrankenPHP ${version} PHP 8.5.11 Caddy v2.11.7"\n`;
+const binaryOf = (version, php = '8.5.11') => `#!/bin/sh\necho "FrankenPHP ${version} PHP ${php} Caddy v2.11.7"\n`;
 const CURRENT_BINARY = binaryOf(CURRENT);
 const NEW_BINARY = binaryOf(LATEST);
 const OTHER_BINARY = binaryOf('v9.9.9');
@@ -52,6 +52,8 @@ const urlOf = (tag, name, repo = REPO) => `https://github.com/${repo}/releases/d
 
 const CP = locate('cp');
 const CAT = locate('cat');
+// For the downloads that hang: the sandbox's PATH holds no sleep, on purpose.
+const SLEEP = locate('sleep');
 const SHA256SUM = locate('sha256sum');
 
 // Every stand-in appends its name and arguments to the log, one call per line.
@@ -133,11 +135,13 @@ afterEach(() => {
 /**
  * Builds a project directory, its PATH and its temporary directory.
  *
- * @param {{current?: string|null, npmrc?: string|null, hashTools?: string[]}} [options]
+ * @param {{current?: string|null, npmrc?: string|null, phpVersion?: string|null, hashTools?: string[]}} [options]
  */
 function sandbox({
     current = CURRENT_BINARY,
     npmrc = '# A comment.\nmin-release-age=3\n',
+    // The PHP the binaries of this suite bundle, 8.5.11, as the project's .php-version writes it.
+    phpVersion = '8.5\n',
     hashTools = HASH_TOOLS,
 } = {}) {
     const root = mkdtempSync(join(tmpdir(), 'update-frankenphp-'));
@@ -166,6 +170,9 @@ function sandbox({
     }
     if (npmrc !== null) {
         writeFileSync(join(box.project, '.npmrc'), npmrc);
+    }
+    if (phpVersion !== null) {
+        writeFileSync(join(box.project, '.php-version'), phpVersion);
     }
     return box;
 }
@@ -271,7 +278,11 @@ function run(
         elevated: calls.filter(([tool]) => tool === 'sudo'),
         binary: binaryAt(binary),
         executable: isExecutable(binary),
-        leftovers: readdirSync(box.tmp),
+        // The download is made next to the binary since LUMN-161: what is left of it lives there too.
+        leftovers: [
+            ...readdirSync(box.tmp),
+            ...readdirSync(box.project).filter((name) => name.startsWith('frankenphp.')),
+        ],
     };
 }
 
@@ -1148,14 +1159,17 @@ describe('update-frankenphp.sh — what it shows', () => {
         expect(stdout).not.toContain('Bundled PHP v');
     });
 
-    it('says nothing about PHP when the new binary does not name one, and still succeeds', () => {
+    it('refuses a new binary that does not name the PHP it bundles', () => {
+        // Until LUMN-161 this one was installed, and the summary said nothing about PHP. Since the
+        // PHP it bundles is checked against .php-version, a PHP that cannot be read cannot be
+        // matched: refused, as every check of this script refuses what it cannot decide.
         const silent = '#!/bin/sh\necho "FrankenPHP v1.13.0"\n';
         const result = run(sandbox(), {
             served: silent,
             release: aRelease({ asset: { digest: `sha256:${sha256(silent)}` } }),
         });
 
-        expectInstalled(result, silent);
+        expectRefused(result, `release ${LATEST} prints no PHP version this script reads`);
         expect(result.stdout).not.toContain('Bundled');
     });
 
@@ -1176,6 +1190,132 @@ describe('update-frankenphp.sh — what it shows', () => {
             'one, the checksum cannot. Once its release notes are read, to install it regardless:',
         );
         expect(stdout).toContain('npm run update:frankenphp -- --min-release-age=0');
+    });
+});
+
+describe('update-frankenphp.sh — the PHP it bundles (LUMN-161)', () => {
+    // One binary per FrankenPHP version, one PHP in each: the highest release old enough would move
+    // the development server to another PHP without anyone deciding it. .php-version decides.
+    const bundling = (php) => binaryOf(LATEST, php);
+    const serving = (bytes) => ({ served: bytes, release: aRelease({ asset: { digest: `sha256:${sha256(bytes)}` } }) });
+
+    it('installs a binary that bundles the PHP .php-version names, and says so', () => {
+        const bytes = bundling('8.6.0');
+        const result = run(sandbox({ phpVersion: '8.6\n' }), serving(bytes));
+
+        expectInstalled(result, bytes);
+        expect(result.stdout).toContain('Bundles PHP 8.6.0, as ./.php-version asks');
+        expect(result.stdout).toContain('Bundled PHP 8.6.0');
+    });
+
+    it.each([
+        ['another minor', '8.6.0'],
+        ['an older minor', '8.4.30'],
+        ['another major', '9.5.0'],
+        ['a minor that merely starts like the one asked', '8.50.1'],
+    ])('refuses a binary that bundles %s, and leaves the one in place', (_, php) => {
+        const result = run(sandbox({ phpVersion: '8.5\n' }), serving(bundling(php)));
+
+        expectRefused(result, `release ${LATEST} bundles PHP ${php}, and the project runs PHP 8.5 (./.php-version)`);
+        expect(result.stderr).toContain('Moving to another PHP is a decision');
+        expect(result.downloads).toHaveLength(1);
+        expect(result.elevated).toEqual([]);
+    });
+
+    it('never runs a download whose checksum is wrong, to read its PHP or for anything else', () => {
+        // The check of the PHP runs the download: it must come after the checksum, never before.
+        const marking = (digestOf) => {
+            const box = sandbox();
+            const bytes = `#!/bin/sh\n: > "${join(box.stub, 'ran')}"\necho "FrankenPHP ${LATEST} PHP 8.5.11 Caddy"\n`;
+            const result = run(box, {
+                served: bytes,
+                release: aRelease({ asset: { digest: `sha256:${sha256(digestOf(bytes))}` } }),
+            });
+            return { result, ran: existsSync(join(box.stub, 'ran')) };
+        };
+
+        const tampered = marking((bytes) => `${bytes}#`);
+        expectRefused(tampered.result, 'the downloaded file is not the');
+        expect(tampered.ran).toBe(false);
+
+        // The marker works: the same file, with its own digest, is run.
+        expect(marking((bytes) => bytes).ran).toBe(true);
+    });
+
+    it('downloads next to the binary, where it can be run, rather than in $TMPDIR', () => {
+        const [download] = run(sandbox()).downloads;
+
+        expect(download[download.indexOf('-o') + 1]).toMatch(/^\.\/frankenphp\.download\.\w{6}$/);
+    });
+
+    it('refuses a .php-version it cannot read, in words, before asking GitHub anything', () => {
+        // `set -e` alone stopped here with exit 1 and nothing but bash's complaint.
+        const box = sandbox();
+        chmodSync(join(box.project, '.php-version'), 0o000);
+        const result = run(box);
+
+        expectRefused(result, './.php-version could not be read.');
+        expect(result.stderr).not.toContain('Permission');
+        expect(result.requests).toEqual([]);
+    });
+
+    it('stops a download that never answers --version, and refuses it', () => {
+        // A third party that does not answer: without a limit, the script would wait forever.
+        const started = Date.now();
+        const result = run(sandbox(), serving(`#!/bin/sh\nexec ${SLEEP} 60\n`));
+
+        expectRefused(result, `release ${LATEST} did not answer --version within 5 seconds`);
+        expect(Date.now() - started).toBeLessThan(15000);
+    }, 20000);
+
+    it('kills a download that ignores the request to stop', () => {
+        const started = Date.now();
+        const result = run(sandbox(), serving(`#!${BASH}\ntrap '' TERM\nwhile :; do ${SLEEP} 1; done\n`));
+
+        expectRefused(result, `release ${LATEST} did not answer --version within 5 seconds`);
+        expect(Date.now() - started).toBeLessThan(15000);
+    }, 20000);
+
+    it('still reads the PHP of a download that answers, then fails', () => {
+        // Only the limit is a refusal of its own: a non-zero exit with a version is read as before.
+        const bytes = '#!/bin/sh\necho "FrankenPHP v1.13.0 PHP 8.5.11 Caddy"\nexit 3\n';
+        expectInstalled(run(sandbox(), serving(bytes)), bytes);
+    });
+
+    it('refuses to run without .php-version, before asking GitHub anything', () => {
+        const result = run(sandbox({ phpVersion: null }));
+
+        expectRefused(result, './.php-version not found: it names the PHP the binary must bundle');
+        expect(result.requests).toEqual([]);
+    });
+
+    it.each([
+        ['an empty file', ''],
+        ['a major alone', '8\n'],
+        ['a patch', '8.5.13\n'],
+        ['a prefix', 'v8.5\n'],
+        ['a leading zero', '08.5\n'],
+        ['a trailing space', '8.5 \n'],
+        ['a leading space', ' 8.5\n'],
+        ['a Windows line ending', '8.5\r\n'],
+        ['two lines', '8.5\n8.6\n'],
+        ['a missing minor', '8.\n'],
+        ['a missing major', '.5\n'],
+        ['a letter', '8.x\n'],
+    ])('refuses a .php-version with %s, before asking GitHub anything', (_, phpVersion) => {
+        const result = run(sandbox({ phpVersion }));
+
+        expectRefused(result, './.php-version does not name a PHP version this script reads');
+        expect(result.stderr).toContain('Expected a major and a minor, as in 8.6.');
+        expect(result.requests).toEqual([]);
+    });
+
+    it.each([
+        ['without a final newline', '8.5'],
+        ['with blank lines after it', '8.5\n\n'],
+    ])('reads a .php-version %s, which only the final newlines differ from', (_, phpVersion) => {
+        // $(<…) drops trailing newlines and nothing else: a tolerance, tested here once and for all.
+        expectInstalled(run(sandbox({ phpVersion })));
     });
 });
 
@@ -1217,6 +1357,24 @@ describe('update-frankenphp.sh — run from a UTF-8 locale', () => {
 
         expectRefused(result, 'the release age given by ./.npmrc is not a number of days');
         expect(result.requests).toEqual([]);
+    });
+
+    it('still refuses a .php-version written with the digits of another script', () => {
+        const result = run(sandbox({ phpVersion: '８.５\n' }), { locale: LOCALE });
+
+        expectRefused(result, './.php-version does not name a PHP version this script reads');
+        expect(result.requests).toEqual([]);
+    });
+
+    it('still refuses a bundled PHP written with the digits of another script', () => {
+        const bytes = binaryOf(LATEST, '８.5.11');
+        const result = run(sandbox(), {
+            locale: LOCALE,
+            served: bytes,
+            release: aRelease({ asset: { digest: `sha256:${sha256(bytes)}` } }),
+        });
+
+        expectRefused(result, `release ${LATEST} prints no PHP version this script reads`);
     });
 
     it('still installs a release that is in order', () => {
