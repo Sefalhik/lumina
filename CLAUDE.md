@@ -77,7 +77,7 @@ in [Homepage content](docs/homepage-content.md), `deploy:smoke` in [Smoke tests]
 
 | Layer | Choice |
 |-------|--------|
-| Backend | Laravel 13 (v13.9+), PHP 8.5 CLI + FrankenPHP, PostgreSQL |
+| Backend | Laravel 13 (v13.9+), PHP CLI (version in `.php-version`) + FrankenPHP, PostgreSQL |
 | Server | FrankenPHP via Laravel Octane (worker mode) in development; **Apache + PHP over FastCGI** (`cgi-fcgi`, not FPM) on alwaysdata — see `docs/deployment/README.md` |
 | Session / cache / queue | `database` / `database` / `sync` — **the same in every environment that serves a browser**, see [the deployment rules](docs/rules/deployment.md) |
 | Auth | Laravel Sanctum (session-based) + TOTP 2FA enforced for admin |
