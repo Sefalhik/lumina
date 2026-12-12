@@ -12,7 +12,7 @@ class HreflangTest extends TestCase
     {
         $this->get('/fr/')
             ->assertOk()
-            ->assertSee('<link rel="canonical" href="'.url('/fr').'">', false);
+            ->assertSeeHtml('<link rel="canonical" href="'.url('/fr').'">');
     }
 
     public function test_public_page_declares_every_indexable_locale(): void
@@ -20,25 +20,25 @@ class HreflangTest extends TestCase
         $response = $this->get('/fr/')->assertOk();
 
         foreach (['fr', 'en', 'de', 'it', 'nl'] as $locale) {
-            $response->assertSee('hreflang="'.$locale.'"', false);
+            $response->assertSeeHtml('hreflang="'.$locale.'"');
         }
 
-        $response->assertSee('hreflang="x-default"', false);
+        $response->assertSeeHtml('hreflang="x-default"');
     }
 
     public function test_non_indexable_locale_is_never_declared(): void
     {
         $this->get('/fr/')
             ->assertOk()
-            ->assertDontSee('hreflang="mt"', false)
-            ->assertDontSee('hreflang="bg"', false);
+            ->assertDontSeeHtml('hreflang="mt"')
+            ->assertDontSeeHtml('hreflang="bg"');
     }
 
     public function test_x_default_points_to_the_root(): void
     {
         $this->get('/fr/')
             ->assertOk()
-            ->assertSee('<link rel="alternate" hreflang="x-default" href="'.url('/').'">', false);
+            ->assertSeeHtml('<link rel="alternate" hreflang="x-default" href="'.url('/').'">');
     }
 
     public function test_tags_are_present_on_every_public_page(): void
@@ -46,8 +46,8 @@ class HreflangTest extends TestCase
         foreach (['/fr/cv', '/en/projects', '/de/blog'] as $path) {
             $this->get($path)
                 ->assertOk()
-                ->assertSee('rel="canonical"', false)
-                ->assertSee('hreflang="x-default"', false);
+                ->assertSeeHtml('rel="canonical"')
+                ->assertSeeHtml('hreflang="x-default"');
         }
     }
 
@@ -55,8 +55,8 @@ class HreflangTest extends TestCase
     {
         $this->get('/fr/blog/guzzle-8-major-bump')
             ->assertOk()
-            ->assertSee('href="'.url('/it/blog/guzzle-8-major-bump').'"', false)
-            ->assertSee('href="'.url('/nl/blog/guzzle-8-major-bump').'"', false);
+            ->assertSeeHtml('href="'.url('/it/blog/guzzle-8-major-bump').'"')
+            ->assertSeeHtml('href="'.url('/nl/blog/guzzle-8-major-bump').'"');
     }
 
     public function test_page_in_non_indexed_locale_keeps_canonical_without_hreflang(): void
@@ -64,17 +64,17 @@ class HreflangTest extends TestCase
         $response = $this->get('/mt/')->assertOk();
 
         // Distinct content, so it must point its canonical at itself...
-        $response->assertSee('<link rel="canonical" href="'.url('/mt').'">', false);
+        $response->assertSeeHtml('<link rel="canonical" href="'.url('/mt').'">');
 
         // ...but declare no hreflang, since no indexed page references it.
-        $response->assertDontSee('rel="alternate"', false);
+        $response->assertDontSeeHtml('rel="alternate"');
     }
 
     public function test_auth_pages_carry_no_seo_tags(): void
     {
         $this->get('/fr/login')
             ->assertOk()
-            ->assertDontSee('rel="canonical"', false)
-            ->assertDontSee('hreflang=', false);
+            ->assertDontSeeHtml('rel="canonical"')
+            ->assertDontSeeHtml('hreflang=');
     }
 }

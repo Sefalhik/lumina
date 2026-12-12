@@ -22,7 +22,7 @@ use App\Services\Smoke\SmokeProbe;
  */
 final class E2eBackdoorProbe implements SmokeProbe
 {
-    private const HELPER_PATHS = ['/e2e/admin-auth', '/e2e/homepage-content', '/e2e/site-identity'];
+    private const array HELPER_PATHS = ['/e2e/admin-auth', '/e2e/homepage-content', '/e2e/site-identity'];
 
     public function id(): string
     {

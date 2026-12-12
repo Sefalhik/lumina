@@ -20,9 +20,9 @@ use Tests\TestCase;
  */
 class AuthThrottleServiceTest extends TestCase
 {
-    private const EMAIL = 'admin@example.com';
+    private const string EMAIL = 'admin@example.com';
 
-    private const IP = '203.0.113.10';
+    private const string IP = '203.0.113.10';
 
     private AuthThrottleService $service;
 
@@ -216,7 +216,7 @@ class AuthThrottleServiceTest extends TestCase
             }
         };
 
-        (new AuthThrottleService($limiter))->recordLoginFailure(self::EMAIL, self::IP);
+        new AuthThrottleService($limiter)->recordLoginFailure(self::EMAIL, self::IP);
 
         $this->assertCount(2, $limiter->keys);
         foreach ($limiter->keys as $key) {

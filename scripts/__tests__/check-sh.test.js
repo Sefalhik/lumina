@@ -62,3 +62,35 @@ describe('Pint, the formatting of PHP', () => {
         expect(lintStaged['**/*.php']).toEqual(['vendor/bin/pint']);
     });
 });
+
+// Rector (LUMN-160): a permanent check that code stays at the PHP and Laravel level it targets. Read,
+// not run, for the same reason as Pint: each entry point is what a dropped line would silently undo,
+// and a step that rewrote instead of checking would make the audit change the code it reports on.
+const composerJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../composer.json', import.meta.url)), 'utf8'));
+const RECTOR_CHECK = /\.\/vendor\/bin\/rector process --dry-run --no-progress-bar\s*$/;
+
+describe('Rector, the level of the PHP code', () => {
+    it('is a step of the audit, which checks and never rewrites', () => {
+        const lines = checkSh.split('\n').filter((line) => /^\s*step\s+"Rector"/.test(line));
+
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatch(RECTOR_CHECK);
+    });
+
+    it('runs in the audit before Pint, the order in which the two fix the code', () => {
+        expect(checkSh.indexOf('step "Rector"')).toBeGreaterThan(-1);
+        expect(checkSh.indexOf('step "Rector"')).toBeLessThan(checkSh.indexOf('step "Pint"'));
+    });
+
+    it('is a step of the CI, which checks and never rewrites, before PHPStan', () => {
+        const rector = ciYml.indexOf('run: ./vendor/bin/rector process --dry-run --no-progress-bar\n');
+
+        expect(rector).toBeGreaterThan(-1);
+        expect(rector).toBeLessThan(ciYml.indexOf('run: ./vendor/bin/phpstan analyse\n'));
+    });
+
+    it('is offered by Composer both ways: rewriting, and checking without rewriting', () => {
+        expect(composerJson.scripts.rector).toBe('./vendor/bin/rector process');
+        expect(composerJson.scripts['rector:check']).toMatch(RECTOR_CHECK);
+    });
+});

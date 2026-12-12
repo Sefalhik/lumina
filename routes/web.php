@@ -14,9 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Root redirect — detect preferred language from Accept-Language header
-Route::get('/', function (Request $request, LocaleResolver $resolver) {
-    return redirect()->to('/'.$resolver->resolve($request));
-});
+Route::get('/', fn (Request $request, LocaleResolver $resolver) => redirect()->to('/'.$resolver->resolve($request)));
 
 // Localised routes — /{lang}/...
 Route::prefix('{lang}')

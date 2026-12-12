@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class SiteIdentityRequest extends FormRequest
 {
     /** @var list<string> */
-    private const PROFILE_FIELDS = ['github_url', 'linkedin_url', 'mastodon_url'];
+    private const array PROFILE_FIELDS = ['github_url', 'linkedin_url', 'mastodon_url'];
 
     public function authorize(): bool
     {

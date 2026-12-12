@@ -14,21 +14,21 @@ use InvalidArgumentException;
  * separated by `;` — a source or a nonce carrying one would add a directive nobody wrote. A bad
  * configuration fails the first request, loudly, rather than producing a policy browsers ignore.
  */
-final class SecurityHeaders
+final readonly class SecurityHeaders
 {
     /** Base64 and base64url, the alphabets a CSP nonce is written in. */
-    private const NONCE_PATTERN = '/^[A-Za-z0-9+\/_-]+={0,2}$/D';
+    private const string NONCE_PATTERN = '/^[A-Za-z0-9+\/_-]+={0,2}$/D';
 
-    private const DIRECTIVE_PATTERN = '/^[a-z]+(-[a-z]+)*$/D';
+    private const string DIRECTIVE_PATTERN = '/^[a-z]+(-[a-z]+)*$/D';
 
     /** Any printable ASCII except the characters that separate directives and policies, and space. */
-    private const SOURCE_PATTERN = '/^[\x21-\x2b\x2d-\x3a\x3c-\x7e]+$/D';
+    private const string SOURCE_PATTERN = '/^[\x21-\x2b\x2d-\x3a\x3c-\x7e]+$/D';
 
     /** An origin only: a scheme, a host, an optional port — nothing after. */
-    private const ORIGIN_PATTERN = '#^(https?)://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:\d{1,5})?$#D';
+    private const string ORIGIN_PATTERN = '#^(https?)://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:\d{1,5})?$#D';
 
     /** @var array<string, list<string>> */
-    private readonly array $policy;
+    private array $policy;
 
     /**
      * Builds the service from the raw configuration. config() returns mixed: every value's type is
@@ -83,9 +83,9 @@ final class SecurityHeaders
      * @param  string|null  $devServerUrl  Vite's development server, to allow while it serves the assets
      */
     public function __construct(
-        private readonly bool $indexable,
-        private readonly int $hstsMaxAge,
-        private readonly bool $hstsIncludeSubdomains,
+        private bool $indexable,
+        private int $hstsMaxAge,
+        private bool $hstsIncludeSubdomains,
         array $policy,
         ?string $devServerUrl = null,
     ) {

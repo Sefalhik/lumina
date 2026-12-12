@@ -21,7 +21,7 @@ class SelfHostedFontsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const GOOGLE_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+    private const array GOOGLE_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
     public function test_nothing_in_the_front_end_loads_a_font_from_google(): void
     {

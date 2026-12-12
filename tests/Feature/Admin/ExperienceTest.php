@@ -182,8 +182,8 @@ class ExperienceTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/experiences/'.$experience->id.'/edit')
             ->assertOk()
-            ->assertSee('value="Groupe Vantarel"', false)
-            ->assertSee('Direction technique.', false);
+            ->assertSeeHtml('value="Groupe Vantarel"')
+            ->assertSeeHtml('Direction technique.');
     }
 
     // ── Validation ────────────────────────────────────────────────────────────
@@ -403,9 +403,9 @@ class ExperienceTest extends TestCase
 
         $this->get('/fr/cv')
             ->assertOk()
-            ->assertSee('Groupe Vantarel', false)
-            ->assertSee('Principal Engineer', false)
-            ->assertSee('Direction technique de la plateforme.', false);
+            ->assertSeeHtml('Groupe Vantarel')
+            ->assertSeeHtml('Principal Engineer')
+            ->assertSeeHtml('Direction technique de la plateforme.');
     }
 
     public function test_cv_page_orders_experiences_most_recent_first(): void
@@ -429,8 +429,8 @@ class ExperienceTest extends TestCase
 
         $this->get('/fr/cv')
             ->assertOk()
-            ->assertSee(__('cv.current_badge'), false)
-            ->assertSee(__('cv.period_present'), false);
+            ->assertSeeHtml(__('cv.current_badge'))
+            ->assertSeeHtml(__('cv.period_present'));
     }
 
     public function test_cv_page_does_not_mark_a_finished_position(): void
@@ -439,15 +439,15 @@ class ExperienceTest extends TestCase
 
         $this->get('/fr/cv')
             ->assertOk()
-            ->assertDontSee(__('cv.current_badge'), false)
-            ->assertDontSee(__('cv.period_present'), false);
+            ->assertDontSeeHtml(__('cv.current_badge'))
+            ->assertDontSeeHtml(__('cv.period_present'));
     }
 
     public function test_cv_page_renders_with_no_experience_at_all(): void
     {
         $this->get('/fr/cv')
             ->assertOk()
-            ->assertSee(__('cv.empty'), false);
+            ->assertSeeHtml(__('cv.empty'));
     }
 
     public function test_cv_page_is_public(): void
@@ -466,8 +466,8 @@ class ExperienceTest extends TestCase
 
         $this->get('/en/cv')
             ->assertOk()
-            ->assertSee('Groupe Vantarel', false)
-            ->assertSee('Principal Engineer', false);
+            ->assertSeeHtml('Groupe Vantarel')
+            ->assertSeeHtml('Principal Engineer');
     }
 
     public function test_untranslated_prose_falls_back_to_french(): void
@@ -483,7 +483,7 @@ class ExperienceTest extends TestCase
 
         $this->get('/en/cv')
             ->assertOk()
-            ->assertSee('Texte disponible en français seulement.', false);
+            ->assertSeeHtml('Texte disponible en français seulement.');
     }
 
     // ── Ordering edge case ────────────────────────────────────────────────────
@@ -644,7 +644,7 @@ class ExperienceTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/experiences')
             ->assertOk()
-            ->assertSee('Groupe Vantarel', false);
+            ->assertSeeHtml('Groupe Vantarel');
     }
 
     public function test_the_create_form_renders(): void
@@ -652,8 +652,8 @@ class ExperienceTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/experiences/create')
             ->assertOk()
-            ->assertSee('name="employer"', false)
-            ->assertSee('name="started_at"', false);
+            ->assertSeeHtml('name="employer"')
+            ->assertSeeHtml('name="started_at"');
     }
 
     // ── Escaping ──────────────────────────────────────────────────────────────
@@ -669,9 +669,9 @@ class ExperienceTest extends TestCase
 
         $response = $this->get('/fr/cv')->assertOk();
 
-        $response->assertDontSee('<script>alert(1)</script>', false);
-        $response->assertDontSee('<script>alert(2)</script>', false);
-        $response->assertSee('&lt;script&gt;', false);
+        $response->assertDontSeeHtml('<script>alert(1)</script>');
+        $response->assertDontSeeHtml('<script>alert(2)</script>');
+        $response->assertSeeHtml('&lt;script&gt;');
     }
 
     public function test_admin_supplied_values_are_escaped_in_the_admin_list(): void
@@ -681,8 +681,8 @@ class ExperienceTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/experiences')
             ->assertOk()
-            ->assertDontSee('<script>alert(3)</script>', false)
-            ->assertSee('&lt;script&gt;', false);
+            ->assertDontSeeHtml('<script>alert(3)</script>')
+            ->assertSeeHtml('&lt;script&gt;');
     }
 
     public function test_the_admin_list_shows_the_same_period_as_the_public_page(): void
@@ -770,7 +770,9 @@ class ExperienceTest extends TestCase
             Experience::firstOrFail()->getTranslation('achievements', 'fr'),
         );
 
-        $this->get('/fr/cv')->assertOk()->assertSee('Refonte du socle applicatif.', false);
+        $this->get('/fr/cv')
+            ->assertOk()
+            ->assertSeeHtml('Refonte du socle applicatif.');
     }
 
     public function test_location_is_optional(): void

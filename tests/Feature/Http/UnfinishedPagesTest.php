@@ -32,13 +32,13 @@ class UnfinishedPagesTest extends TestCase
     use RefreshDatabase;
 
     /** Route names of the pages that are served but not ready. */
-    private const UNFINISHED = ['cv', 'projects', 'blog', 'blog.show'];
+    private const array UNFINISHED = ['cv', 'projects', 'blog', 'blog.show'];
 
     /**
      * Translation keys withdrawn from the pages with their links, and kept in
      * every locale because they come back with them.
      */
-    private const KEPT_KEYS = ['home.cta_projects', 'home.cta_cv', 'nav.cv', 'nav.projects', 'nav.blog'];
+    private const array KEPT_KEYS = ['home.cta_projects', 'home.cta_cv', 'nav.cv', 'nav.projects', 'nav.blog'];
 
     /**
      * The link check runs on the fullest page there is. On an empty database
@@ -142,7 +142,7 @@ class UnfinishedPagesTest extends TestCase
 
     public function test_no_public_page_links_to_an_unfinished_page(): void
     {
-        $pages = ['/fr/', ...array_map(fn (string $name): string => $this->path($name), self::UNFINISHED)];
+        $pages = ['/fr/', ...array_map($this->path(...), self::UNFINISHED)];
 
         foreach ($pages as $page) {
             $hrefs = $this->hrefsOn($page);
@@ -151,7 +151,7 @@ class UnfinishedPagesTest extends TestCase
             // navigation always link home.
             $this->assertNotEmpty($hrefs, "No link found at all on {$page}");
 
-            $offending = array_values(array_filter($hrefs, fn (string $href): bool => $this->leadsToUnfinishedPage($href)));
+            $offending = array_values(array_filter($hrefs, $this->leadsToUnfinishedPage(...)));
 
             $this->assertSame([], $offending, "{$page} links to an unfinished page");
         }
@@ -168,7 +168,7 @@ class UnfinishedPagesTest extends TestCase
 
         $this->actingAs($admin)->withSession(['auth.two_factor_verified' => true]);
 
-        $pages = ['/fr/', ...array_map(fn (string $name): string => $this->path($name), self::UNFINISHED)];
+        $pages = ['/fr/', ...array_map($this->path(...), self::UNFINISHED)];
 
         foreach ($pages as $page) {
             $hrefs = $this->hrefsOn($page);
@@ -176,7 +176,7 @@ class UnfinishedPagesTest extends TestCase
             // The admin link proves the signed-in layout was the one rendered.
             $this->assertContains(route('admin.dashboard', ['lang' => 'fr']), $hrefs, "Not the signed-in layout on {$page}");
 
-            $offending = array_values(array_filter($hrefs, fn (string $href): bool => $this->leadsToUnfinishedPage($href)));
+            $offending = array_values(array_filter($hrefs, $this->leadsToUnfinishedPage(...)));
 
             $this->assertSame([], $offending, "{$page} links to an unfinished page for a signed-in admin");
         }

@@ -21,7 +21,7 @@ class TranslationSourcesTest extends TestCase
 
     private string $path;
 
-    private const LOCALES = ['de', 'en', 'it'];
+    private const array LOCALES = ['de', 'en', 'it'];
 
     protected function setUp(): void
     {
@@ -47,7 +47,7 @@ class TranslationSourcesTest extends TestCase
 
         $this->expectException(InvalidTranslationFile::class);
 
-        (new TranslationSources($this->path))->fingerprints('php:nav');
+        new TranslationSources($this->path)->fingerprints('php:nav');
     }
 
     /**
@@ -77,7 +77,7 @@ class TranslationSourcesTest extends TestCase
 
         $this->expectException(InvalidTranslationFile::class);
 
-        (new TranslationSources($this->path))->fingerprints('php:nav');
+        new TranslationSources($this->path)->fingerprints('php:nav');
     }
 
     public function test_an_empty_registry_is_valid(): void
@@ -85,7 +85,7 @@ class TranslationSourcesTest extends TestCase
         mkdir(dirname($this->path), 0755, true);
         file_put_contents($this->path, '{}');
 
-        $this->assertSame([], (new TranslationSources($this->path))->fingerprints('php:nav'));
+        $this->assertSame([], new TranslationSources($this->path)->fingerprints('php:nav'));
     }
 
     public function test_the_fingerprint_depends_on_the_value_only(): void
@@ -98,11 +98,11 @@ class TranslationSourcesTest extends TestCase
 
     public function test_a_recorded_source_is_read_back_from_another_instance(): void
     {
-        (new TranslationSources($this->path))->record('php:nav', ['home' => 'Accueil'], ['de' => []], self::LOCALES);
+        new TranslationSources($this->path)->record('php:nav', ['home' => 'Accueil'], ['de' => []], self::LOCALES);
 
         $this->assertSame(
             ['home' => TranslationSources::fingerprint('Accueil')],
-            (new TranslationSources($this->path))->fingerprints('php:nav'),
+            new TranslationSources($this->path)->fingerprints('php:nav'),
         );
     }
 
@@ -172,7 +172,7 @@ class TranslationSourcesTest extends TestCase
         $sources->record('php:nav', ['home' => 'Accueil'], ['de' => ['home']], self::LOCALES);
         $sources->record('js:ui', ['boot.skip' => 'Ignorer'], ['de' => []], self::LOCALES);
 
-        $this->assertSame(['home'], (new TranslationSources($this->path))->pending('php:nav', 'de'));
+        $this->assertSame(['home'], new TranslationSources($this->path)->pending('php:nav', 'de'));
     }
 
     public function test_the_file_is_the_same_whatever_the_order_things_were_recorded_in(): void
@@ -196,12 +196,12 @@ class TranslationSourcesTest extends TestCase
         $sources->record('php:errors', ['404' => 'Introuvable'], ['de' => [], 'en' => [], 'it' => []], self::LOCALES);
         $sources->record('php:errors', ['404' => 'Absente'], ['de' => []], self::LOCALES);
 
-        $this->assertSame(['404'], (new TranslationSources($this->path))->pending('php:errors', 'en'));
+        $this->assertSame(['404'], new TranslationSources($this->path)->pending('php:errors', 'en'));
     }
 
     public function test_the_locales_owing_keys_are_sorted_whatever_order_the_run_gave_them(): void
     {
-        (new TranslationSources($this->path))->record('php:nav', ['home' => 'Accueil'], ['it' => ['home'], 'de' => ['home']], ['it', 'en', 'de']);
+        new TranslationSources($this->path)->record('php:nav', ['home' => 'Accueil'], ['it' => ['home'], 'de' => ['home']], ['it', 'en', 'de']);
 
         $json = (string) file_get_contents($this->path);
         $this->assertLessThan(strpos($json, '"it"'), strpos($json, '"de"'));
@@ -211,16 +211,16 @@ class TranslationSourcesTest extends TestCase
     {
         $this->spyOnLogs();
 
-        (new TranslationSources($this->path))->record('php:nav', ['home' => 'Accueil', 'cv' => 'CV'], ['de' => ['cv']], self::LOCALES);
+        new TranslationSources($this->path)->record('php:nav', ['home' => 'Accueil', 'cv' => 'CV'], ['de' => ['cv']], self::LOCALES);
 
         $this->assertLogged('info', 'Translation sources recorded', ['step' => 'recorded', 'source' => 'php:nav', 'key_count' => 2, 'pending_locale_count' => 1]);
     }
 
     public function test_an_entry_with_nothing_pending_stays_an_object_in_json(): void
     {
-        (new TranslationSources($this->path))->record('php:nav', ['home' => 'Accueil'], ['de' => []], self::LOCALES);
+        new TranslationSources($this->path)->record('php:nav', ['home' => 'Accueil'], ['de' => []], self::LOCALES);
 
         $this->assertStringContainsString('"pending": {}', (string) file_get_contents($this->path));
-        $this->assertSame([], (new TranslationSources($this->path))->pending('php:nav', 'de'));
+        $this->assertSame([], new TranslationSources($this->path)->pending('php:nav', 'de'));
     }
 }

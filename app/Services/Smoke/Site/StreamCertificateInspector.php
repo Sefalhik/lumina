@@ -14,9 +14,9 @@ use OpenSSLCertificate;
  * broken chain — cannot be read here, and the smoke check reports it as a blocking failure. That is
  * the right answer: a visitor would see the same refusal.
  */
-final class StreamCertificateInspector implements CertificateInspector
+final readonly class StreamCertificateInspector implements CertificateInspector
 {
-    public function __construct(private readonly float $timeoutSeconds = 10.0) {}
+    public function __construct(private float $timeoutSeconds = 10.0) {}
 
     public function expiresAt(string $host, int $port): ?DateTimeImmutable
     {

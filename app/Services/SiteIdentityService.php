@@ -20,7 +20,7 @@ class SiteIdentityService
      *
      * @var array<string, array{field: string, label: string}>
      */
-    private const NETWORKS = [
+    private const array NETWORKS = [
         'github' => ['field' => 'github_url', 'label' => 'GitHub'],
         'linkedin' => ['field' => 'linkedin_url', 'label' => 'LinkedIn'],
         'mastodon' => ['field' => 'mastodon_url', 'label' => 'Mastodon'],
@@ -32,7 +32,7 @@ class SiteIdentityService
      *
      * @var list<string>
      */
-    private const HERO_NETWORKS = ['linkedin', 'mastodon'];
+    private const array HERO_NETWORKS = ['linkedin', 'mastodon'];
 
     /**
      * Social links that are actually filled in.

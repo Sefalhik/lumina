@@ -160,14 +160,12 @@ class HomepageContentSeederTest extends TestCase
         $this->runSeeder();
 
         $log->shouldHaveReceived('info')
-            ->withArgs(function (string $message, array $context): bool {
-                return $message === 'Homepage content seeded'
-                    && $context['service'] === HomepageContentSeeder::class
-                    && $context['method'] === 'run'
-                    && $context['step'] === 'seeded'
-                    && $context['overwritten'] === false
-                    && $context['locales'] === 24;
-            })
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Homepage content seeded'
+                && $context['service'] === HomepageContentSeeder::class
+                && $context['method'] === 'run'
+                && $context['step'] === 'seeded'
+                && $context['overwritten'] === false
+                && $context['locales'] === 24)
             ->once();
     }
 
@@ -187,10 +185,8 @@ class HomepageContentSeederTest extends TestCase
             ->assertSuccessful();
 
         $log->shouldHaveReceived('info')
-            ->withArgs(function (string $message, array $context): bool {
-                return $message === 'Homepage content seeding skipped'
-                    && $context['step'] === 'skipped_existing';
-            })
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Homepage content seeding skipped'
+                && $context['step'] === 'skipped_existing')
             ->once();
     }
 

@@ -11,6 +11,8 @@ use App\Models\HomepageContent;
 use App\Services\Translation\TextFormat;
 use App\Services\Translation\TranslationContext;
 use App\Services\Translation\TranslationPrompt;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -595,14 +597,12 @@ class CmsTranslateTest extends TestCase
 }
 
 // A model declaring $translatable without being able to store a translation: refused (LUMN-110).
+#[Fillable(['title'])]
+#[Table(name: 'bare_translatable_models')]
 class BareTranslatableModel extends Model
 {
-    protected $table = 'bare_translatable_models';
-
     /** @var array<int, string> */
     public array $translatable = ['title'];
-
-    protected $fillable = ['title'];
 }
 
 // Implements the contract without being a model: it has no records to walk.
@@ -625,11 +625,10 @@ class NotAModel implements TranslatableContent
 }
 
 // Translatable in form, with nothing to translate.
+#[Table(name: 'untranslated_models')]
 class UntranslatedModel extends Model implements TranslatableContent
 {
     use HasTranslations;
-
-    protected $table = 'untranslated_models';
 
     /** @var list<string> */
     public array $translatable = [];

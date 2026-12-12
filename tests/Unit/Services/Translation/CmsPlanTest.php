@@ -59,12 +59,12 @@ class CmsPlanTest extends TestCase
 
     public function test_a_refused_model_is_an_error_of_the_plan(): void
     {
-        $this->assertTrue((new CmsPlan([], ['de'], [], [], ['X is not a model implementing TranslatableContent.']))->hasErrors());
+        $this->assertTrue(new CmsPlan([], ['de'], [], [], ['X is not a model implementing TranslatableContent.'])->hasErrors());
     }
 
     public function test_a_task_sends_the_french_of_its_fields_only(): void
     {
-        $this->assertSame(['bio' => 'Bio'], (new CmsTask($this->source(1), 'de', ['bio']))->strings());
+        $this->assertSame(['bio' => 'Bio'], new CmsTask($this->source(1), 'de', ['bio'])->strings());
     }
 
     public function test_a_record_is_labelled_by_its_model_and_its_key(): void

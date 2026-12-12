@@ -58,6 +58,9 @@ step "Stylelint"       npm run --silent lint:scss
 
 # ─── PHP static analysis ─────────────────────────────────────────────────────
 
+# Rector (LUMN-160): code behind the PHP and Laravel level it targets fails. --dry-run: the audit
+# checks, it never rewrites. Fixing is `composer rector`, then Pint — the order of these two steps.
+step "Rector"          ./vendor/bin/rector process --dry-run --no-progress-bar
 # Pint was installed and run by nobody until LUMN-62: the formatting of PHP was checked by no one.
 step "Pint"            ./vendor/bin/pint --test
 step "PHPStan (app)"   ./vendor/bin/phpstan analyse

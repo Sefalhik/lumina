@@ -100,9 +100,9 @@ class HomepagePublicTest extends TestCase
 
         $this->get('/fr/')
             ->assertOk()
-            ->assertDontSee('<script>alert(1)</script>', false)
-            ->assertDontSee('<script>alert(2)</script>', false)
-            ->assertSee('&lt;script&gt;', false);
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertDontSeeHtml('<script>alert(2)</script>')
+            ->assertSeeHtml('&lt;script&gt;');
     }
 
     public function test_admin_supplied_skills_are_escaped(): void
@@ -120,10 +120,10 @@ class HomepagePublicTest extends TestCase
         $response = $this->get('/fr/')->assertOk();
 
         foreach ([3, 4, 5] as $n) {
-            $response->assertDontSee("<script>alert({$n})</script>", false);
+            $response->assertDontSeeHtml("<script>alert({$n})</script>");
         }
 
-        $response->assertSee('&lt;script&gt;', false);
+        $response->assertSeeHtml('&lt;script&gt;');
     }
 
     public function test_a_quote_in_the_meta_description_cannot_break_the_attribute(): void

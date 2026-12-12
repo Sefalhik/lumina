@@ -16,7 +16,7 @@ use Tests\TestCase;
  */
 class IndexabilityTest extends TestCase
 {
-    private const VARIABLE = 'SITE_INDEXABLE';
+    private const string VARIABLE = 'SITE_INDEXABLE';
 
     protected function tearDown(): void
     {
@@ -112,7 +112,7 @@ class IndexabilityTest extends TestCase
         $path = public_path('robots.txt');
         $this->assertFileExists($path);
 
-        $rules = array_filter(array_map('trim', (array) file($path)), fn (string $line) => $line !== '');
+        $rules = array_filter(array_map(trim(...), (array) file($path)), fn (string $line) => $line !== '');
         $this->assertContains('User-agent: *', $rules);
 
         foreach ($rules as $rule) {

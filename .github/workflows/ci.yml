@@ -73,6 +73,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+      - name: Run Rector — code at the PHP and Laravel level (LUMN-160)
+        run: ./vendor/bin/rector process --dry-run --no-progress-bar
+
       - name: Run Pint — formatting
         run: ./vendor/bin/pint --test
 

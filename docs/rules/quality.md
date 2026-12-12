@@ -8,13 +8,14 @@ paths:
   - "scripts/check.sh"
   - "scripts/check-coverage.php"
   - "scripts/audit-advisories.js"
+  - "rector.php"
   - ".github/workflows/ci.yml"
   - ".github/workflows/security-audit.yml"
 ---
 
 # Rules — quality tooling
 
-- `npm run check:full` runs the eight checks, and is the verdict before a pull request.
+- `npm run check:full` runs the nine checks, and is the verdict before a pull request.
 - PHPStan: level 8 on `app/`, level 5 on `tests/`; deprecated code is an error; never `@phpstan-ignore`
   without a written justification. Never bend the analysis to make it pass.
 - Size and complexity thresholds are ratchets, measured before being set: code over one is split,

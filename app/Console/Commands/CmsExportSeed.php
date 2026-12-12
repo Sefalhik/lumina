@@ -6,6 +6,8 @@ namespace App\Console\Commands;
 
 use App\Models\HomepageContent;
 use Database\Seeders\HomepageContentSeeder;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -17,12 +19,10 @@ use Illuminate\Support\Facades\Log;
  * the API is never on the deployment path and every translated string reaches
  * production through a reviewed diff.
  */
+#[Description('Export the homepage content, all locales, into its versioned seed file')]
+#[Signature('cms:export-seed {--dry-run : Show what would be written without touching the file}')]
 class CmsExportSeed extends Command
 {
-    protected $signature = 'cms:export-seed {--dry-run : Show what would be written without touching the file}';
-
-    protected $description = 'Export the homepage content, all locales, into its versioned seed file';
-
     public function handle(): int
     {
         $content = HomepageContent::first();

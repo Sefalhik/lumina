@@ -19,12 +19,12 @@ use Illuminate\Support\Facades\Log;
  * French each field was translated from. The text is the author's prose: it goes with the prose
  * prompt, to the prose model.
  */
-final class CmsTranslation
+final readonly class CmsTranslation
 {
     public function __construct(
-        private readonly AnthropicTranslator $translator,
-        private readonly TranslationPlanner $planner,
-        private readonly TranslationSources $sources,
+        private AnthropicTranslator $translator,
+        private TranslationPlanner $planner,
+        private TranslationSources $sources,
     ) {}
 
     /**

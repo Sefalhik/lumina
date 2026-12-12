@@ -114,7 +114,7 @@ class SiteIdentityTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/identity')
             ->assertOk()
-            ->assertSee('name="github_url"', false);
+            ->assertSeeHtml('name="github_url"');
     }
 
     public function test_edit_form_shows_the_saved_job_title(): void
@@ -129,7 +129,7 @@ class SiteIdentityTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/fr/admin/identity')
             ->assertOk()
-            ->assertSee('value="Tech Lead"', false);
+            ->assertSeeHtml('value="Tech Lead"');
     }
 
     // ── Persistence ───────────────────────────────────────────────────────────
@@ -331,13 +331,17 @@ class SiteIdentityTest extends TestCase
 
         $this->assertNull(SiteIdentity::first()?->mastodon_url);
 
-        $this->get('/fr/')->assertOk()->assertDontSee('mastodon.social', false);
+        $this->get('/fr/')
+            ->assertOk()
+            ->assertDontSeeHtml('mastodon.social');
     }
 
     public function test_clearing_the_job_title_removes_it_from_the_footer(): void
     {
         $this->actingAs($this->admin)->put('/fr/admin/identity', $this->validPayload());
-        $this->get('/fr/')->assertOk()->assertSee('Principal Engineer', false);
+        $this->get('/fr/')
+            ->assertOk()
+            ->assertSeeHtml('Principal Engineer');
 
         $this->actingAs($this->admin)
             ->put('/fr/admin/identity', $this->validPayload(['job_title' => '']))
@@ -350,7 +354,9 @@ class SiteIdentityTest extends TestCase
         // because the column relies on framework behaviour, not on our own.
         $this->assertNull(SiteIdentity::first()?->job_title);
 
-        $this->get('/fr/')->assertOk()->assertDontSee('Principal Engineer', false);
+        $this->get('/fr/')
+            ->assertOk()
+            ->assertDontSeeHtml('Principal Engineer');
     }
 
     public function test_successful_update_flashes_a_confirmation(): void
@@ -376,14 +382,14 @@ class SiteIdentityTest extends TestCase
 
         $response = $this->get('/fr/')->assertOk();
 
-        $response->assertSee('https://github.com/Sefalhik', false);
-        $response->assertSee('https://mastodon.social/@Sefalhik', false);
-        $response->assertSee('mailto:contact@cardascia-it.org', false);
-        $response->assertSee('Laurent Bernard-Cardascia', false);
-        $response->assertSee('Principal Engineer', false);
+        $response->assertSeeHtml('https://github.com/Sefalhik');
+        $response->assertSeeHtml('https://mastodon.social/@Sefalhik');
+        $response->assertSeeHtml('mailto:contact@cardascia-it.org');
+        $response->assertSeeHtml('Laurent Bernard-Cardascia');
+        $response->assertSeeHtml('Principal Engineer');
 
         // rel="me" is what makes Mastodon's verification work.
-        $response->assertSee('rel="me noopener noreferrer"', false);
+        $response->assertSeeHtml('rel="me noopener noreferrer"');
     }
 
     public function test_footer_omits_links_that_are_not_set(): void
@@ -394,9 +400,9 @@ class SiteIdentityTest extends TestCase
 
         $response = $this->get('/fr/')->assertOk();
 
-        $response->assertSee('https://github.com/Sefalhik', false);
-        $response->assertDontSee('linkedin.com', false);
-        $response->assertDontSee('mailto:', false);
+        $response->assertSeeHtml('https://github.com/Sefalhik');
+        $response->assertDontSeeHtml('linkedin.com');
+        $response->assertDontSeeHtml('mailto:');
     }
 
     public function test_footer_never_renders_a_url_that_is_not_https(): void
@@ -412,8 +418,8 @@ class SiteIdentityTest extends TestCase
 
         $this->get('/fr/cv')
             ->assertOk()
-            ->assertDontSee('javascript:', false)
-            ->assertSee('https://mastodon.social/@Sefalhik', false);
+            ->assertDontSeeHtml('javascript:')
+            ->assertSeeHtml('https://mastodon.social/@Sefalhik');
     }
 
     public function test_footer_renders_with_no_identity_at_all(): void
@@ -423,9 +429,9 @@ class SiteIdentityTest extends TestCase
 
         $this->get('/fr/')
             ->assertOk()
-            ->assertDontSee('rel="me', false)
-            ->assertDontSee('mailto:', false)
-            ->assertSee('cardascia-it.org', false);
+            ->assertDontSeeHtml('rel="me')
+            ->assertDontSeeHtml('mailto:')
+            ->assertSeeHtml('cardascia-it.org');
     }
 
     public function test_footer_appears_on_every_public_page(): void
@@ -437,7 +443,7 @@ class SiteIdentityTest extends TestCase
         foreach (['/fr/cv', '/en/projects', '/de/blog'] as $path) {
             $this->get($path)
                 ->assertOk()
-                ->assertSee('https://github.com/Sefalhik', false);
+                ->assertSeeHtml('https://github.com/Sefalhik');
         }
     }
 
@@ -452,8 +458,8 @@ class SiteIdentityTest extends TestCase
 
         $response = $this->get('/fr/')->assertOk();
 
-        $response->assertDontSee('<script>alert(1)</script>', false);
-        $response->assertSee('&lt;script&gt;', false);
+        $response->assertDontSeeHtml('<script>alert(1)</script>');
+        $response->assertSeeHtml('&lt;script&gt;');
     }
 
     // ── Translation wiring ────────────────────────────────────────────────────

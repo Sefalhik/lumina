@@ -23,7 +23,7 @@ class DeploySmokeTest extends TestCase
 {
     use FakesDeployedSite;
 
-    private const PASSWORD = 's3cret-basic-pw';
+    private const string PASSWORD = 's3cret-basic-pw';
 
     protected function setUp(): void
     {

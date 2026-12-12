@@ -28,11 +28,11 @@ use Throwable;
  * own unit test calls check() directly and must keep seeing raw exceptions, or a bug becomes
  * invisible in the one place it is looked for. See docs/smoke-tests/README.md.
  */
-final class SmokeTestService
+final readonly class SmokeTestService
 {
     public function __construct(
-        private readonly Container $container,
-        private readonly CertificateInspector $certificates,
+        private Container $container,
+        private CertificateInspector $certificates,
     ) {}
 
     /**

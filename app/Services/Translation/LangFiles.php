@@ -13,9 +13,9 @@ namespace App\Services\Translation;
  */
 final class LangFiles
 {
-    public const PHP = 'php';
+    public const string PHP = 'php';
 
-    public const JSON = 'json';
+    public const string JSON = 'json';
 
     /**
      * The flat strings of a translation file, or an empty map when the file does not exist yet —

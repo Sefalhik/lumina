@@ -30,7 +30,7 @@ use App\Services\Smoke\SmokeProbe;
  */
 final class AcmeChallengeProbe implements SmokeProbe
 {
-    private const ACME_PATH = '/.well-known/acme-challenge/lumina-smoke';
+    private const string ACME_PATH = '/.well-known/acme-challenge/lumina-smoke';
 
     public function id(): string
     {

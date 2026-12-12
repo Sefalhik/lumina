@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Deployment;
 
+use App\Models\User;
 use App\Providers\TelescopeServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Tests\Concerns\RebootsInEnvironment;
 use Tests\TestCase;
 
@@ -32,6 +34,28 @@ class TelescopeRegistrationTest extends TestCase
      * back into the unconditional list — which is the mistake that was made, and
      * the one a future `php artisan telescope:install` would silently repeat.
      */
+    /**
+     * The provider overrides nothing since LUMN-160: its gate, which admitted admins outside
+     * `local`, never ran — Telescope authorizes `local` without asking it. What stands in its
+     * place is the parent's, which admits nobody: should Telescope ever be registered elsewhere,
+     * its console stays closed until someone writes who may open it. The user below holds every
+     * role, the one the removed gate let in included.
+     */
+    public function test_the_gate_admits_nobody_not_even_an_admin(): void
+    {
+        $this->rebootIn('local');
+
+        $admin = new class(['email' => 'admin@example.org']) extends User
+        {
+            public function hasRole($roles, ?string $guard = null): bool
+            {
+                return true;
+            }
+        };
+
+        $this->assertFalse(Gate::forUser($admin)->allows('viewTelescope'));
+    }
+
     public function test_telescope_is_not_in_the_unconditional_provider_list(): void
     {
         $providers = require base_path('bootstrap/providers.php');

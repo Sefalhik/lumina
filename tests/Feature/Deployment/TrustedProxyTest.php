@@ -34,9 +34,9 @@ class TrustedProxyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PLAIN_ROOT = 'http://localhost';
+    private const string PLAIN_ROOT = 'http://localhost';
 
-    private const SPOOFED = [
+    private const array SPOOFED = [
         'X-Forwarded-For' => '1.2.3.4',
         'X-Forwarded-Host' => 'evil.example',
         'X-Forwarded-Proto' => 'https',
@@ -82,8 +82,8 @@ class TrustedProxyTest extends TestCase
     {
         $this->get(self::PLAIN_ROOT.'/fr', self::SPOOFED)
             ->assertOk()
-            ->assertDontSee('evil.example', false)
-            ->assertSee('<link rel="canonical" href="http://localhost/fr">', false);
+            ->assertDontSeeHtml('evil.example')
+            ->assertSeeHtml('<link rel="canonical" href="http://localhost/fr">');
     }
 
     /** `$request->ip()` must stay the peer, whatever the caller claims. */
@@ -130,6 +130,6 @@ class TrustedProxyTest extends TestCase
     {
         $this->get('https://localhost/fr')
             ->assertOk()
-            ->assertSee('<link rel="canonical" href="https://localhost/fr">', false);
+            ->assertSeeHtml('<link rel="canonical" href="https://localhost/fr">');
     }
 }

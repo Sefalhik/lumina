@@ -41,13 +41,10 @@ enum TextFormat: string
 
         // The placeholders being the same on both sides, the braces inside them balance out: what
         // the translation has more of, it wrote outside them.
-        foreach ($this->reservedCharacters() as $character) {
-            if (substr_count($translation, $character) > substr_count($source, $character)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            $this->reservedCharacters(),
+            fn ($character) => substr_count($translation, $character) <= substr_count($source, $character),
+        );
     }
 
     /**

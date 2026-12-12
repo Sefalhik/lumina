@@ -18,7 +18,7 @@ class TranslationEstimateTest extends TestCase
 
     public function test_estimates_add_up_term_by_term(): void
     {
-        $sum = (new TranslationEstimate(1, 100, 50, 0.25))->plus(new TranslationEstimate(2, 300, 70, 0.5));
+        $sum = new TranslationEstimate(1, 100, 50, 0.25)->plus(new TranslationEstimate(2, 300, 70, 0.5));
 
         $this->assertSame([3, 400, 120, 0.75], [$sum->requests, $sum->inputTokens, $sum->outputTokens, $sum->cost]);
     }
@@ -27,7 +27,7 @@ class TranslationEstimateTest extends TestCase
     {
         $this->assertSame(
             '4 API requests to claude-opus-5-5, about 1450 input and 32 output tokens, about $0.15.',
-            (new TranslationEstimate(4, 1450, 32, 0.146))->describe('claude-opus-5-5'),
+            new TranslationEstimate(4, 1450, 32, 0.146)->describe('claude-opus-5-5'),
         );
         $this->assertSame(
             '0 API requests to m, about 0 input and 0 output tokens, about $0.00.',

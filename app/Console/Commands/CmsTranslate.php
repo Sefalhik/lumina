@@ -8,6 +8,8 @@ use App\Console\Concerns\TranslatesFromFrench;
 use App\Services\Translation\CmsPlan;
 use App\Services\Translation\CmsTask;
 use App\Services\Translation\CmsTranslation;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -16,17 +18,15 @@ use Illuminate\Support\Facades\Log;
  * no others. The work is {@see CmsTranslation}'s; this command shows the plan, what it will cost on
  * the prose model, and asks before spending anything (LUMN-33).
  */
-class CmsTranslate extends Command
-{
-    use TranslatesFromFrench;
-
-    protected $signature = 'cms:translate
+#[Description('Translate CMS content from French (source of truth) to EU locales using the Anthropic API')]
+#[Signature('cms:translate
                             {--locale= : Target locale (default: all non-French EU locales)}
                             {--force   : Translate every field again, not only those that need it}
                             {--yes     : Accept the plan without asking — required outside a terminal}
-                            {--dry-run : Show what would be translated without writing to DB}';
-
-    protected $description = 'Translate CMS content from French (source of truth) to EU locales using the Anthropic API';
+                            {--dry-run : Show what would be translated without writing to DB}')]
+class CmsTranslate extends Command
+{
+    use TranslatesFromFrench;
 
     public function __construct(
         private readonly CmsTranslation $translation,

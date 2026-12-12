@@ -13,9 +13,9 @@ use DateTimeZone;
  * A probe the container cannot build: it fails before it can even say its own name, which is why
  * the orchestrator catches the resolution and the check separately.
  */
-final class UnresolvableProbe implements SmokeProbe
+final readonly class UnresolvableProbe implements SmokeProbe
 {
-    public function __construct(private readonly DateTimeZone $whatTheContainerCannotGuess) {}
+    public function __construct(private DateTimeZone $whatTheContainerCannotGuess) {}
 
     public function id(): string
     {

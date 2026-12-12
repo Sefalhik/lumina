@@ -28,7 +28,7 @@ class LangFileTranslationTest extends TestCase
     use FakesTranslationApi;
     use UsesTemporaryDirectory;
 
-    private const LOCALES = ['de', 'en'];
+    private const array LOCALES = ['de', 'en'];
 
     private string $lang;
 
@@ -76,7 +76,7 @@ class LangFileTranslationTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertFileExists($this->registry());
-        $this->assertSame(['cv', 'home'], array_keys((new TranslationSources($this->registry()))->fingerprints('php:nav')));
+        $this->assertSame(['cv', 'home'], array_keys(new TranslationSources($this->registry())->fingerprints('php:nav')));
     }
 
     // ── Only what needs it ───────────────────────────────────────────────────

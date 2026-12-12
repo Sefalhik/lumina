@@ -17,9 +17,9 @@ use App\Services\Smoke\SmokeProbe;
 final class ErrorPagesProbe implements SmokeProbe
 {
     /** What an error page shows when APP_DEBUG leaks into production. */
-    private const DEBUG_MARKERS = ['Stack trace', 'Whoops', 'vendor/laravel/framework', 'Illuminate\\'];
+    private const array DEBUG_MARKERS = ['Stack trace', 'Whoops', 'vendor/laravel/framework', 'Illuminate\\'];
 
-    private const MISSING_PATH = '/fr/lumina-smoke-missing-page';
+    private const string MISSING_PATH = '/fr/lumina-smoke-missing-page';
 
     public function id(): string
     {

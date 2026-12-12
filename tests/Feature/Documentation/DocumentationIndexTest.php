@@ -31,7 +31,7 @@ use Tests\TestCase;
 class DocumentationIndexTest extends TestCase
 {
     /** The ceiling Claude Code's own documentation recommends for a file loaded in every session. */
-    private const MAX_LINES = 200;
+    private const int MAX_LINES = 200;
 
     /**
      * The size of any document, CLAUDE.md included (LUMN-150). In bytes, not lines: a table row can
@@ -45,7 +45,7 @@ class DocumentationIndexTest extends TestCase
      * Directories of docs/ that are not references and deliberately stay out of the index.
      * Any other subdirectory is a reference: a new one must be indexed, or added here with a reason.
      */
-    private const NOT_REFERENCES = [
+    private const array NOT_REFERENCES = [
         'docs/blog-prep/', // session brain dumps — raw material for the blog
         'docs/plans/',     // working plans
     ];
@@ -54,22 +54,22 @@ class DocumentationIndexTest extends TestCase
      * Families whose classes the documentation names one by one: a contract each, and few enough
      * that naming them is a line, not a chore.
      */
-    private const DOCUMENTED_FAMILIES = ['app/Enums', 'app/Http/Middleware', 'app/Listeners', 'app/Rules'];
+    private const array DOCUMENTED_FAMILIES = ['app/Enums', 'app/Http/Middleware', 'app/Listeners', 'app/Rules'];
 
     /**
      * Roots a path must start with to be checked: the parts of the repository the documentation
      * describes.
      */
-    private const CODE_ROOTS = 'app|bootstrap|config|database|lang|public|resources|routes|scripts|tests|\.github';
+    private const string CODE_ROOTS = 'app|bootstrap|config|database|lang|public|resources|routes|scripts|tests|\.github';
 
     /** Where the code may point back at the documentation. */
-    private const CODE_DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'resources/js', 'routes', 'scripts', 'tests'];
+    private const array CODE_DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'resources/js', 'routes', 'scripts', 'tests'];
 
     /**
      * Files whose `docs/…` mentions are not ours, each with its reason. Keep this list short: every
      * entry is a file whose links nobody checks.
      */
-    private const FOREIGN_REFERENCES = [
+    private const array FOREIGN_REFERENCES = [
         // Published by spatie/laravel-permission: `docs/prerequisites.md` is the package's own documentation.
         'database/migrations/2026_04_11_093456_create_permission_tables.php',
         // This test: its comments show what a reference looks like, with made-up names.

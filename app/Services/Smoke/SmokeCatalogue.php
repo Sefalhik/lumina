@@ -35,7 +35,7 @@ use App\Services\Smoke\Probes\TranslationsProbe;
 final class SmokeCatalogue
 {
     /** @var list<class-string<SmokeProbe>> */
-    public const PROBES = [
+    public const array PROBES = [
         ReleaseProbe::class,
         HealthProbe::class,
         PublicPagesProbe::class,

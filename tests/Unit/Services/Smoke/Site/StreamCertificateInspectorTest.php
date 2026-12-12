@@ -28,15 +28,15 @@ class StreamCertificateInspectorTest extends TestCase
      * `[req]` section of the system's openssl.cnf; Fedora's has none, so PHP signs with SHA-1, which
      * Fedora's crypto policy refuses — `invalid digest`, and the request came back as `true` (LUMN-155).
      */
-    private const OPENSSL_OPTIONS = ['digest_alg' => 'sha256'];
+    private const array OPENSSL_OPTIONS = ['digest_alg' => 'sha256'];
 
-    private const KEY = ['private_key_bits' => 2048];
+    private const array KEY = ['private_key_bits' => 2048];
 
     /**
      * The test's own OpenSSL configuration, so that no section is read from the machine's: an
      * authority, and a server certificate for localhost signed by it.
      */
-    private const CONFIGURATION = <<<'CNF'
+    private const string CONFIGURATION = <<<'CNF'
         [req]
         distinguished_name = subject
         [subject]
@@ -54,7 +54,7 @@ class StreamCertificateInspectorTest extends TestCase
      * A TLS server: prints its port, then hands its certificate to every connection, until killed.
      * `by-name` serves it only to a client that names the host — SNI.
      */
-    private const SERVER = <<<'PHP'
+    private const string SERVER = <<<'PHP'
         [, $file, $mode] = $argv;
         $ssl = $mode === 'by-name' ? ['SNI_server_certs' => ['localhost' => $file]] : ['local_cert' => $file];
         $server = stream_socket_server('tls://127.0.0.1:0', $code, $message, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, stream_context_create(['ssl' => $ssl]));
@@ -120,21 +120,21 @@ class StreamCertificateInspectorTest extends TestCase
         $port = $this->portOf($server);
         fclose($server);
 
-        $this->assertNull((new StreamCertificateInspector(1.0))->expiresAt('127.0.0.1', $port));
+        $this->assertNull(new StreamCertificateInspector(1.0)->expiresAt('127.0.0.1', $port));
     }
 
     public function test_it_reads_the_expiry_of_the_certificate_a_server_presents(): void
     {
         $port = $this->serve($this->trustedAuthority(), 30);
 
-        $this->assertSame(30, $this->daysUntil((new StreamCertificateInspector(5.0))->expiresAt('localhost', $port)));
+        $this->assertSame(30, $this->daysUntil(new StreamCertificateInspector(5.0)->expiresAt('localhost', $port)));
     }
 
     public function test_it_names_the_host_to_a_server_that_presents_a_certificate_only_by_name(): void
     {
         $port = $this->serve($this->trustedAuthority(), 30, byNameOnly: true);
 
-        $this->assertSame(30, $this->daysUntil((new StreamCertificateInspector(5.0))->expiresAt('localhost', $port)));
+        $this->assertSame(30, $this->daysUntil(new StreamCertificateInspector(5.0)->expiresAt('localhost', $port)));
     }
 
     /** A browser would refuse each of these, and so does the probe: the smoke check reports it. */
@@ -142,7 +142,7 @@ class StreamCertificateInspectorTest extends TestCase
     {
         $port = $this->serve($this->issue(30, extensions: 'authority', commonName: 'Unknown CA'), 30);
 
-        $this->assertNull((new StreamCertificateInspector(5.0))->expiresAt('localhost', $port));
+        $this->assertNull(new StreamCertificateInspector(5.0)->expiresAt('localhost', $port));
     }
 
     public function test_a_certificate_for_another_host_is_not_read(): void
@@ -150,7 +150,7 @@ class StreamCertificateInspectorTest extends TestCase
         $port = $this->serve($this->trustedAuthority(), 30);
 
         // The certificate names localhost; the address it is reached by is not that name.
-        $this->assertNull((new StreamCertificateInspector(5.0))->expiresAt('127.0.0.1', $port));
+        $this->assertNull(new StreamCertificateInspector(5.0)->expiresAt('127.0.0.1', $port));
     }
 
     public function test_an_expired_certificate_is_not_read(): void
@@ -159,7 +159,7 @@ class StreamCertificateInspectorTest extends TestCase
         $port = $this->serve($this->trustedAuthority(), 0);
         sleep(2);
 
-        $this->assertNull((new StreamCertificateInspector(5.0))->expiresAt('localhost', $port));
+        $this->assertNull(new StreamCertificateInspector(5.0)->expiresAt('localhost', $port));
     }
 
     public function test_it_gives_up_on_a_server_that_never_answers_within_its_timeout(): void
@@ -169,7 +169,7 @@ class StreamCertificateInspectorTest extends TestCase
         $this->assertNotFalse($server);
         $started = microtime(true);
 
-        $this->assertNull((new StreamCertificateInspector(1.0))->expiresAt('127.0.0.1', $this->portOf($server)));
+        $this->assertNull(new StreamCertificateInspector(1.0)->expiresAt('127.0.0.1', $this->portOf($server)));
         $this->assertLessThan(3.0, microtime(true) - $started);
         fclose($server);
     }

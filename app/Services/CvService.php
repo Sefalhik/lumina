@@ -20,7 +20,7 @@ class CvService
      * Numeric on purpose: month names would have to be translated for
      * twenty-four locales to say something a reader already understands.
      */
-    private const PERIOD_FORMAT = 'm/Y';
+    private const string PERIOD_FORMAT = 'm/Y';
 
     /**
      * The professional timeline, most recent first.

@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 class TranslationModelTest extends TestCase
 {
-    private const REFUSAL = 'A translation model needs a model, an effort among low, medium, high, xhigh, max, a positive max_tokens, a price [input, output] of no less than zero and an output_ratio above zero.';
+    private const string REFUSAL = 'A translation model needs a model, an effort among low, medium, high, xhigh, max, a positive max_tokens, a price [input, output] of no less than zero and an output_ratio above zero.';
 
     /**
      * @return array<string, mixed>

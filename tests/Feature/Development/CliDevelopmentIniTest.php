@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class CliDevelopmentIniTest extends TestCase
 {
-    private const FILE = 'config/php/cli-development.ini';
+    private const string FILE = 'config/php/cli-development.ini';
 
     /** @return array<string, string> */
     private function settings(): array

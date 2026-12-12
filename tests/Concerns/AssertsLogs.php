@@ -45,13 +45,7 @@ trait AssertsLogs
             }
         }
 
-        foreach ($expected as $key => $value) {
-            if (! array_key_exists($key, $actual) || $actual[$key] !== $value) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($expected, fn ($value, $key) => array_key_exists($key, $actual) && $actual[$key] === $value);
     }
 
     protected function assertNotLogged(string $level, string $message): void

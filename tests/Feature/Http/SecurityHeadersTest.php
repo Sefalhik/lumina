@@ -30,7 +30,7 @@ class SecurityHeadersTest extends TestCase
     use RebootsInEnvironment;
     use RefreshDatabase;
 
-    private const SECURITY_HEADERS = [
+    private const array SECURITY_HEADERS = [
         'X-Content-Type-Options',
         'Referrer-Policy',
         'Permissions-Policy',
