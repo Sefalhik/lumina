@@ -6,6 +6,7 @@ namespace Tests\Unit\Services;
 
 use App\Services\ReleaseInService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Tests\Concerns\UsesTemporaryDirectory;
 
@@ -73,13 +74,12 @@ class ReleaseInServiceTest extends TestCase
         ];
     }
 
+    #[DoesNotPerformAssertions]
     public function test_making_php_forget_asks_nothing_php_refuses(): void
     {
         // The real functions, in this process: no code cache to reset on a command line, and no
         // warning for having asked.
         $this->quietly(static fn () => ReleaseInService::forgetTheOneItReplaced());
-
-        $this->expectNotToPerformAssertions();
     }
 
     public function test_it_asks_the_link_every_time(): void
