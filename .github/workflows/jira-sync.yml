@@ -1,20 +1,21 @@
 name: JIRA Sync
 
-# Synchronise l'état des tickets JIRA depuis les événements de Pull Request.
-# La clé JIRA (LUMN-N) est extraite du nom de la branche source (ex: feat/LUMN-12-desc),
-# avec repli sur le titre de la PR. Transition IDs : voir docs/jira-workflow-reference.md.
+# Moves the JIRA issue of a pull request when it is opened and when it is merged. The key (LUMN-N)
+# is read from the source branch (feat/LUMN-12-desc), the PR title as a fallback. Transition and
+# status ids: docs/jira-workflow-reference.md.
 #
-# Une transition n'aboutit que si le ticket est dans l'état source attendu — sinon
-# l'API JIRA renvoie 400 et l'étape émet un avertissement sans faire échouer le job
-# (le pipeline GitHub ne doit jamais casser à cause d'un état JIRA incohérent).
+# Since LUMN-17 every move goes through scripts/jira-transition.sh, which reads where the issue
+# stands before it acts, and fails the job on anything but a move made or already made. This job
+# used to turn every refusal into a warning and stay green: on 2026-06-07 two missing secrets went
+# unseen for two months. It runs on its own, next to CI: a red here touches no other check.
 
 on:
   pull_request:
     types: [opened, reopened, closed]
 
-# Ce workflow n'utilise pas le jeton GitHub : il lit l'événement et appelle l'API JIRA avec ses
-# propres secrets. Aucune permission n'est donc accordée, plutôt que d'hériter du défaut du dépôt.
-permissions: {}
+# Read only: the script is checked out of the repository, and JIRA is called with its own secrets.
+permissions:
+  contents: read
 
 jobs:
   jira-transition:
@@ -24,6 +25,10 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
 
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
       - name: Extraire la clé JIRA
         id: jira_key
         env:
@@ -50,17 +55,7 @@ jobs:
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_KEY: ${{ steps.jira_key.outputs.key }}
-        run: |
-          CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-            -H 'Content-Type: application/json' \
-            "$JIRA_BASE_URL/rest/api/3/issue/$JIRA_KEY/transitions" \
-            -d '{"transition":{"id":"4"}}')
-          if [ "$CODE" = "204" ]; then
-            echo "✓ $JIRA_KEY → En review"
-          else
-            echo "::warning::Transition 'Ouvrir PR' refusée pour $JIRA_KEY (HTTP $CODE) — le ticket n'était probablement pas en 'En cours'."
-          fi
+        run: bash scripts/jira-transition.sh "$JIRA_KEY" 4 10040
 
       # PR mergée sur main → "PR approuvée" (5) : En review → PR approuvée
       - name: PR mergée → PR approuvée
@@ -73,14 +68,4 @@ jobs:
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_KEY: ${{ steps.jira_key.outputs.key }}
-        run: |
-          CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-            -H 'Content-Type: application/json' \
-            "$JIRA_BASE_URL/rest/api/3/issue/$JIRA_KEY/transitions" \
-            -d '{"transition":{"id":"5"}}')
-          if [ "$CODE" = "204" ]; then
-            echo "✓ $JIRA_KEY → PR approuvée"
-          else
-            echo "::warning::Transition 'PR approuvée' refusée pour $JIRA_KEY (HTTP $CODE) — le ticket n'était probablement pas en 'En review'."
-          fi
+        run: bash scripts/jira-transition.sh "$JIRA_KEY" 5 10041
