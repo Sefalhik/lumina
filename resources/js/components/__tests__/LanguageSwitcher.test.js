@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import LanguageSwitcher from '../LanguageSwitcher.vue';
-import { createI18n } from '../../utils/i18n.js';
+import { createI18n, loadTranslations } from '../../utils/i18n.js';
 
-const mountWithI18n = () => mount(LanguageSwitcher, { global: { plugins: [createI18n()] } });
+const translations = await loadTranslations('fr');
+const mountWithI18n = () => mount(LanguageSwitcher, { global: { plugins: [createI18n(translations)] } });
 
 describe('LanguageSwitcher', () => {
     beforeEach(() => {

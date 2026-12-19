@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_MOTION_SESSION } from './helpers/auth.js';
+import { expectNoBootSequence } from './helpers/boot.js';
 
 /**
  * The motion switch (LUMN-11, WCAG 2.2.2). The rule itself — a choice wins both ways, without one
@@ -123,11 +124,8 @@ test.describe('animations stopped by the visitor', () => {
 
     test('the boot sequence does not play', async ({ page }) => {
         await open(page, '/fr/', { motion: 'off', boot: true });
-        // The page's islands are mounted once the switch is: the boot sequence had its chance.
-        await expect(toggle(page)).toBeVisible();
 
-        await expect(page.locator('.boot-overlay')).toHaveCount(0);
-        await expect(page.locator('body')).not.toHaveClass(/booting/);
+        await expectNoBootSequence(page);
     });
 });
 
@@ -182,7 +180,7 @@ test.describe('under a reduced-motion preference, without a choice', () => {
         await open(page, '/fr/', { boot: true });
         await expect(toggle(page)).toBeVisible();
 
-        await expect(page.locator('.boot-overlay')).toHaveCount(0);
+        await expectNoBootSequence(page);
     });
 
     test('the visitor can turn animations back on, and the choice wins over the preference', async ({ page }) => {

@@ -11,6 +11,8 @@ paths:
 
 - Render public pages in Blade, for SEO. Mount each interactive widget as an **island**: its own
   `createApp()`, injected into its own DOM node. There is no global Vue application.
+- What `app.js` imports at its top, every visitor downloads: an island few pages need is imported from
+  its `load`. A budget holds it — [JavaScript](../javascript.md).
 - Write components with `<script setup>` only, props through `defineProps`. Use `ref()` and
   `computed()` for values that are really reactive, never for a constant.
 - Keep domain logic out of components: it lives in `resources/js/utils/`, as pure functions tested
@@ -36,5 +38,5 @@ paths:
 - Ship every looping effect with its stopped state, in `when-motion-stopped`: every visitor can stop
   the animations (WCAG 2.2.2) — [Motion](../accessibility.md#motion--every-visitor-can-stop-it).
 
-References: [accessibility](../accessibility.md), [architecture](../architecture.md),
+References: [JavaScript](../javascript.md), [accessibility](../accessibility.md), [architecture](../architecture.md),
 [homepage content](../homepage-content.md), [site identity](../site-identity.md).

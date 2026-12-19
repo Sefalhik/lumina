@@ -90,7 +90,8 @@ Most E2E tests need to skip the boot sequence overlay. Use `page.addInitScript()
 await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
 await page.goto('/fr/');
 ```
-The `BootSequence` component checks this key at `onMounted` and skips rendering when set.
+With it set, the sequence is not even downloaded (`utils/boot-gate.js`). To assert that it does **not**
+play, use `expectNoBootSequence()`: [Testing that something is absent](../javascript.md#testing-that-something-is-absent).
 
 When asserting on `[role="option"]`, always scope to the target listbox to avoid matching options from other components on the page:
 ```js

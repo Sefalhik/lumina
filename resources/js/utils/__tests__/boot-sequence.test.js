@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEY } from '../boot.js';
+import { STORAGE_KEY } from '../boot-gate.js';
 import { appendLine, buildSequence, createBootSequence, deckSerial, FADE_MS, LINGER_MS } from '../boot-sequence.js';
 
 const FREE_PARIS = {

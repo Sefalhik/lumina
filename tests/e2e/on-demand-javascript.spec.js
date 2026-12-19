@@ -1,0 +1,96 @@
+import { test, expect } from './helpers/test.js';
+import { expectNoBootSequence } from './helpers/boot.js';
+import { e2eMode } from './helpers/workers.js';
+
+/**
+ * A page downloads the JavaScript it uses, and no more (LUMN-126).
+ *
+ * What each file of the build holds — which libraries, how heavy, a single Vue — is proven on the
+ * build itself, by scripts/__tests__/javascript-build.test.js. This proves what only a browser shows:
+ * which of those files a page really asks for, and that the page stands when one does not come.
+ */
+
+/** Every script a page asks for, by the name of its source: `app`, `BootSequence`, `de`… */
+function scriptsOf(page) {
+    const names = [];
+    page.on('request', (request) => {
+        const file = new URL(request.url()).pathname.match(/^\/build\/assets\/(.+)-[\w-]{8}\.js$/);
+        if (file) names.push(file[1]);
+    });
+    return async () => {
+        await page.waitForLoadState('networkidle');
+        return [...names].sort();
+    };
+}
+
+const seen = (page) => page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+const motionToggle = (page) => page.locator('[data-motion-toggle]');
+
+test.describe('what a page downloads', () => {
+    test.skip(e2eMode() !== 'build', 'the Vite dev server serves one file per module');
+
+    for (const [language, path] of [
+        ['de', '/de/'],
+        ['fr', '/fr/'],
+        ['el', '/el/legal'],
+    ]) {
+        test(`${path}, sequence already seen: the script of the site and ${language}, nothing else`, async ({ page }) => {
+            await seen(page);
+            const scripts = scriptsOf(page);
+            await page.goto(path);
+
+            expect(await scripts()).toEqual(['app', language]);
+        });
+    }
+
+    test('a first visit downloads the boot sequence as well', async ({ page }) => {
+        const scripts = scriptsOf(page);
+        await page.goto('/fr/');
+        await expect(page.locator('.boot-overlay')).toBeVisible();
+
+        expect(await scripts()).toEqual(['BootSequence', 'app', 'fr']);
+    });
+
+    test('a first visit with animations stopped does not', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('motion', 'off'));
+        const scripts = scriptsOf(page);
+        await page.goto('/fr/');
+
+        expect(await scripts()).toEqual(['app', 'fr']);
+    });
+});
+
+test.describe('a file that does not come', () => {
+    test.skip(e2eMode() !== 'build', 'the files of the build are the ones lost here');
+
+    test('the boot sequence: the page is shown without it, its switches working', async ({ page }) => {
+        await page.route(/\/BootSequence-[^/]+\.js$/, (route) => route.abort());
+        await page.goto('/fr/');
+
+        await motionToggle(page).click();
+
+        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expectNoBootSequence(page);
+    });
+
+    test('a sequence that comes late is still seen: saying it does not play waits for it', async ({ page }) => {
+        // expectNoBootSequence() itself, which five tests rely on: without its wait, it would look before a
+        // slow file came, and find nothing.
+        await page.route(/\/BootSequence-[^/]+\.js$/, async (route) => {
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            await route.continue();
+        });
+        await page.goto('/fr/');
+
+        await expect(expectNoBootSequence(page)).rejects.toThrow('.boot-overlay');
+    });
+
+    test("the language of the page: its islands speak French", async ({ page }) => {
+        await seen(page);
+        await page.route(/\/de-[^/]+\.js$/, (route) => route.abort());
+        await page.goto('/de/');
+
+        await expect(page.getByRole('button', { name: 'Changer de thème' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Changer de langue' })).toBeVisible();
+    });
+});

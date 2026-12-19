@@ -31,6 +31,10 @@ class CmsExportSeedTest extends TestCase
         // restored in tearDown so a test run never leaves the repository dirty.
         $this->target = database_path(HomepageContentSeeder::DATA_FILE);
         $this->original = File::exists($this->target) ? File::get($this->target) : null;
+
+        // An earlier test may have included this file: where OPcache serves the command line, it would
+        // go on answering with that version, whatever the command writes over it.
+        opcache_invalidate($this->target, true);
     }
 
     protected function tearDown(): void

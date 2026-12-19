@@ -127,7 +127,7 @@ held by the pages that load them.
 | `Strict-Transport-Security` | HTTPS only. **Its duration climbs by steps** — see below |
 | `X-Frame-Options: DENY` | Forbids showing the site inside another page's frame. It also forbids pointing the domain at the site through a framing redirect, as one.com's "web relay" once did: the domain moves by delegating its nameservers (LUMN-96), never by a frame |
 | `X-Robots-Tag: noindex, nofollow` | Sent while `SITE_INDEXABLE` is not `true` — see [Indexing is decided by one variable](../seo-conventions.md#indexing-is-decided-by-one-variable) |
-| `Content-Security-Policy-Report-Only` | Reports, blocks nothing yet. Each inline script carries a per-request nonce, and so does every style Vite injects. `content-security-policy.spec.js` requires zero violations in the three themes, 404 page included, but one: vuedraggable's eval probe, until LUMN-90 removes it. Error pages render through Laravel's own layout, republished in `resources/views/errors/` for the nonce alone |
+| `Content-Security-Policy-Report-Only` | Reports, blocks nothing yet. Each inline script carries a per-request nonce, and so does every style Vite injects. `content-security-policy.spec.js` requires zero violations in the three themes, 404 page included. Error pages render through Laravel's own layout, republished in `resources/views/errors/` for the nonce alone |
 | `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | The usual three; the site uses no camera, microphone or geolocation |
 
 **Raising the HSTS duration.** A browser that has seen `max-age` refuses plain HTTP for that long,

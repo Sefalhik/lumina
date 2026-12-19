@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils';
 import ThemeSwitcher from '../ThemeSwitcher.vue';
-import { createI18n } from '../../utils/i18n.js';
+import { createI18n, loadTranslations } from '../../utils/i18n.js';
 
-const mountWithI18n = (options = {}) => mount(ThemeSwitcher, { global: { plugins: [createI18n()] }, ...options });
+const translations = await loadTranslations('fr');
+const mountWithI18n = (options = {}) =>
+    mount(ThemeSwitcher, { global: { plugins: [createI18n(translations)] }, ...options });
 
 // Every switcher mounted by a test listens to the window: left mounted, it would answer the next
 // test's events.

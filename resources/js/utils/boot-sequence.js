@@ -9,8 +9,9 @@
  * Its one rule: the sequence is decoration, so nothing it does may keep the page from the visitor.
  * Whatever happens to the storage, a dismissed sequence leaves.
  */
-import { getBrowserName, getOSName, STORAGE_KEY, toGibsonLocation } from './boot.js';
-import { readStored, storeQuietly } from './storage.js';
+import { getBrowserName, getOSName, toGibsonLocation } from './boot.js';
+import { bootSequencePlays, STORAGE_KEY } from './boot-gate.js';
+import { storeQuietly } from './storage.js';
 
 /** The fade-out, in step with the `boot-fade` transition of BootSequence.vue. */
 export const FADE_MS = 700;
@@ -180,9 +181,9 @@ export function appendLine(lines, line) {
  */
 
 /**
- * Plays the sequence once per session — never when animations are stopped, nor when the browser
- * cannot remember having played it: a visitor whose storage is unreadable would otherwise sit
- * through it on every page (Laurent's decision, 2026-11-14).
+ * Plays the sequence, when utils/boot-gate.js says it plays. The page has asked already, to know
+ * whether to load this file; asked again here, because the download takes a moment, and the visitor
+ * may have stopped the animations meanwhile.
  *
  * @param {BootSequenceDependencies} dependencies
  * @returns {{ start: () => boolean, dismiss: () => void, stop: () => void }}
@@ -191,12 +192,6 @@ export function createBootSequence({ storage, motion, origin, environment, view,
     /** idle, then playing, then fading, then done — or straight from idle to done. */
     let state = 'idle';
     const timers = [];
-
-    /** A mark that cannot be read counts as seen: never played again on every page. */
-    function seen() {
-        const mark = readStored(storage, STORAGE_KEY);
-        return mark === undefined || Boolean(mark);
-    }
 
     function later(callback, delay) {
         timers.push(view.setTimeout(callback, delay));
@@ -221,7 +216,7 @@ export function createBootSequence({ storage, motion, origin, environment, view,
 
     function start() {
         if (state !== 'idle') return false;
-        if (seen() || motion() === 'off') {
+        if (!bootSequencePlays({ storage, motion })) {
             state = 'done';
             return false;
         }

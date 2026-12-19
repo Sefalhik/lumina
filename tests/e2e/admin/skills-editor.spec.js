@@ -136,6 +136,45 @@ test.describe('Admin — SkillsEditor', () => {
 
     // ── Icon selector ─────────────────────────────────────────────────────────
 
+    // The order is what dragging changes, and what is saved: both are read in the field the form sends.
+    const submitted = (page) =>
+        page.locator('input[name="skills[fr]"]').evaluate((input) => JSON.parse(input.value));
+
+    // The way a hand does it: the list makes room while the pointer travels, so a single jump from
+    // one handle to the other — what dragTo() does — is dropped before a tall row has moved.
+    async function drag(page, handle, target) {
+        await handle.hover();
+        await page.mouse.down();
+        const { x, y, width, height } = await target.boundingBox();
+        await page.mouse.move(x + width / 2, y + height / 2, { steps: 20 });
+        await page.mouse.up();
+    }
+
+    test('a category dragged by its handle changes place, in what is saved too', async ({ page }) => {
+        const before = (await submitted(page)).map(({ name }) => name);
+        expect(before.length).toBeGreaterThan(1);
+        const handles = page.getByRole('button', { name: 'Glisser pour réordonner la catégorie' });
+
+        await drag(page, handles.nth(1), handles.nth(0));
+
+        const moved = [before[1], before[0], ...before.slice(2)];
+        await expect.poll(async () => (await submitted(page)).map(({ name }) => name)).toEqual(moved);
+        await expect(nameInput(page, 1)).toHaveValue(moved[0]);
+    });
+
+    test('a technology dragged by its handle changes place, in its category alone', async ({ page }) => {
+        const [first, ...others] = await submitted(page);
+        expect(first.techs.length).toBeGreaterThan(1);
+        const handles = page.getByRole('button', { name: 'Glisser pour réordonner la technologie' });
+
+        await drag(page, handles.nth(1), handles.nth(0));
+
+        const moved = [first.techs[1], first.techs[0], ...first.techs.slice(2)];
+        await expect.poll(async () => (await submitted(page))[0].techs).toEqual(moved);
+        await expect(techInput(page, 1, 1)).toHaveValue(moved[0]);
+        expect((await submitted(page)).slice(1)).toEqual(others);
+    });
+
     test('icon selector allows changing the category icon', async ({ page }) => {
         const before = await catCount(page);
         await addCategory(page).click();
@@ -162,6 +201,23 @@ test.describe('Admin — SkillsEditor', () => {
         // tech value intentionally left empty
         await saveBtn(page).click();
         await expect(errorBox(page)).toBeVisible();
+    });
+
+    test('an editor that was not downloaded cannot erase the skills: the save is refused', async ({ page }) => {
+        // The editor writes the field the form sends, and comes in a file of its own (LUMN-126): the page can now
+        // be there without it. Its texts are kept as typed, and what is stored does not move.
+        const stored = async () => (await page.request.get('/e2e/homepage-content')).json();
+        const before = await stored();
+        await page.route(/\/SkillsEditor[-.][^/]*$/, (route) => route.abort());
+        await page.goto('/fr/admin/homepage');
+        await fillRequiredFields(page);
+        await expect(editor(page).locator('input')).toHaveCount(0);
+
+        await saveBtn(page).click();
+
+        await expect(errorBox(page)).toBeVisible();
+        await expect(page.locator('#tagline_fr')).toHaveValue('Accroche de test');
+        expect(await stored()).toEqual(before);
     });
 
     // ── Full round-trip ───────────────────────────────────────────────────────

@@ -47,7 +47,7 @@ the development server runs, and where the fonts come from.
 | `app/Http/Controllers/Admin/ExperienceController.php` | CV timeline CRUD — validates, delegates to `ExperienceService`, persists |
 | `resources/views/` | Blade templates |
 | `resources/views/errors/minimal.blade.php` | Laravel's own error layout, copied **only** to stamp the CSP nonce on its two inline styles — compare it with the vendor original after a Laravel upgrade (LUMN-37) |
-| `resources/js/` | Vue island components + utilities |
+| `resources/js/` | Vue islands + utilities — [JavaScript](javascript.md) |
 | `resources/js/utils/` | Pure JS utility modules (unit-tested) |
 | `resources/js/i18n/` | vue-i18n locale files — one JSON per locale (24 EU languages) |
 | `resources/css/app.css` | Tailwind + DaisyUI entry point (`@import`/`@plugin`); utilities come from there |

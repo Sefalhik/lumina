@@ -1,7 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import draggable from 'vuedraggable';
+// Its ES sources, not the package's entry: that one is a UMD bundle, which brings its own copy of Vue
+// — two reactivity systems on one page — and evaluates code, which the security policy forbids.
+import draggable from 'vuedraggable/src/vuedraggable';
 import { parseSkills, serializeCategory, createCategory, createTech } from '../../utils/skills-editor.js';
 
 const props = defineProps({

@@ -26,6 +26,7 @@ or written; and the references below, which the rules link to for the reasons an
 | Git workflow | `docs/git-workflow.md` | changing the ruleset, re-keying a PR, diagnosing a blocked merge, shipping a brain dump |
 | Homepage content | `docs/homepage-content.md` | touching the homepage copy, its seeder, `cms:export-seed` |
 | Internationalisation | `docs/i18n/README.md` | adding a locale, a key, a translatable model |
+| JavaScript | `docs/javascript.md` | adding an island, a library or anything every page would download |
 | JIRA workflow | `docs/jira-workflow-reference.md` | creating, estimating or transitioning a ticket, touching `jira-sync.yml` |
 | Logging | `docs/logging-conventions.md` | writing any log call |
 | Privacy and legal notice | `docs/privacy.md` | storing anything about a visitor — log, table, cookie, browser —, changing the legal text |
