@@ -7,7 +7,7 @@
 # runs: in a directory nobody is being served from. The site moves to it at the very end, when one
 # link changes, and a release that fails before that is removed as if it had never been started.
 #
-# AdminSeeder is not here on purpose: it belongs to the first deployment of an environment, done
+# admin:create is not here on purpose: it belongs to the first deployment of an environment, done
 # by hand with the admin's credentials at hand.
 
 set -euo pipefail

@@ -3,7 +3,7 @@
 `.env.example` declares **which** variables exist. This file says what each one means and, for the
 ones a server needs, **where its value comes from** — never the value itself.
 
-55 variables, grouped by where the value originates rather than by the feature that reads them.
+They are grouped by where the value originates rather than by the feature that reads them.
 That grouping is the useful one in practice: "what do I have to put in this file, and who gives it
 to me" is the question being asked, and it is also what makes the last table — the variables that
 must **never** exist on a server — a group rather than a footnote.
@@ -68,12 +68,12 @@ the application's job, not the database's.
 | `QUEUE_CONNECTION` | `sync` | There is not one job in this application |
 | `APP_MAINTENANCE_DRIVER` | `file` | Maintenance mode is often engaged *because* the database is unavailable. A maintenance page that needs the database to render is a maintenance page that will not render |
 
-## Personal, from the password manager
+## The administrator is no variable
 
-| Variable | Notes |
-|---|---|
-| `ADMIN_EMAIL`, `ADMIN_NAME` | Read by `AdminSeeder` |
-| `ADMIN_PASSWORD` | Read by `AdminSeeder` at first seed. **Change it after the first login** — it stays in the file otherwise |
+No address, no name and above all no password: `php artisan admin:create` asks for them (LUMN-168) —
+[The administrator account](authentication.md#the-administrator-account). They were three variables, read
+by a seeder that fell back on credentials written in this public repository as soon as the configuration
+was cached. An `ADMIN_…` line still in a `.env` is read by nothing: delete it.
 
 ## The application's own settings, the same everywhere
 

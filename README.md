@@ -48,8 +48,8 @@ repository; each is needed once per machine.
    npm install
    ```
 
-3. **Environment.** Copy the example, then fill in `DB_USERNAME`, `DB_PASSWORD` and the `ADMIN_*`
-   block, which seeds the admin account — [Environment variables](docs/environment-variables.md).
+3. **Environment.** Copy the example, then fill in `DB_USERNAME` and `DB_PASSWORD` —
+   [Environment variables](docs/environment-variables.md).
 
    ```bash
    cp .env.example .env
@@ -57,12 +57,13 @@ repository; each is needed once per machine.
    ```
 
 4. **Database.** A PostgreSQL role and a database it owns, on port 5433, as `.env` names them; then
-   the schema, the admin account and the homepage content:
+   the schema, the homepage content and the admin account, whose password it asks for:
 
    ```bash
    createdb -h 127.0.0.1 -p 5433 cardascia_it
    php artisan migrate
    php artisan db:seed
+   php artisan admin:create
    ```
 
 5. **The FrankenPHP binary.** Fetched from its GitHub release and verified — origin, release age,
@@ -175,13 +176,8 @@ The admin access chain enforces three middleware in order: `auth` → `role:admi
 | 2FA challenge | `GET/POST /{lang}/two-factor/challenge` | Per-session TOTP verification |
 | Admin | `GET /{lang}/admin` | Accessible only after all three steps |
 
-Admin credentials are seeded from `.env`:
-
-| Variable | Description |
-|----------|-------------|
-| `ADMIN_EMAIL` | Admin account email |
-| `ADMIN_NAME` | Admin account display name |
-| `ADMIN_PASSWORD` | Admin account password (min. 12 chars recommended) |
+`php artisan admin:create` creates the account: it asks for the address and the password, and nothing
+keeps them — [The administrator account](docs/authentication.md#the-administrator-account).
 
 ## Themes
 
