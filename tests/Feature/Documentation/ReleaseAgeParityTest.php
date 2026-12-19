@@ -9,12 +9,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The npm release age is written in three files, and nothing but this test makes them agree.
+ * The release age is written in four files, and nothing but this test makes them agree.
  *
- * `renovate.json5` decides what Renovate proposes, `.npmrc` decides what an install typed by hand
- * resolves, and `docs/dependencies/renovate.md` tells a reader which number is in force. Renovate
- * cannot read the delay from the package manager's configuration — its own documentation says so —
- * so the number cannot live in one place.
+ * `renovate.json5` decides what Renovate proposes — twice: for an update, and for the maintenance of
+ * the lock files, which no rule by datasource reaches (LUMN-165). `.npmrc` and `composer.json` decide
+ * what an install typed by hand resolves, and `docs/dependencies/release-age.md` tells a reader which
+ * number is in force. No tool reads another's, so the number cannot live in one place.
  *
  * A number repeated by hand drifts without a sound: change one file and the diff looks right.
  * It already happened once. The document announced 14 days from LUMN-21 until LUMN-64 while the
@@ -24,7 +24,7 @@ use Tests\TestCase;
  * accept and refuse beyond it is pinned on fixed strings below (LUMN-149): a reformatting by
  * Renovate's own config migration once read as a removed override.
  *
- * @see docs/dependencies/renovate.md
+ * @see docs/dependencies/release-age.md
  */
 class ReleaseAgeParityTest extends TestCase
 {
@@ -33,23 +33,56 @@ class ReleaseAgeParityTest extends TestCase
         $this->assertSame(
             $this->daysInNpmrc(),
             $this->daysInRenovate($this->read('renovate.json5')),
-            "The npm release age differs between .npmrc and renovate.json5.\n".
-            "  → One of them was changed alone. Decide which number is meant, write it in both,\n".
-            '    and in docs/dependencies/renovate.md.',
+            "The release age differs between .npmrc and renovate.json5.\n".
+            "  → One of them was changed alone. Decide which number is meant, write it everywhere,\n".
+            '    and in docs/dependencies/release-age.md.',
         );
     }
 
-    public function test_the_document_quotes_both_settings_with_the_number_in_force(): void
+    public function test_the_lock_file_maintenance_waits_as_long_as_every_other_update(): void
+    {
+        // No rule by datasource reaches it, since it has none: without a delay of its own, 51 of the
+        // 85 versions one maintenance added were under three days old (LUMN-165).
+        $this->assertSame(
+            $this->daysInNpmrc(),
+            $this->daysInMaintenance($this->read('renovate.json5')),
+            'The maintenance of the lock files does not wait as long as .npmrc says.',
+        );
+    }
+
+    public function test_composer_waits_the_same_number_of_days(): void
+    {
+        $this->assertSame(
+            $this->daysInNpmrc(),
+            $this->daysInComposer($this->read('composer.json')),
+            'The cooldown of composer.json does not say the number of .npmrc.',
+        );
+    }
+
+    public function test_a_release_without_a_date_is_too_young_everywhere_but_in_the_maintenance(): void
+    {
+        // The maintenance has no date of its own, and npm and Composer hold back each version it adds.
+        // Allowed at the top level, the same word would let a tag moved to malicious code through.
+        $config = $this->read('renovate.json5');
+
+        $this->assertSame(
+            ['timestamp-required'],
+            $this->behavioursIn($this->withoutMaintenance($config)),
+        );
+        $this->assertSame(['timestamp-optional'], $this->behavioursIn($this->maintenanceIn($config)));
+    }
+
+    public function test_the_document_quotes_every_setting_with_the_number_in_force(): void
     {
         $days = $this->daysInNpmrc();
-        $documentation = $this->read('docs/dependencies/renovate.md');
+        $documentation = $this->read('docs/dependencies/release-age.md');
 
-        foreach (["`min-release-age={$days}`", "`minimumReleaseAge: '{$days} days'`"] as $setting) {
+        foreach (["`min-release-age={$days}`", "`minimumReleaseAge: '{$days} days'`", "`\"period\": \"{$days} days\"`"] as $setting) {
             $this->assertStringContainsString(
                 $setting,
                 $documentation,
-                "docs/dependencies/renovate.md does not quote {$setting}.\n".
-                '  → Its "Release age" section has to show both settings as they are configured.',
+                "docs/dependencies/release-age.md does not quote {$setting}.\n".
+                '  → Its "Release age" section has to show every setting as it is configured.',
             );
         }
     }
@@ -160,6 +193,69 @@ class ReleaseAgeParityTest extends TestCase
         ];
     }
 
+    #[DataProvider('maintenancesThatDoNotDeclareOneDelay')]
+    public function test_a_maintenance_that_does_not_declare_one_delay_is_refused(string $config): void
+    {
+        $this->expectException(AssertionFailedError::class);
+
+        $this->daysInMaintenance($config);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function maintenancesThatDoNotDeclareOneDelay(): array
+    {
+        $rule = "    packageRules: [\n        {\n            minimumReleaseAge: '3 days',\n        },\n    ],\n";
+
+        return [
+            // The state before LUMN-165: the delay of the rules must not be taken for its own.
+            'a delay in the rules alone' => ["    lockFileMaintenance: {\n        schedule: ['* * * * 1'],\n    },\n{$rule}"],
+            'a delay commented out' => ["    lockFileMaintenance: {\n        // minimumReleaseAge: '3 days',\n    },\n"],
+            'two delays' => ["    lockFileMaintenance: {\n        minimumReleaseAge: '3 days',\n        minimumReleaseAge: '0 days',\n    },\n"],
+            'no maintenance' => [$rule],
+            'the maintenance commented out' => ["    // lockFileMaintenance: {\n        minimumReleaseAge: '3 days',\n    },\n"],
+            'two maintenances, of which the last is in force' => [
+                "    lockFileMaintenance: {\n        minimumReleaseAge: '3 days',\n    },\n    lockFileMaintenance: {\n    },\n",
+            ],
+        ];
+    }
+
+    public function test_the_delay_of_the_maintenance_is_not_taken_for_the_one_of_the_rules(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+
+        $this->daysInRenovate("    lockFileMaintenance: {\n        minimumReleaseAge: '3 days',\n    },\n");
+    }
+
+    #[DataProvider('cooldownsThatHoldNothingBack')]
+    public function test_a_cooldown_that_holds_nothing_back_for_days_is_refused(string $json): void
+    {
+        $this->expectException(AssertionFailedError::class);
+
+        $this->daysInComposer($json);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function cooldownsThatHoldNothingBack(): array
+    {
+        return [
+            'not JSON' => ['{'],
+            'no policy' => ['{"config": {}}'],
+            'a cooldown switched off' => ['{"config": {"policy": {"cooldown": false}}}'],
+            'every policy switched off' => ['{"config": {"policy": false}}'],
+            'no period' => ['{"config": {"policy": {"cooldown": {"audit": "report"}}}}'],
+            'seconds, as a number' => ['{"config": {"policy": {"cooldown": {"period": 259200}}}}'],
+            'another unit' => ['{"config": {"policy": {"cooldown": {"period": "72 hours"}}}}'],
+            'words after the number' => ['{"config": {"policy": {"cooldown": {"period": "3 days or so"}}}}'],
+            'words before the number' => ['{"config": {"policy": {"cooldown": {"period": "about 3 days"}}}}'],
+            'a period that blocks nothing' => ['{"config": {"policy": {"cooldown": {"period": "3 days", "block": false}}}}'],
+            'a cooldown outside the configuration' => ['{"policy": {"cooldown": {"period": "3 days"}}}'],
+        ];
+    }
+
     #[DataProvider('overridesInEitherQuote')]
     public function test_an_override_is_recognised_in_either_quote(string $config): void
     {
@@ -241,15 +337,66 @@ class ReleaseAgeParityTest extends TestCase
         // automerge is enabled — makes "the" release age ambiguous, and this test has to be
         // rewritten on purpose rather than keep passing on the rule it happens to find.
         // Either quote, for the same reason as the npmrc override.
+        // The maintenance of the lock files has its own, read by daysInMaintenance().
+        return $this->onlyDelayIn($this->withoutMaintenance($config));
+    }
+
+    private function daysInMaintenance(string $config): int
+    {
+        return $this->onlyDelayIn($this->maintenanceIn($config));
+    }
+
+    private function onlyDelayIn(string $config): int
+    {
         preg_match_all('/^\s*minimumReleaseAge:\s*([\'"])(\d+) days\1/m', $config, $declarations);
 
         $this->assertCount(
             1,
             $declarations[2],
-            'renovate.json5 is expected to declare minimumReleaseAge exactly once, in days.',
+            'renovate.json5 is expected to declare minimumReleaseAge exactly once, in days — and once more in lockFileMaintenance.',
         );
 
         return (int) $declarations[2][0];
+    }
+
+    /**
+     * The `lockFileMaintenance` block of the configuration, whole. It holds no block of its own: the
+     * first closing brace ends it.
+     */
+    private function maintenanceIn(string $config): string
+    {
+        $blocks = preg_match_all('/^\s*lockFileMaintenance:\s*\{[^{}]*\}/m', $config, $found);
+
+        $this->assertSame(1, $blocks, 'renovate.json5 is expected to configure lockFileMaintenance exactly once.');
+
+        return $found[0][0];
+    }
+
+    private function withoutMaintenance(string $config): string
+    {
+        return (string) preg_replace('/^\s*lockFileMaintenance:\s*\{[^{}]*\}/m', '', $config);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function behavioursIn(string $config): array
+    {
+        preg_match_all('/^\s*minimumReleaseAgeBehaviour:\s*([\'"])([a-z-]+)\1/m', $config, $behaviours);
+
+        return $behaviours[2];
+    }
+
+    private function daysInComposer(string $json): int
+    {
+        $period = data_get(json_decode($json, true), 'config.policy.cooldown.period');
+
+        $this->assertIsString($period, 'composer.json declares no config.policy.cooldown.period.');
+        $this->assertSame(1, preg_match('/^(\d+) days$/', $period, $days), 'The cooldown of composer.json is not a number of days.');
+        // A period that blocks nothing is no delay: `block` is true unless it is written otherwise.
+        $this->assertTrue(data_get(json_decode($json, true), 'config.policy.cooldown.block', true), 'The cooldown of composer.json blocks nothing.');
+
+        return (int) $days[1];
     }
 
     /**

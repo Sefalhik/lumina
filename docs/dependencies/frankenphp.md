@@ -57,7 +57,7 @@ compromised release: the digest and the binary come from the same place, GitHub 
 from whatever is uploaded, and a release is not necessarily immutable — v1.13.0 was not.
 
 **Waiting is what covers a compromised release**, exactly as for npm and for actions — see
-[Release age](renovate.md#release-age). The number of days is not repeated in the script: it reads
+[Release age](release-age.md#release-age). The number of days is not repeated in the script: it reads
 `min-release-age` from `.npmrc`, which `ReleaseAgeParityTest` already keeps equal to Renovate's. A
 `.npmrc` that is missing, or whose value is anything but one whole number, is a refusal — a delay
 that cannot be read is not a delay of zero. A held release is reported with the date it becomes

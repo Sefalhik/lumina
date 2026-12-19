@@ -29,15 +29,23 @@
     schedule: ['* * * * 1'],
     // :maintainLockFilesWeekly, from config:best-practices, opens a 4-hour window (0-4am): the
     // same trap, so it gets the same day.
+    //
+    // It also needs a release age of its own (LUMN-165): the rules below give theirs by datasource, and
+    // the maintenance has none. Renovate hands this one to npm as --before. The maintenance itself has
+    // no publication date: under timestamp-required, the pull request would be held back for ever.
+    // Nothing gets through for that, since npm dates each version it picks — and Composer too, from the
+    // cooldown of composer.json, which Renovate does not set.
     lockFileMaintenance: {
         schedule: ['* * * * 1'],
+        minimumReleaseAge: '3 days',
+        minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     prConcurrentLimit: 3,
     prHourlyLimit: 2,
 
     // Both are Renovate 42 defaults, restated so the intent survives a change of default:
     // a release with no publication date is treated as too young, and no branch is created
-    // before the release age is met.
+    // before the release age is met. The maintenance of the lock files, above, is the one exception.
     minimumReleaseAgeBehaviour: 'timestamp-required',
     internalChecksFilter: 'strict',
 
@@ -91,14 +99,14 @@
             // config:best-practices already sets this. It is restated because the delay was once
             // documented as 14 days without anyone reading it in a job log. 14 days is what
             // Renovate recommends for automerged updates, and nothing is automerged here.
-            // .npmrc carries the same number for installs typed by hand, and
-            // ReleaseAgeParityTest fails when the two disagree.
+            // .npmrc and composer.json carry the same number for installs typed by hand, and
+            // ReleaseAgeParityTest fails when they disagree.
             // packagist is where Composer packages come from (LUMN-163). Packagist gives each
             // version two dates, and Renovate reads them, `published-time` before `time`
             // (lib/modules/datasource/packagist/schema.ts, read on 2026-12-07): it was believed to
-            // give none, and Composer had no delay until then. What the delay cannot reach: the
-            // weekly lock file maintenance runs `composer update`, which takes the newest version
-            // of every transitive package — Composer has no equivalent of npm's --before.
+            // give none, and Composer had no delay until then. This rule holds back what Renovate
+            // proposes, not the transitive packages `composer update` brings along: the cooldown of
+            // composer.json does (LUMN-165).
             // github-tags is where actions come from. A compromised release of an action runs with
             // access to the repository and its secrets, and CI cannot tell: only waiting can. For
             // a tag Renovate keeps the later of two dates, the commit's and the GitHub release's. It

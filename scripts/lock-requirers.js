@@ -17,7 +17,7 @@ const FOLDER = 'node_modules/';
  * @param {unknown} lock
  * @returns {Record<string, {version?: string} & Record<string, unknown>>}
  */
-function packagesOf(lock) {
+export function packagesOf(lock) {
     const packages = /** @type {{packages?: unknown}} */ (lock)?.packages;
     if (typeof packages !== 'object' || packages === null || !('' in packages)) {
         throw new Error('Not a package-lock.json of npm 7 or later: no "packages" with the project at "".');
