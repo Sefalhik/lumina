@@ -6,6 +6,7 @@ import DeadChannel from './components/DeadChannel.vue';
 import LanguageSwitcher from './components/LanguageSwitcher.vue';
 import MotionToggle from './components/MotionToggle.vue';
 import ThemeSwitcher from './components/ThemeSwitcher.vue';
+import { followSections } from './utils/section-spy.js';
 import SkillsEditor from './components/admin/SkillsEditor.vue';
 
 const islands = {
@@ -19,6 +20,11 @@ const islands = {
 Object.entries(islands).forEach(([id, component]) => {
     const el = document.getElementById(id);
     if (el) createApp(component).use(createI18n()).mount(el);
+});
+
+// Contents rendered by Blade: the section being read is marked as the page scrolls
+document.querySelectorAll('[data-section-spy]').forEach((nav) => {
+    followSections({ view: window, doc: document, nav });
 });
 
 // Admin islands — mounted with props from data attributes

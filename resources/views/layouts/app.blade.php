@@ -173,6 +173,8 @@
                 @endif
                 <span class="text-primary/70" aria-hidden="true">::</span> <span class="text-primary">cardascia-it.org</span>
             </p>
+
+            @include('layouts.partials.legal-link', ['legalLinkClass' => 'mt-4'])
         </div>
     </footer>
 

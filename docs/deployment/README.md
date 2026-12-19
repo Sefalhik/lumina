@@ -29,6 +29,8 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
   the mail, which moved first — see [The domain and its mail](environments.md#the-domain-and-its-mail).
 - **DMARC only observes** (`p=none`). Moving to `quarantine` is a decision to take once the
   aggregate reports show nothing but alwaysdata sending for the domain.
-- **No backup of the preprod database.**
+- **No copy of the backups outside alwaysdata** (LUMN-171). alwaysdata makes one a day and keeps it 30
+  days, in `~/admin/backup`: the files, each PostgreSQL database and the mail. They hold the logs too,
+  so a visitor's trace outlives its own duration there: [The server's side](../privacy.md#the-servers-side).
 - **Nothing distinguishes preprod from production in the logs**, since both run
   `APP_ENV=production` deliberately. A dedicated variable is needed. (LUMN-40)

@@ -141,8 +141,11 @@ When in doubt: **log IDs, not values**.
 
 ## 7. Channel strategy (current)
 
-The project uses a single `stack` channel (default). A dedicated channel (`auth`, say) or
-Loki integration may be added later without changing call sites.
+Every environment logs to the `daily` channel (`LOG_CHANNEL=daily`): one file a day, kept **30 days**
+(LUMN-123), a duration the legal page announces and `ExpiredDataPruner` applies — Monolog alone would
+keep 30 *files*, however old: [Privacy](privacy.md#deleted-by-age-by-the-visits). The server's own logs
+are kept as long, by a setting of alwaysdata: the two change together. A dedicated channel (`auth`, say)
+or Loki integration may be added later without changing call sites.
 
 ```php
 // Services always use the default facade — channel routing is infrastructure concern

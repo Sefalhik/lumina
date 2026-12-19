@@ -39,6 +39,7 @@ class HomeController extends Controller
         return view('home', [
             'content' => $content,
             'prose' => $this->homepage->prose($bio),
+            'skills' => $this->homepage->skills($content?->getTranslation('skills', app()->getLocale(), true)),
             'heroProfiles' => $this->identity->heroLinks(SiteIdentity::first()),
         ]);
     }

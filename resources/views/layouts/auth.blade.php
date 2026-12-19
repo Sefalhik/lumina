@@ -31,6 +31,11 @@
         </div>
 
         @yield('content')
+
+        {{-- The page that says what a failed login records: reachable from where it happens (LUMN-123). --}}
+        <footer class="text-center">
+            @include('layouts.partials.legal-link', ['legalLinkClass' => 'mt-8'])
+        </footer>
     </div>
 
     @stack('scripts')

@@ -21,6 +21,7 @@ return [
         'projects',
         'blog',
         'blog.show',
+        'legal',
     ],
 
     /*

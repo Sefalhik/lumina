@@ -86,23 +86,17 @@
         <span class="text-primary glow-primary" aria-hidden="true">›</span> {{ __('home.skills_heading') }}
     </h2>
 
-    @php
-        $skillsJson = $content?->getTranslation('skills', app()->getLocale(), true) ?? '[]';
-        $skills = is_string($skillsJson) ? json_decode($skillsJson, true) : [];
-        $skills = is_array($skills) ? $skills : [];
-    @endphp
-
-    @if (count($skills) > 0)
+    @if ($skills !== [])
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         @foreach ($skills as $category)
         <div class="border border-primary/20 bg-base-200 p-6
                     hover:border-primary/60 hover:glow-box
                     transition-all duration-300 group">
             <p class="text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-3 font-mono">
-                {{ $category['icon'] ?? '⬡' }} {{ $category['name'] ?? '' }}
+                {{ $category['icon'] }} {{ $category['name'] }}
             </p>
             <div class="flex flex-wrap gap-2">
-                @foreach ($category['techs'] ?? [] as $tech)
+                @foreach ($category['techs'] as $tech)
                 <span class="text-xs font-mono text-primary/80 border border-primary/20 px-2 py-0.5
                              group-hover:border-primary/40 transition-colors">
                     {{ $tech }}

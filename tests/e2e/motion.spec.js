@@ -17,7 +17,7 @@ const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
  * Every page a visitor can open, by layout. An effect added anywhere without its stopped state fails
  * here on its first run — not only on the three pages a test happened to know.
  */
-const PUBLIC_PAGES = ['/fr/', '/fr/cv', '/fr/projects', '/fr/blog', '/fr/login'];
+const PUBLIC_PAGES = ['/fr/', '/fr/cv', '/fr/projects', '/fr/blog', '/fr/legal', '/fr/login'];
 const ADMIN_PAGES = [
     '/fr/admin',
     '/fr/admin/homepage',

@@ -28,6 +28,7 @@ or written; and the references below, which the rules link to for the reasons an
 | Internationalisation | `docs/i18n/README.md` | adding a locale, a key, a translatable model |
 | JIRA workflow | `docs/jira-workflow-reference.md` | creating, estimating or transitioning a ticket, touching `jira-sync.yml` |
 | Logging | `docs/logging-conventions.md` | writing any log call |
+| Privacy and legal notice | `docs/privacy.md` | storing anything about a visitor — log, table, cookie, browser —, changing the legal text |
 | Rules | `docs/rules/README.md` | wondering which rule applies where, or adding one |
 | Quality tooling | `docs/quality/README.md` | changing the audit, a linter, PHPStan, CI |
 | SEO | `docs/seo-conventions.md` | adding a public route, touching canonical / `hreflang` |

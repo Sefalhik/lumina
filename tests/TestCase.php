@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Lottery;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -22,5 +23,10 @@ abstract class TestCase extends BaseTestCase
         // throws instead of leaving the machine. A test fakes what it calls; one that calls
         // nothing needs nothing.
         Http::preventStrayRequests();
+
+        // One visit in fifty deletes the logs past their duration (PruneExpiredData), and the suite makes
+        // hundreds: none is drawn, or a test would delete those of the machine it runs on. A test of a
+        // draw asks for it with Lottery::alwaysWin().
+        Lottery::alwaysLose();
     }
 }
