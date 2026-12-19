@@ -1,19 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { read, workflows } from './support/repository.js';
 
 // The Node version is written once, in .nvmrc (LUMN-97). Every setup-node step reads it with
 // node-version-file, Renovate proposes its next LTS, and the documentation sends the alwaysdata
 // panel to it. A version written anywhere else is a second copy, and the next LTS would move one and
 // leave the other behind. engines in package.json is the one copy kept on purpose (LUMN-162): it
 // warns on a machine still on the previous major, so it is held to the same number below.
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
-const read = (path) => readFileSync(inRepository(path), 'utf8');
-
-const WORKFLOWS = readdirSync(inRepository('.github/workflows'))
-    .filter((name) => /\.ya?ml$/.test(name))
-    .map((name) => [name, read(`.github/workflows/${name}`)]);
+const WORKFLOWS = workflows();
 
 describe('.nvmrc', () => {
     it('holds a bare major, so that patches and security fixes of that line flow', () => {

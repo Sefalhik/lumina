@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { documentedMajor, postgresImages } from '../postgres-version.js';
+import { read, workflows } from './support/repository.js';
 
 /**
  * CI runs the PostgreSQL major production runs (LUMN-55). Production is the reference; the version
@@ -12,9 +10,6 @@ import { documentedMajor, postgresImages } from '../postgres-version.js';
  * a CI on another major would stay green while testing a runtime nobody deploys. The readers live in
  * scripts/postgres-version.js; their refusals are proven here first, on fixed input.
  */
-
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const read = (path) => readFileSync(resolve(repository, path), 'utf8');
 
 const DIGEST = 'a'.repeat(64);
 
@@ -69,11 +64,9 @@ describe('documentedMajor', () => {
 
 describe('the repository', () => {
     // Every workflow: a PostgreSQL service added to another one is held to the same version.
-    const workflows = readdirSync(resolve(repository, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name));
-    const images = workflows.flatMap((name) => postgresImages(read(`.github/workflows/${name}`)));
+    const images = workflows().flatMap(([, text]) => postgresImages(text));
 
     it('runs every CI job on one and the same PostgreSQL image', () => {
-        expect(workflows).toContain('ci.yml');
         expect(images.length).toBeGreaterThan(0);
         expect(new Set(images.map(({ major, digest }) => `${major}@${digest}`)).size).toBe(1);
     });

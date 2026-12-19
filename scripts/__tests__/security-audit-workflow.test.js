@@ -1,15 +1,16 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ACCEPTED_FILE } from '../audit-advisories.js';
+import { actionPins } from '../pinned-actions.js';
+import { read } from './support/repository.js';
 
 // The seams between three files that no unit test of the script can see: the workflow names the
 // script it runs and the files that trigger it, by path. Rename one side only and nothing fails —
 // the workflow just stops running, or stops being triggered. See LUMN-73.
 
 const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
-const read = (path) => readFileSync(inRepository(path), 'utf8');
 
 const WORKFLOW_PATH = '.github/workflows/security-audit.yml';
 const SCRIPT_PATH = 'scripts/audit-advisories.js';
@@ -21,7 +22,8 @@ const triggerPaths = () => {
     return block ? [...block[1].matchAll(/^ {6}- (.+)$/gm)].map((match) => match[1].trim()) : [];
 };
 
-const actionsOf = (workflow) => [...workflow.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)].map((match) => match[1]);
+// Read by the reader that refuses an action not pinned by SHA: see pinned-actions.test.js.
+const actionsOf = (workflow) => actionPins(workflow).map(({ action, sha }) => `${action}@${sha}`);
 
 describe('security-audit.yml', () => {
     it('runs the audit script, which exists', () => {
@@ -65,6 +67,5 @@ describe('security-audit.yml', () => {
 
         expect(here).not.toHaveLength(0);
         expect(here.filter((action) => !exercised.includes(action))).toEqual([]);
-        expect(here.filter((action) => !/@[0-9a-f]{40}$/.test(action))).toEqual([]);
     });
 });

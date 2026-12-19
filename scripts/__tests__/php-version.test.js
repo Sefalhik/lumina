@@ -1,23 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
+import { read, renovateConfig, workflows } from './support/repository.js';
 
 // The PHP version is written once, in .php-version (LUMN-166), as Node's is in .nvmrc. Every
 // setup-php step reads it with php-version-file, Renovate announces the next version from it, and
 // the documentation sends the alwaysdata panel to it. composer.json's "php" constraint is the one copy
 // kept on purpose: a floor, held to the file below.
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
-const read = (path) => readFileSync(inRepository(path), 'utf8');
+const WORKFLOWS = workflows();
 
-const WORKFLOWS = readdirSync(inRepository('.github/workflows'))
-    .filter((name) => /\.ya?ml$/.test(name))
-    .map((name) => [name, read(`.github/workflows/${name}`)]);
-
-// renovate.json5 is a JavaScript object literal as far as this test needs it: comments, trailing
-// commas and unquoted keys. Evaluated in an empty context, it reaches nothing of this process.
-const RENOVATE = runInNewContext(`(${read('renovate.json5')})`, Object.create(null));
+const RENOVATE = renovateConfig();
 
 const phpManager = () => RENOVATE.customManagers?.find((manager) => manager.depNameTemplate === 'php');
 const phpRules = () =>

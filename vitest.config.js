@@ -35,6 +35,9 @@ export default defineConfig({
             // scripts/postgres-version.js reads the PostgreSQL major of CI and of the documentation
             // (LUMN-55): a line it skipped would leave a version unchecked. 100%.
             //
+            // scripts/pinned-actions.js reads the actions the workflows use (LUMN-84): a line it
+            // skipped would leave an action unpinned. 100%.
+            //
             // scripts/loads-module.js holds the premise of the tolerated advisories (LUMN-152): a load
             // it missed would leave a reason standing on a fact that stopped being true. 100%.
             // scripts/lock-requirers.js holds the other half (LUMN-163) — the flawed copies reached
@@ -44,9 +47,9 @@ export default defineConfig({
             // (LUMN-159): a helper that got something wrong let every test built on it pass without
             // checking anything — a lock read as held when it could not be read, on 2026-12-07. Its
             // test files are not measured: Vitest leaves out every test file, whatever the include.
-            // site.js, launches.js and coverage-scope.js are held to 100%. sandbox.js may leave one
-            // line, statement and branch uncovered, no more: the rethrow in signalGroup of an error
-            // other than ESRCH, kept without a test by decision — only an EPERM, which no test can
+            // site.js, launches.js, coverage-scope.js and repository.js are held to 100%. sandbox.js
+            // may leave one line, statement and branch uncovered, no more: the rethrow in signalGroup
+            // of an error other than ESRCH, kept without a test by decision — only an EPERM, which no test can
             // cause safely, would reach it. A negative threshold counts what is uncovered: with a
             // percentage, a new bare line could hide behind lines added around it.
             // coverage-scope.test.js fails when a file held to a threshold is not measured.
@@ -58,6 +61,7 @@ export default defineConfig({
                 'scripts/palette-contrast.js',
                 'scripts/verify-boot-origins.js',
                 'scripts/postgres-version.js',
+                'scripts/pinned-actions.js',
                 'scripts/loads-module.js',
                 'scripts/lock-requirers.js',
                 'scripts/__tests__/support/**/*.js',
@@ -103,6 +107,12 @@ export default defineConfig({
                     functions: 100,
                     lines: 100,
                 },
+                'scripts/pinned-actions.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
                 'scripts/loads-module.js': {
                     statements: 100,
                     branches: 100,
@@ -128,6 +138,12 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/__tests__/support/coverage-scope.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/__tests__/support/repository.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,
