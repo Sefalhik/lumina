@@ -38,6 +38,9 @@ export default defineConfig({
             // scripts/pinned-actions.js reads the actions the workflows use (LUMN-84): a line it
             // skipped would leave an action unpinned. 100%.
             //
+            // scripts/lock-ages.js says whether a branch may be merged under the release age (LUMN-165): a
+            // version it passed over would be vouched for. 100%.
+            //
             // scripts/loads-module.js holds the premise of the tolerated advisories (LUMN-152): a load
             // it missed would leave a reason standing on a fact that stopped being true. 100%.
             // scripts/lock-requirers.js holds the other half (LUMN-163) — the flawed copies reached
@@ -62,6 +65,7 @@ export default defineConfig({
                 'scripts/verify-boot-origins.js',
                 'scripts/postgres-version.js',
                 'scripts/pinned-actions.js',
+                'scripts/lock-ages.js',
                 'scripts/loads-module.js',
                 'scripts/lock-requirers.js',
                 'scripts/__tests__/support/**/*.js',
@@ -108,6 +112,12 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/pinned-actions.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/lock-ages.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,

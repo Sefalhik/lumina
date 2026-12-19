@@ -13,6 +13,7 @@ only, no bypass.
 |---|---|
 | [renovate.md](renovate.md) | Renovate — what it does, and why |
 | [renovate-day-to-day.md](renovate-day-to-day.md) | Renovate — installing it, and day to day |
+| [release-age.md](release-age.md) | The release age: how long a version waits, where that is set, and how to measure it |
 | [runtimes.md](runtimes.md) | Runtime versions: Node, PHP, PostgreSQL — announced by Renovate, moved under a ticket |
 | [frankenphp.md](frankenphp.md) | The FrankenPHP binary |
 | [frankenphp-testing.md](frankenphp-testing.md) | The FrankenPHP binary: how it is tested |

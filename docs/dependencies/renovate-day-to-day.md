@@ -57,7 +57,8 @@ next visit, not immediately.
 | A PR titled… | What to do |
 |---|---|
 | `Update npm (minor and patch)` / `Update composer (minor and patch)` | CI green → squash merge. No ticket. Run `npm run check:full` locally after pulling — the E2E preflight (LUMN-12) will ask for `npm run build` or a Playwright browser if needed |
-| `Pin dependencies` / `Lock file maintenance` | same |
+| `Pin dependencies` | same |
+| `Lock file maintenance` | same, once `node scripts/lock-ages.js origin/main FETCH_HEAD` finds nothing too young — see [Measuring it](release-age.md#measuring-it) |
 | labelled `security` | read the advisory, then same — may arrive any day |
 | `Update github actions` | same — a major included, see [GitHub Actions are routine](renovate.md#github-actions-are-routine-majors-included) |
 | `Migrate config renovate.json5` | **never merge it**: Renovate rewrites the whole file and drops every comment. Port the renamed option by hand, under a ticket, keeping its comment; `renovate-config-validator --strict` then stops reporting `Config migration necessary`. Close the PR without merging it (LUMN-149) |
