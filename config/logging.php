@@ -69,7 +69,9 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => env('LOG_DAILY_DAYS', 14),
+            // Thirty days (LUMN-123), and the legal page announces this very value. Anything that is no
+            // duration gives thirty too — zero above all, which Monolog reads as forever.
+            'days' => filter_var(env('LOG_DAILY_DAYS'), FILTER_VALIDATE_INT, ['options' => ['default' => 30, 'min_range' => 1]]),
             'replace_placeholders' => true,
         ],
 

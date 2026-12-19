@@ -47,6 +47,7 @@ paths:
   `method` and `step`.
 - Pass an exception whole: `['exception' => $e]`.
 - Never log personal data, a password, a token, or a full request or response body.
+- Declare anything new kept about a visitor on the legal page — [Privacy](../privacy.md).
 
 References: [architecture](../architecture.md), [logging](../logging-conventions.md),
-[authentication](../authentication.md), [SEO](../seo-conventions.md).
+[authentication](../authentication.md), [privacy](../privacy.md), [SEO](../seo-conventions.md).

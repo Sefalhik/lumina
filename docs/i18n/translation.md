@@ -84,7 +84,7 @@ nobody reads.
 1. **The trade** — `interface.md` or `prose.md`: who the site belongs to (one person — "About",
    never "About us"), what the texts are, and what a good translation of them is. For prose: the
    voice, the register as part of the content, the idiom before the calque.
-2. **The syntax of the format**, when it has one — `formats/laravel.md` (`:attribute`, no `|`) or
+2. **The syntax of the format**, when it has one — `formats/laravel.md` (`:attribute`, no `|`, no other colon before a letter) or
    `formats/vue-i18n.md` (`{theme}`, no `{ } @ $ |`). Prose has none, and gets none.
 3. **The rules of every text** — `rules.md`: every word translated, the glossary, the names of
    people, software and standards kept, the typography of the target language, the JSON to answer.

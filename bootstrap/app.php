@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddReleaseHeader;
 use App\Http\Middleware\EnsureTwoFactorVerified;
+use App\Http\Middleware\PruneExpiredData;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -70,6 +71,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // the response of every other one, including a maintenance page or a request refused by
         // a global middleware before it reaches the router.
         $middleware->prepend(SecurityHeaders::class);
+
+        // Now and then, a visit deletes the visitors' traces whose time is up (LUMN-123).
+        $middleware->web(append: [PruneExpiredData::class]);
 
         $middleware->alias([
             'locale' => SetLocale::class,

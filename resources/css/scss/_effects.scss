@@ -26,6 +26,20 @@
 }
 
 // ============================================================
+// SMOOTH SCROLL — from a page's contents to the section chosen (LUMN-123)
+// Only where there are contents to choose from. A long glide across the
+// page can make some readers sick: animations stopped, it is a jump again.
+// ============================================================
+
+:root:has([data-section-spy]) {
+    scroll-behavior: smooth;
+}
+
+@include when-motion-stopped {
+    scroll-behavior: auto;
+}
+
+// ============================================================
 // NEON PULSE — breathing glow
 // ============================================================
 

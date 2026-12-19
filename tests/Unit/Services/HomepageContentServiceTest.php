@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services;
 
 use App\Services\HomepageContentService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class HomepageContentServiceTest extends TestCase
@@ -139,5 +140,45 @@ class HomepageContentServiceTest extends TestCase
 
         $this->assertSame('Premier.', $result['lead']);
         $this->assertSame(['Deuxième.'], $result['body']);
+    }
+
+    public function test_the_skills_are_read_category_by_category(): void
+    {
+        $this->assertSame(
+            [
+                ['icon' => '◈', 'name' => 'Backend', 'techs' => ['PHP', 'Laravel']],
+                ['icon' => '⬡', 'name' => 'Frontend', 'techs' => []],
+            ],
+            $this->service->skills('[{"icon":"◈","name":"Backend","techs":["PHP","Laravel"]},{"name":"Frontend"}]'),
+        );
+    }
+
+    /** @return array<string, array{string|null}> */
+    public static function columnsWithoutSkills(): array
+    {
+        return [
+            'nothing stored' => [null],
+            'empty' => [''],
+            'no category' => ['[]'],
+            'not JSON' => ['[{"name":'],
+            'a JSON null' => ['null'],
+            'a text' => ['"PHP"'],
+            'a number' => ['3'],
+        ];
+    }
+
+    #[DataProvider('columnsWithoutSkills')]
+    public function test_a_column_that_holds_no_list_gives_no_skill(?string $stored): void
+    {
+        $this->assertSame([], $this->service->skills($stored));
+    }
+
+    public function test_what_the_form_would_refuse_never_breaks_the_homepage(): void
+    {
+        // The column accepts any text: an import or a hand-made correction passes by no validation.
+        $this->assertSame(
+            [['icon' => '⬡', 'name' => '', 'techs' => []], ['icon' => '⬡', 'name' => 'Tools', 'techs' => ['Git']]],
+            $this->service->skills('["PHP",null,{"icon":3,"name":["x"],"techs":"PHP"},{"name":"Tools","techs":["Git",7,null,["x"]]}]'),
+        );
     }
 }

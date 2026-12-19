@@ -6,19 +6,21 @@ namespace App\Services;
 
 /**
  * Splits the homepage bio into the hook the hero shows and the prose that
- * follows it.
+ * follows it, and reads the skills out of their JSON text.
  *
- * Exists because the two have different jobs. The hero has to fit identity,
+ * The first exists because the two have different jobs. The hero has to fit identity,
  * hook and call to action above the fold; the biography has to be allowed to
  * be long. Before this split the whole bio sat in the hero, which pushed the
  * buttons roughly 350px below the fold once the copy grew past a sentence.
  *
- * Takes a string rather than a model, for the same reason CvService takes a
+ * Takes strings rather than a model, for the same reason CvService takes a
  * collection: no database, no request, no locale lookup — the caller owns all
  * three, this owns the shaping.
  */
 class HomepageContentService
 {
+    private const string DEFAULT_ICON = '⬡';
+
     /**
      * Paragraphs are separated by a blank line, the way the admin textarea
      * produces them. The separator is not stored as markup, so nothing here
@@ -52,5 +54,37 @@ class HomepageContentService
             'lead' => array_shift($paragraphs),
             'body' => $paragraphs,
         ];
+    }
+
+    /**
+     * The skill categories, from the JSON text the admin form stores.
+     *
+     * ValidSkillsJson refuses a malformed one, but the column accepts any text: what is not a category is
+     * left out, and what a category lacks is filled in, so that a stored value can never break the page.
+     *
+     * @return list<array{icon: string, name: string, techs: list<string>}>
+     */
+    public function skills(?string $json): array
+    {
+        $stored = json_decode((string) $json, true);
+        $skills = [];
+
+        foreach (is_array($stored) ? $stored : [] as $category) {
+            if (! is_array($category)) {
+                continue;
+            }
+
+            $icon = $category['icon'] ?? null;
+            $name = $category['name'] ?? null;
+            $techs = $category['techs'] ?? null;
+
+            $skills[] = [
+                'icon' => is_string($icon) ? $icon : self::DEFAULT_ICON,
+                'name' => is_string($name) ? $name : '',
+                'techs' => array_values(array_filter(is_array($techs) ? $techs : [], is_string(...))),
+            ];
+        }
+
+        return $skills;
     }
 }

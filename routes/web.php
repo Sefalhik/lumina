@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Dashboard\AdminController;
 use App\Http\Controllers\Public\CvController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\LegalController;
 use App\Services\LocaleResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,7 @@ Route::prefix('{lang}')
         Route::get('/projects', fn () => view('projects'))->name('projects');
         Route::get('/blog', fn () => view('blog.index'))->name('blog');
         Route::get('/blog/{slug}', fn (string $slug) => view('blog.show', ['slug' => $slug]))->name('blog.show');
+        Route::get('/legal', [LegalController::class, 'index'])->name('legal');
 
         // Admin — auth + role:admin + 2FA verified
         Route::prefix('admin')

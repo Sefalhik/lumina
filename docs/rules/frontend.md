@@ -17,7 +17,8 @@ paths:
   with Vitest. A component wires Vue primitives around them.
 - Reference a route by its name, through Ziggy's `route()` — never a hard-coded URL.
 - Read and write `localStorage` and `sessionStorage` through `readStored` and `storeQuietly`: a
-  private window, blocked site data or a full quota makes a bare access throw.
+  private window, blocked site data or a full quota makes a bare access throw. The legal page declares
+  every key: a new one goes in `LegalNoticeService::STORED` — [Privacy](../privacy.md).
 
 ## Text
 

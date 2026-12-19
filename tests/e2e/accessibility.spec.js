@@ -173,12 +173,54 @@ test.describe('Accessibility — CV page', () => {
     }
 });
 
+test.describe('Accessibility — legal page', () => {
+    // A long text, read on a phone as much as on a desk: both layouts are scanned, and no contrast may be
+    // left undecided in the page's own content — "incomplete" is a check that did not happen (LUMN-123).
+    // "On a section": its entry is marked in the contents, a tint that only exists then. The verdict is
+    // asked of the contents alone: scrolled, some paragraph is always half under the translucent header,
+    // where axe cannot decide — and the other scans have judged it.
+    for (const [screen, viewport, path, decided, atLeast] of [
+        ['desktop', { width: 1280, height: 720 }, '/fr/legal', '#main-content', 50],
+        ['desktop, on a section', { width: 1280, height: 720 }, '/fr/legal#browser', '[data-section-spy]', 10],
+        ['phone', { width: 390, height: 844 }, '/fr/legal', '#main-content', 50],
+    ]) {
+        for (const theme of THEMES) {
+            test(`WCAG 2.1 AA — ${screen}, theme: ${theme}`, async ({ page }) => {
+                await page.setViewportSize(viewport);
+                await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+                await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
+                await page.goto(path);
+                await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+                await expect(page.locator('main [aria-current="location"]')).toHaveCount(path.includes('#') ? 1 : 0);
+                // The tint fades in: judged half drawn, its contrast would be nobody's.
+                await expect
+                    .poll(() => page.locator('main').evaluate((main) => main.getAnimations({ subtree: true }).length))
+                    .toBe(0);
+
+                const results = await axeCheck(page);
+                expect(formatViolations(results)).toEqual([]);
+
+                const contrast = await new AxeBuilder({ page })
+                    .include(decided)
+                    .withRules(['color-contrast'])
+                    .analyze();
+                expect(
+                    contrast.incomplete.flatMap((rule) => rule.nodes.map((node) => node.html.substring(0, 120))),
+                ).toEqual([]);
+                // The premise: the text was judged, not skipped.
+                expect(contrast.passes.flatMap((rule) => rule.nodes).length).toBeGreaterThan(atLeast);
+            });
+        }
+    }
+});
+
 // Animations stopped (LUMN-11): the switch in its other state, and every glow frozen at the pulse's
 // brightest moment — the state in which a glowing text's contrast is lowest. The scans above meet the
 // pulse wherever it happens to be.
 test.describe('Accessibility — animations stopped', () => {
     const PAGES = [
         ['home page', '/fr/'],
+        ['legal page', '/fr/legal'],
         ['login page', '/fr/login'],
     ];
 

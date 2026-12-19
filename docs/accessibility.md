@@ -70,6 +70,10 @@ and on the login page too. It follows a choice made — or cleared — in anothe
 that changes while no choice was made (`watchMotion()`); it only displays what that reports. A
 browser that refuses to store the choice, or even to read it, still stops the page.
 
+**A glide is motion too.** Choosing an entry of a page's contents scrolls smoothly to its section —
+only where a `data-section-spy` is on the page — and jumps once animations are stopped, by the switch
+or the preference (LUMN-123).
+
 **Adding a looping effect**: give it its stopped state inside `when-motion-stopped`, in the same
 change. `tests/e2e/motion.spec.js` lists every looping animation the browser runs, by name and
 without a list of its own: an effect without a stopped state fails it on its first run.
