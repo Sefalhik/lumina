@@ -13,7 +13,8 @@ Part of [Dependency updates](README.md).
 | **Node majors** | **once LTS**, on the dashboard as a signal, moved under a ticket — read from `.nvmrc`, see [Node: the next LTS, never a release before it](runtimes.md#node-the-next-lts-never-a-release-before-it) |
 | **PostgreSQL majors in CI** | **disabled** — see [Runtime majors](runtimes.md#runtime-majors) |
 | **PHP** | **every new minor or major**, on the dashboard as a signal, moved under a ticket — read from `.php-version`; the `"php"` constraint of `composer.json` is never updated — see [PHP: every new version announced, never a pull request](runtimes.md#php-every-new-version-announced-never-a-pull-request) |
-| GitHub Actions, CI Docker images | pinned to a SHA / digest, digests kept current |
+| GitHub Actions | pinned to a SHA, with the full version in a comment — see [Actions name a full version](#actions-name-a-full-version) |
+| CI Docker images | pinned to a digest, kept current |
 | Lockfiles | refreshed weekly |
 | Release age | 3 days for npm and for GitHub Actions; npm also in `.npmrc` — see [Release age](#release-age) |
 | Vulnerability fixes | at Renovate's next run, bypassing schedule and release age — **only for an open Dependabot alert**, see [Installing — once](renovate-day-to-day.md#installing--once), and **an alert does not trigger that run**: see [An alert does not wake Renovate up](renovate-day-to-day.md#an-alert-does-not-wake-renovate-up) |
@@ -69,8 +70,10 @@ in all three, or the suite says which one was forgotten.
 repository and its secrets, and CI cannot tell a compromised action from a healthy one — only
 waiting can. Two different attacks, two different guards: a **newly published** malicious release
 is what the delay is for; an **existing tag moved** to malicious code, as happened to
-`tj-actions/changed-files` in March 2025, is what pinning by SHA is for. Renovate cannot see the
-second — for a tag it reads the commit date, not the day the tag was pushed.
+`tj-actions/changed-files` in March 2025, is what pinning by SHA is for. For a tag, Renovate keeps
+the later of two dates: the commit's — or the tag's own, when it is annotated — and the one its
+GitHub release was published (`lib/modules/datasource/github-tags/index.ts`, read at 45.38.0 on
+2026-12-19). This document said the commit's alone until then.
 
 **Composer waits too, since LUMN-163.** It had none: Packagist was believed to give no publication
 date. It gives two, and Renovate reads them — `published-time`, then `time`
@@ -181,6 +184,39 @@ action** (LUMN-51 to 54).
 The rule matches `depType: action`, which leaves out the `postgres` service image: see
 [Runtime majors](runtimes.md#runtime-majors). The Node version is no longer in the workflows at all — see
 [Node: the next LTS, never a release before it](runtimes.md#node-the-next-lts-never-a-release-before-it).
+
+### Actions name a full version
+
+```yaml
+uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+```
+
+The SHA is what runs. The comment is what Renovate reads, and it names **three numbers, never a
+floating tag** like `# v7` (LUMN-84). The preset `helpers:pinGitHubActionDigestsToSemver` makes
+Renovate follow full versions; `scripts/pinned-actions.js` reads every `uses` line under `.github/`,
+and its test fails on any other form.
+
+With `# v7`, the day the tag moved Renovate proposed a *digest* update, which carries no date. Under
+`timestamp-required` that is too young for ever: `renovate/stability-days` stayed pending on #61 and
+#108, both merged by hand after reading the dates. A check that never answers is one nobody reads.
+Measured on 2026-12-19 with Renovate 45.38.0, `--platform=local --dry-run=lookup`, for `setup-php`:
+
+| Comment | Update proposed | Date |
+|---|---|---|
+| `# v2` | digest, to `c91f2a2` | none |
+| `# 2.40.0` | minor, to `2.41.0` | 2026-12-17 04:04 UTC |
+
+Accepting updates without a date (`timestamp-optional`) was rejected: a tag moved to malicious code
+would then pass with no delay at all.
+
+**The `v` follows the action**: `setup-php` tags its full versions without one, the others with.
+
+**What this does not cover.** A full version tag **moved by force** still reaches us as a digest
+update, and its date can be an old one: the release's, and a commit's, which its author chooses. The
+delay is then no defence. The SHA is: nothing changes here until a pull request shows a new one under
+the same version, and **that is a pull request to refuse**. Nor does the test compare the version
+with the SHA, which would take the network: when you pin an action by hand, read the pair with
+`git ls-remote --tags https://github.com/<owner>/<repository>`.
 
 ### No auto-merge
 
