@@ -4,9 +4,13 @@ Part of [Quality tooling](README.md).
 
 ## What it does
 
-`rector/rector` with `driftingly/rector-laravel` (LUMN-160) rewrites what a new version of PHP or
-Laravel replaces or deprecates — typed class constants, `#[\Override]`, `new Foo()->bar()`, the
-attributes Laravel 13 gives to commands and models — from rules published for each version.
+`rector/rector` (LUMN-160) rewrites what a new version of PHP or Laravel replaces or deprecates —
+typed class constants, `#[\Override]`, `new Foo()->bar()`, the attributes Laravel 13 gives to
+commands and models — from rules published for each version.
+
+The Laravel rules come with Rector since 2.9.5, which refuses to be installed beside
+`driftingly/rector-laravel`, the package that held them. **Never require that package again**, nor
+lower `rector/rector` under `^2.9.5`: the Laravel rules would be missing.
 
 It is a **permanent check**, not a tool run once per upgrade: code that has fallen behind the level
 it targets fails the audit and CI, the way a threshold of complexity does. A ratchet: the level
@@ -46,9 +50,9 @@ or keep a comment inside code Rector replaced — it dropped the reason above a 
 
 ## Rules skipped, and why
 
-| Rule | Why |
-|---|---|
-| `AddMockConsoleOutputFalseToConsoleTestsRector` | Sets `$mockConsoleOutput = false` in console tests, after which `artisan()` returns an int instead of the `PendingCommand` carrying `expectsOutputToContain()`. It assumes tests that do not read the output; ours read it everywhere. Applied on 2026-12-12, it failed 65 tests |
+None today. `AddMockConsoleOutputFalseToConsoleTestsRector` was, from 2026-12-12 to 2026-12-19: it made
+`artisan()` return an int in tests that read its output, and failed 65 of them. The version bundled
+with Rector 2.9.6 leaves such tests alone — run without the skip, it changes nothing here.
 
 A rule is skipped in `rector.php` with its reason beside it, as a PHPStan suppression is: never to
 make the check pass, only when the rule is wrong for this project.

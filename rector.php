@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
-use RectorLaravel\Rector\Class_\AddMockConsoleOutputFalseToConsoleTestsRector;
 
 // Rector (LUMN-160) rewrites what a new version of PHP or Laravel replaces or deprecates, from rules
 // published for each version. It is a permanent check, not a tool run once per upgrade: the audit
@@ -21,10 +20,4 @@ return RectorConfig::configure()
         __DIR__.'/tests',
     ])
     ->withPhpSets()
-    ->withComposerBased(laravel: true)
-    ->withSkip([
-        // It sets $mockConsoleOutput = false in every console test, after which artisan() returns an
-        // int instead of the PendingCommand that carries expectsOutputToContain(): it assumes tests
-        // that do not read the output. Ours read it everywhere — applied on 2026-12-12, it broke 65.
-        AddMockConsoleOutputFalseToConsoleTestsRector::class,
-    ]);
+    ->withComposerBased(laravel: true);
