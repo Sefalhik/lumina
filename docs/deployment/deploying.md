@@ -48,7 +48,7 @@ The pipeline asks through the gate — see
 cd ~/lumina/preprod
 git -C repo fetch origin main
 bash current/scripts/release.sh FETCH_HEAD
-php artisan db:seed --class=AdminSeeder          # first deployment of an environment only, from current/
+cd current && php artisan admin:create           # first deployment of an environment only: asks for the password
 ```
 
 `release.sh` fetches nothing and judges nothing: it releases a commit the repository already holds.

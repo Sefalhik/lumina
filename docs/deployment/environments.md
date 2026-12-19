@@ -211,11 +211,6 @@ MAIL_FROM_ADDRESS="contact@cardascia-it.org"
 MAIL_FROM_NAME="${APP_NAME}"
 
 VITE_APP_NAME="${APP_NAME}"
-
-# Admin account — used by AdminSeeder (php artisan db:seed)
-ADMIN_EMAIL=<the admin address>
-ADMIN_NAME="Laurent Bernard-Cardascia"
-ADMIN_PASSWORD=<from the password manager — change it after first login>
 ```
 
 Then, once and only once:

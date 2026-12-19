@@ -35,8 +35,10 @@ paths:
 
 - Type every parameter and return value. PHPStan runs at level 8 on `app/`; deprecated code is an
   error; never `@phpstan-ignore` without a written justification.
-- Call `env()` in configuration files only: once `config:cache` has run, it returns `null` anywhere
-  else.
+- Call `env()` in configuration files only: once `config:cache` has run, it returns its default anywhere
+  else, seeders included. `EnvironmentReadInConfigurationOnlyTest` fails on one.
+- Never give a credential a default, not even for development: create the administrator with
+  `admin:create`.
 - Run no migration without Laurent's explicit go.
 
 ## Logs

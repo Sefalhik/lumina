@@ -18,11 +18,38 @@ Session keys used by the 2FA flow:
 - `auth.two_factor_setup_secret` — temporary secret stored during setup, cleared on confirm
 - `auth.two_factor_verified` — boolean flag set after a successful challenge, lasts the session
 
-The admin account is seeded via `AdminSeeder` from `.env` values (`ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`). Run once after `migrate`: `php artisan db:seed --class=AdminSeeder`.
+The admin account is created by hand, once per environment: [The administrator account](#the-administrator-account).
 
 `bootstrap/app.php` configures both redirect callbacks:
 - `redirectUsersTo` — authenticated users hitting guest routes → `/{lang}/home`
 - `redirectGuestsTo` — unauthenticated users hitting auth routes → `/{lang}/login`
+
+## The administrator account
+
+```bash
+php artisan admin:create
+```
+
+Once per environment, after `migrate`, in a terminal: it asks for the email address, the name and the
+password, twice and without showing it. **Log in at once and enrol the second factor** — until then the
+password alone opens the account.
+
+| It refuses | Why |
+|---|---|
+| to run when there is an administrator already, or when the address is taken | an existing account is never changed, its password and its role least of all |
+| a password under 12 characters | |
+| a password over 72 bytes | bcrypt ignores what follows: the end of it would protect nothing |
+| a password with a control character | an arrow key leaves one, unseen, that no browser can type again |
+| `--no-interaction`, and a terminal that cannot hide what is typed | Laravel's own `secret()` would show it there |
+
+The password is never an option, which the shell's history would keep, nor a line of `.env`. `AdminSeeder`
+read it there until LUMN-168: with a cached configuration — every release has one — `env()` answers its
+default without a word, and the default was written in this public repository. The documented procedure
+would have opened production to anyone. Two tests hold what replaced it: `AdminCreateTest` runs the real
+command in a terminal with a cached configuration, and `EnvironmentReadInConfigurationOnlyTest` fails on
+any `env()` outside `config/`.
+
+There is no command to change a forgotten password, nor to reset a lost second factor.
 
 ## Rate limiting
 
