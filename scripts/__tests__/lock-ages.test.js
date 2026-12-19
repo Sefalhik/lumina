@@ -179,7 +179,7 @@ describe('npmTimes', () => {
             return new Response('{"time": {"7.29.21": "2026-12-18T19:00:00.000Z"}}');
         });
 
-        expect(asked).toEqual([['https://registry.npmjs.org/@babel%2fparser', true]]);
+        expect(asked).toEqual([['https://registry.npmjs.org/%40babel%2Fparser', true]]);
         expect(times).toEqual({ '7.29.21': '2026-12-18T19:00:00.000Z' });
         expect(REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(60_000);
     });
@@ -195,6 +195,22 @@ describe('npmTimes', () => {
         ['dates that are a text', answering({ time: 'today' }), 'no publication dates'],
     ])('fails on %s', async (_case, request, reason) => {
         await expect(npmTimes('a', request)).rejects.toThrow(reason);
+    });
+
+    // The name is read in a lock file, which a pull request writes: it must never choose the address.
+    it.each([
+        ['two slashes', 'a/b/c', 'https://registry.npmjs.org/a%2Fb%2Fc'],
+        ['a way up', '@a/../-/whoami', 'https://registry.npmjs.org/%40a%2F..%2F-%2Fwhoami'],
+        ['a question mark', 'ws?write=true', 'https://registry.npmjs.org/ws%3Fwrite%3Dtrue'],
+        ['a hash sign', 'ws#readme', 'https://registry.npmjs.org/ws%23readme'],
+    ])('keeps a name with %s inside one segment of the address', async (_case, name, expected) => {
+        const asked = [];
+        await npmTimes(name, async (url) => {
+            asked.push(new URL(url).href);
+            return new Response('{"time": {}}');
+        });
+
+        expect(asked).toEqual([expected]);
     });
 
     it('fails when nothing answers', async () => {

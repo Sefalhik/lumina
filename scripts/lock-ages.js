@@ -112,7 +112,8 @@ export function composerVersions(lock) {
  * @returns {Promise<Record<string, unknown>>}
  */
 export async function npmTimes(name, request = fetch) {
-    const url = `${REGISTRY}${name.replace('/', '%2f')}`;
+    // Read in a lock file, the name must not be able to point anywhere else in the registry.
+    const url = `${REGISTRY}${encodeURIComponent(name)}`;
     const response = await request(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`the registry answered ${response.status}`);
     const times = (await response.json())?.time;
