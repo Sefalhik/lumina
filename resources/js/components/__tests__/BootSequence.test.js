@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import BootSequence from '../BootSequence.vue';
 import { ORIGINS } from '../../utils/boot-origin.js';
-import { createI18n } from '../../utils/i18n.js';
+import { createI18n, loadTranslations } from '../../utils/i18n.js';
 
 /**
  * The overlay's wiring (LUMN-124). What the sequence shows, when it plays, when it leaves and what
@@ -10,7 +10,9 @@ import { createI18n } from '../../utils/i18n.js';
  * These prove the component hands it the real browser, and shows what it reports: one case per wire.
  */
 
-const mountWithI18n = (options = {}) => mount(BootSequence, { global: { plugins: [createI18n()] }, ...options });
+const translations = await loadTranslations('fr');
+const mountWithI18n = (options = {}) =>
+    mount(BootSequence, { global: { plugins: [createI18n(translations)] }, ...options });
 
 describe('BootSequence', () => {
     beforeEach(() => {

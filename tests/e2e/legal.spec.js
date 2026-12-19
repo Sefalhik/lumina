@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { expectNoBootSequence } from './helpers/boot.js';
 
 /**
  * The legal page (LUMN-123), for what only a browser can tell: the way to it, the way inside it, and whether
@@ -128,7 +129,7 @@ test('the browser holds, after a visit, exactly what the page declares', async (
     await expect
         .poll(() => page.evaluate(() => sessionStorage.getItem('boot_sequence_played') !== null), { timeout: 20_000 })
         .toBe(true);
-    await expect(page.locator('.boot-overlay')).toHaveCount(0);
+    await expectNoBootSequence(page);
     await page.locator('[data-motion-toggle]').click();
     await page.locator('#theme-switcher button').first().click();
     await page.locator('#theme-switcher [role="option"] button').nth(1).click();

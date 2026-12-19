@@ -18,7 +18,7 @@ The following are excluded from the `<source>` block:
 
 ## JS — coverage scope (`vitest.config.js`)
 Two things are in scope for unit coverage: `resources/js/utils/**/*.js`, and one tooling script.
-- `app.js` is an entry point (Vue island mounting), not unit-testable
+- `app.js` is the list of the islands, proven in the browser; what mounts them is `utils/islands.js`
 - Vue components are covered by Playwright E2E tests and `@vue/test-utils` component tests
 - `scripts/audit-advisories.js` is in scope **and held to 100%** of statements, branches, functions
   and lines, by a threshold of its own: it is a watch, and a line of it nobody exercises is a way

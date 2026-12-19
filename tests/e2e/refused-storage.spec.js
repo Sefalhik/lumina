@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { expectNoBootSequence } from './helpers/boot.js';
 
 /**
  * A browser that refuses storage (LUMN-124): a private window, blocked site data, a full quota.
@@ -41,8 +42,7 @@ test.describe('storage that cannot be read', () => {
         await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.*/);
         // A mark that cannot be read counts as seen: otherwise the sequence would play on every page.
         await expect(motionToggle(page)).toBeVisible();
-        await expect(page.locator('.boot-overlay')).toHaveCount(0);
-        await expect(page.locator('body')).not.toHaveClass(/booting/);
+        await expectNoBootSequence(page);
         expect(errors).toEqual([]);
     });
 

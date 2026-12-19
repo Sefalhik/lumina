@@ -3,8 +3,6 @@
  * Extracted for testability; BootSequence.vue imports from here.
  */
 
-export const STORAGE_KEY = 'boot_sequence_played';
-
 // ─── Browser detection ───────────────────────────────────────────────────────
 
 /** @param {string} [ua] - User-agent string (defaults to navigator.userAgent) */

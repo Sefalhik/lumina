@@ -17,17 +17,18 @@ Note: `getPreferredLanguage($locales)` always returns `$locales[0]` as fallback 
 
 ## Vue i18n — conventions
 - Locale is read from `document.documentElement.lang` (set by Laravel on `<html>`)
-- Each island gets a fresh instance via `createI18n()` (`resources/js/utils/i18n.js`)
-- Locale files are loaded dynamically with `import.meta.glob('../i18n/*.json', { eager: true })` — adding a new locale requires only creating the JSON file
+- A page downloads its own language and no other: `loadTranslations()` (`resources/js/utils/i18n.js`) — [One language per page](../javascript.md#one-language-per-page). Adding a locale requires only creating its JSON file
+- Each island gets a fresh instance via `createI18n()`, from what was loaded
 - `legacy: false` — Composition API only, `useI18n()` in `<script setup>`
 - Keys are in English, scoped by component: `theme_switcher.*`, `boot.*`, `language_switcher.*`…
-- Fallback locale: `fr`
+- French takes over when the page's language has no file, or when its file cannot be downloaded
 
 ## Adding an island with i18n
 ```js
-// app.js
-import { createI18n } from './utils/i18n.js';
-createApp(MyComponent).use(createI18n()).mount(el);
+// app.js — mounted with its translations; or imported on demand: docs/javascript.md
+const islands = [
+    { id: 'my-island', load: () => MyComponent },
+];
 ```
 ```js
 // MyComponent.vue

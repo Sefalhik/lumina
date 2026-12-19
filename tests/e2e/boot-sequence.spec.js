@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from './helpers/test.js';
+import { expectNoBootSequence } from './helpers/boot.js';
 
 test.describe('Boot sequence', () => {
     // Each test gets a fresh browser context (fresh sessionStorage) by default.
@@ -37,7 +38,7 @@ test.describe('Boot sequence', () => {
 
         // Navigate away and back — same sessionStorage
         await page.goto('/');
-        await expect(page.locator('.boot-overlay')).not.toBeVisible();
+        await expectNoBootSequence(page);
     });
 
     test('[NET] the origin is a fiction, drawn in the browser: no request goes out for it', async ({ page }) => {

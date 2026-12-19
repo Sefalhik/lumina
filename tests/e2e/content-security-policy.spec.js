@@ -47,18 +47,6 @@ async function collectViolations(page, theme, { skipBoot = true } = {}) {
     );
 }
 
-/**
- * The one violation tolerated, named and counted rather than filtered by kind.
- *
- * vuedraggable bundles core-js's old global-object detection, `new Function("return this")()`,
- * inside a try/catch: under an enforced policy it is refused and falls back to `window`, and nothing
- * breaks. It runs once, when the bundle is evaluated. Removing vuedraggable — LUMN-90 — removes it;
- * this tolerance goes with it. Any second eval on a page is reported like any other violation.
- */
-function isToleratedEvalProbe(violation) {
-    return violation.directive === 'script-src' && violation.blocked === 'eval';
-}
-
 async function violationsOn(page, url) {
     // The fonts are served by the site (LUMN-102): a request to Google's font hosts would send the
     // visitor's address there. Checked on the network, since a Report-Only policy lets it through.
@@ -76,11 +64,7 @@ async function violationsOn(page, url) {
     // The check is only meaningful while the policy is actually sent.
     expect(response.headers()['content-security-policy-report-only']).toContain("'nonce-");
 
-    const violations = await page.evaluate(() => window.__cspViolations);
-    const probes = violations.filter(isToleratedEvalProbe);
-    expect(probes.length, 'vuedraggable evaluates its probe once per page load (LUMN-90)').toBeLessThanOrEqual(1);
-
-    return violations.filter((violation) => !isToleratedEvalProbe(violation));
+    return page.evaluate(() => window.__cspViolations);
 }
 
 test.describe('Content security policy — public pages', () => {

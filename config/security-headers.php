@@ -33,9 +33,8 @@ return [
     | Vite's development server is added only on a developer's machine while
     | it runs. Never 'unsafe-inline', never 'unsafe-eval'.
     |
-    | One violation is known and tolerated by the end-to-end check: the
-    | eval probe vuedraggable bundles, harmless under an enforced policy and
-    | removed with vuedraggable itself (LUMN-90).
+    | No violation is tolerated by the end-to-end check: the last one, an
+    | evaluation in vuedraggable's bundle, left with that bundle (LUMN-126).
     |
     | Fonts and stylesheets come from the site alone: the fonts are served by
     | the site since LUMN-102, and Google Fonts would hand every visitor's
