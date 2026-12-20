@@ -63,6 +63,7 @@ npm ci
 npm run build
 php artisan migrate --force --no-interaction
 php artisan db:seed --class=HomepageContentSeeder --force --no-interaction
+php artisan db:seed --class=ExperienceSeeder --force --no-interaction
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -139,7 +140,8 @@ free. A release weighs about 260 MB with its `vendor/` and `node_modules/` (meas
 
 `HomepageContentSeeder` is safe to run on every deployment: its `confirm()` defaults to
 `false`, so a non-interactive run populates an empty row and otherwise changes nothing.
-Editing live content is the admin form's job.
+Editing live content is the admin form's job. `ExperienceSeeder` follows the same rule, position by
+position — [Delivering the timeline](../cv-timeline.md#delivering-the-timeline).
 
 **`config:cache` freezes `.env`.** After it runs, `env()` outside a config file returns
 `null`. A change made to `shared/.env` takes effect at the next release or the next rollback:

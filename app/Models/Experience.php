@@ -20,6 +20,7 @@ use Spatie\Translatable\HasTranslations;
  * with the LinkedIn profile — translating it would make the cross-reference hold
  * in `fr` alone, which is the mistake LUMN-15 corrected on SiteIdentity.
  *
+ * @property string $slug
  * @property string $employer
  * @property string $job_title
  * @property string|null $location
@@ -27,6 +28,7 @@ use Spatie\Translatable\HasTranslations;
  * @property Carbon|null $ended_at
  */
 #[Fillable([
+    'slug',
     'employer',
     'job_title',
     'location',

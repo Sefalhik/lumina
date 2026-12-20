@@ -64,6 +64,15 @@ test('creating an experience publishes it on the CV page', async ({ page }) => {
     await expect(page.getByText('Pilotage de la suite de bout en bout.')).toBeVisible();
 });
 
+test('the position just created was given an identifier, which the form explains', async ({ page }) => {
+    await page.goto('/fr/admin/experiences');
+    await page.getByRole('listitem').filter({ hasText: JOB_TITLE }).getByRole('link', { name: /modifier/i }).click();
+
+    const slug = page.getByRole('textbox', { name: /identifiant/i });
+    await expect(slug).toHaveValue('playwright-holdings-2022');
+    await expect(slug).toHaveAccessibleDescription(/laissé vide/i);
+});
+
 test('an open-ended position is shown as current', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
     await page.goto('/fr/cv');

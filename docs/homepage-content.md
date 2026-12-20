@@ -32,8 +32,9 @@ Two traps this sequence exists to avoid:
 
 ## `php artisan cms:export-seed`
 
-Reads the single `HomepageContent` row and writes `database/data/homepage-content.php`. One
-option: `--dry-run`, which lists what it would export and touches no file.
+Reads the single `HomepageContent` row and writes `database/data/homepage-content.php`. Given
+`experiences`, it writes the CV instead: [Delivering the timeline](cv-timeline.md#delivering-the-timeline).
+One option: `--dry-run`, which lists what it would export and touches no file.
 
 **It refuses more than it repairs**, and each of the three refusals is deliberate — every one
 returns a non-zero exit code and writes nothing at all:
@@ -50,15 +51,12 @@ unusable one. The command fails in front of a developer rather than in a deploym
 **Locales are sorted** before writing, so two exports of the same row are byte-identical and a diff
 only ever shows a content change.
 
-**It generates executable PHP**, so both the locale key and the value are escaped for single-quoted
-strings. Note in passing: the key escaping is unreachable while the validation above stands — no
-test can exercise it, and deleting it keeps the suite green at 100% coverage. It is kept as belt to
-the validation's braces, and `CmsExportSeed` says so in place.
+**It generates executable PHP**, so keys and values alike are escaped for single-quoted strings.
+`SeedFile` does it, and `SeedFileTest` writes hostile ones and reads them back.
 
-**Memory is bounded by design.** The command builds the whole file in memory before writing:
-acceptable because it exports one row, measured at ~55 KB across five translated columns, for one
-SQL query and no relations to lazily load. Covering many records — the blog engine — would mean
-writing as a stream.
+**Memory is bounded by design.** The whole file is built in memory before it is written: the
+homepage is one row, about 55 KB, and a CV a dozen positions. Covering many records — the blog
+engine — would mean writing as a stream.
 
 ## What is instrumented, and what deliberately is not
 

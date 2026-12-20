@@ -198,6 +198,17 @@ class CmsExportSeedTest extends TestCase
         $this->assertSame($first, File::get($this->target), 'Two exports of one row must be byte-identical.');
     }
 
+    public function test_exporting_the_shipped_content_gives_back_the_shipped_file(): void
+    {
+        // Seeded, then exported, without a word changed: any difference is the exporter's doing, and
+        // would reach the next reviewer as a diff nobody wrote (LUMN-138).
+        $this->seed(HomepageContentSeeder::class);
+
+        $this->artisan('cms:export-seed')->assertSuccessful();
+
+        $this->assertSame($this->original, File::get($this->target));
+    }
+
     public function test_the_seeder_can_read_back_what_the_command_wrote(): void
     {
         // The pair is the point: an export the seeder cannot consume is worse

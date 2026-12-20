@@ -32,6 +32,8 @@ however small the change: three lines of regex are not exempt.
 - Trust a test once breaking the code has turned it red, for the right reason. Run both passes: hand
   mutations chosen from what the code must refuse, then `node scripts/mutate-lines.js <file> -- <command>`.
   Give every survivor a written verdict, and the count.
+- End with the inventory: every test added or changed, each data set included, has been seen red once.
+  The pull request says so.
 - Restore from a copy, never with `git checkout --`.
 - **Never mutate code that destroys data.** List first what the file executes — a database, the file
   system, the network, a server. If anything reaches outside the test sandbox, mutate it only under a

@@ -190,6 +190,8 @@ step php artisan migrate --force --no-interaction
 # session nobody is typing in. --no-interaction leaves the seeder's own question on its default,
 # which is to keep published content as it is.
 step php artisan db:seed --class=HomepageContentSeeder --force --no-interaction
+# The positions of the CV that are not there yet. It asks nothing, and leaves those that are.
+step php artisan db:seed --class=ExperienceSeeder --force --no-interaction
 
 # RELEASE was written by scripts/release.sh, and config:cache freezes it here: config/app.php reads
 # the file through App\Services\Release, and every response of this release carries it as X-Release.

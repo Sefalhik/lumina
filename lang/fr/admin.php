@@ -73,12 +73,14 @@ return [
     'experience_field_employer' => 'Employeur',
     'experience_field_job_title' => 'Intitulé de poste',
     'experience_field_location' => 'Lieu',
+    'experience_field_slug' => 'Identifiant',
     'experience_field_started_at' => 'Date de début',
     'experience_field_ended_at' => 'Date de fin',
     'experience_field_description' => 'Description',
     'experience_field_achievements' => 'Réalisations',
 
     'experience_hint_job_title' => 'Doit être identique au profil LinkedIn — c’est le point de recoupement.',
+    'experience_hint_slug' => 'Ce qui désigne ce poste d’un environnement à l’autre : il ne doit plus changer ensuite. Laissé vide, il est proposé d’après l’employeur et l’année de début.',
     'experience_hint_ended_at' => 'Laisser vide si le poste est toujours occupé.',
 
     'experience_save' => 'Enregistrer',
@@ -88,5 +90,7 @@ return [
     'experience_created' => 'Expérience ajoutée.',
     'experience_updated' => 'Expérience mise à jour.',
     'experience_deleted' => 'Expérience supprimée.',
+    'experience_slug_format' => 'L’identifiant ne contient que des minuscules sans accent et des chiffres, séparés par des tirets.',
+    'experience_slug_taken' => 'Un autre poste porte déjà cet identifiant.',
     'experience_end_before_start' => 'La date de fin ne peut pas précéder la date de début.',
 ];

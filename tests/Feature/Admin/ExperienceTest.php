@@ -6,9 +6,11 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Experience;
 use App\Models\User;
+use App\Services\ExperienceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -58,6 +60,7 @@ class ExperienceTest extends TestCase
     private function makeExperience(array $attributes = []): Experience
     {
         $experience = new Experience(array_merge([
+            'slug' => 'position-'.(Experience::count() + 1),
             'employer' => 'Groupe Vantarel',
             'job_title' => 'Principal Engineer',
             'started_at' => '2024-04-01',
@@ -142,6 +145,110 @@ class ExperienceTest extends TestCase
 
         $this->assertSame('Staff Engineer', Experience::firstOrFail()->job_title);
         $this->assertSame(1, Experience::count());
+    }
+
+    // ── The slug ──────────────────────────────────────────────────────────────
+
+    public function test_a_slug_left_empty_is_proposed_and_numbered_when_taken(): void
+    {
+        foreach (['Principal Engineer', 'Staff Engineer'] as $jobTitle) {
+            $this->actingAs($this->admin)
+                ->post('/fr/admin/experiences', $this->validPayload(['slug' => '', 'job_title' => $jobTitle]))
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame(['groupe-vantarel-2024', 'groupe-vantarel-2024-2'], Experience::orderBy('id')->pluck('slug')->all());
+    }
+
+    public function test_a_free_slug_is_found_in_one_query_however_many_are_taken(): void
+    {
+        foreach (['', '-2', '-3', '-4', '-5'] as $number) {
+            $this->makeExperience(['slug' => "groupe-vantarel-2024{$number}"]);
+        }
+        $service = app(ExperienceService::class);
+
+        // One to read the slugs, one to write the position.
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $service->save($experience = new Experience, $this->validPayload(['slug' => null]));
+
+        $this->assertCount(2, DB::getQueryLog());
+        $this->assertSame('groupe-vantarel-2024-6', $experience->slug);
+    }
+
+    public function test_a_slug_survives_a_corrected_employer_and_can_be_changed_by_hand(): void
+    {
+        $experience = $this->makeExperience(['slug' => 'vantarel-2024']);
+        $url = '/fr/admin/experiences/'.$experience->id;
+
+        // The form always sends the slug it shows.
+        $this->actingAs($this->admin)->put($url, $this->validPayload(['slug' => 'vantarel-2024', 'employer' => 'Vantarel SA']))->assertSessionHasNoErrors();
+        $this->assertSame('vantarel-2024', $experience->refresh()->slug);
+
+        $this->actingAs($this->admin)->put($url, $this->validPayload(['slug' => 'vantarel']))->assertSessionHasNoErrors();
+        $this->assertSame('vantarel', $experience->refresh()->slug);
+    }
+
+    public function test_an_emptied_slug_is_proposed_again_without_competing_with_itself(): void
+    {
+        $experience = $this->makeExperience(['slug' => 'groupe-vantarel-2024']);
+
+        $this->actingAs($this->admin)
+            ->put('/fr/admin/experiences/'.$experience->id, $this->validPayload(['slug' => '']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('groupe-vantarel-2024', $experience->refresh()->slug);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function malformedSlugs(): array
+    {
+        return [
+            'upper case' => ['SNCF-2018'],
+            'an accent' => ['académie-2013'],
+            'a space' => ['sncf 2018'],
+            'an underscore' => ['sncf_2018'],
+            'a slash' => ['sncf/2018'],
+            'a hyphen first' => ['-sncf'],
+            'a hyphen last' => ['sncf-'],
+            'two hyphens in a row' => ['sncf--2018'],
+            'a hyphen alone' => ['-'],
+        ];
+    }
+
+    #[DataProvider('malformedSlugs')]
+    public function test_a_malformed_slug_is_refused_with_its_reason(string $slug): void
+    {
+        $this->actingAs($this->admin)
+            ->post('/fr/admin/experiences', $this->validPayload(['slug' => $slug]))
+            ->assertSessionHasErrors(['slug' => __('admin.experience_slug_format')]);
+
+        $this->assertSame(0, Experience::count());
+    }
+
+    public function test_a_slug_fits_in_120_characters(): void
+    {
+        $this->actingAs($this->admin)->post('/fr/admin/experiences', $this->validPayload(['slug' => str_repeat('a', 121)]))->assertSessionHasErrors('slug');
+        $this->actingAs($this->admin)->post('/fr/admin/experiences', $this->validPayload(['slug' => str_repeat('a', 120)]))->assertSessionHasNoErrors();
+    }
+
+    public function test_the_slug_of_another_position_is_refused(): void
+    {
+        $this->makeExperience(['slug' => 'sncf-2018']);
+
+        $this->actingAs($this->admin)
+            ->post('/fr/admin/experiences', $this->validPayload(['slug' => 'sncf-2018']))
+            ->assertSessionHasErrors(['slug' => __('admin.experience_slug_taken')]);
+
+        $this->assertSame(1, Experience::count());
+    }
+
+    public function test_the_form_shows_the_slug_of_the_position(): void
+    {
+        $experience = $this->makeExperience(['slug' => 'vantarel-2024']);
+
+        $this->actingAs($this->admin)->get("/fr/admin/experiences/{$experience->id}/edit")->assertSeeHtml('value="vantarel-2024"')
+            ->assertSee(__('admin.experience_hint_slug'));
     }
 
     public function test_admin_can_delete_an_experience(): void

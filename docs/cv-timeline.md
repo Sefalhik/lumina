@@ -21,6 +21,40 @@ Declaring `$translatable` is only half of it: `Experience::class` must also sit 
 LUMN-18 shipped and added on 2026-09-13 — the model was translatable and untranslated for a day,
 with nothing reporting it.
 
+## The slug: what a position is recognised by
+
+`slug` names a position from one environment to the next — `sncf-2018` — where its `id` differs.
+Left empty in the form, it is proposed from the employer and the first year, numbered when taken
+(`ExperienceService::save()`). It never follows a corrected employer: changing it by hand makes
+it another position for the next deployment, which would create the old one again.
+
+## Delivering the timeline
+
+The positions ship with the deployment, as the homepage does and for the same reasons:
+[Why the translations are committed](homepage-content.md#why-the-translations-are-committed).
+
+```bash
+# 1. enter or edit the positions, in French, in the administration — locally
+php artisan cms:translate                  # the only API call
+php artisan cms:export-seed experiences    # freeze them in database/data/experiences.php
+# 2. read the five indexable locales in the diff, then commit the file
+```
+
+**The export refuses an incomplete timeline**, and writes nothing then: no position, a locale the site
+does not serve, or prose that exists in some locales and not in all 24. Prose that is absent
+altogether is a choice, and passes. French edited after `cms:translate` is not seen: run it again first.
+
+**`ExperienceSeeder` only adds.** At every deployment it creates the positions whose slug is not in the
+database, all or none, and never touches one that is there. Two consequences:
+
+- a correction made in the file does not reach an environment that already has the position: it is
+  made in its administration;
+- **a position deleted online comes back at the next deployment** while the file still holds it.
+  Remove it from the file as well.
+
+Positions are written in the order they were created, because two that start the same month are told
+apart by their `id`: [Ordering lives in two places](#ordering-lives-in-two-places-deliberately).
+
 ## A null `ended_at` means "still in this position"
 
 A business state, not missing data. It is named rather than implied: `isCurrent()`,

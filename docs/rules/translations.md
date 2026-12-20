@@ -20,7 +20,7 @@ paths:
 - Commit `lang/.translation-sources.json` with the files it describes: it records the French each
   translation comes from. A key without its fingerprint is adopted as it is, never retranslated.
 - Content stored in the database (CMS models) is translated by `php artisan cms:translate`; the
-  homepage copy ships with the deployment, exported by `php artisan cms:export-seed`.
+  homepage copy and the CV ship with the deployment, exported by `php artisan cms:export-seed`.
 - Island keys are in English, scoped by component (`theme_switcher.*`, `boot.*`); the fallback
   locale is `fr`.
 - Choose a model or a prompt on a measurement, in `config/i18n.php` and
@@ -28,4 +28,4 @@ paths:
 - A translation that loses, duplicates or invents a placeholder is refused, and its keys stay owed:
   do not loosen that check to make a run pass.
 
-References: [internationalisation](../i18n/README.md), [homepage content](../homepage-content.md).
+References: [internationalisation](../i18n/README.md), [homepage content](../homepage-content.md), [CV timeline](../cv-timeline.md).
