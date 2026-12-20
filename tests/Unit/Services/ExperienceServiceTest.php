@@ -7,6 +7,7 @@ namespace Tests\Unit\Services;
 use App\Models\Experience;
 use App\Services\CvService;
 use App\Services\ExperienceService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ExperienceServiceTest extends TestCase
@@ -109,6 +110,19 @@ class ExperienceServiceTest extends TestCase
         $this->assertSame('Deutscher Text.', $experience->getTranslation('description', 'de', false));
     }
 
+    public function test_prose_is_french_whatever_the_language_of_the_administration(): void
+    {
+        // The form edits French in every language of the interface: from /de/admin, the German text
+        // must not become the French one.
+        app()->setLocale('de');
+        $experience = $this->experience();
+        $experience->setTranslation('description', 'de', 'Deutscher Text.');
+
+        $this->service->applySubmission($experience, ['description' => 'Texte révisé.']);
+
+        $this->assertSame(['de' => 'Deutscher Text.', 'fr' => 'Texte révisé.'], $experience->getTranslations('description'));
+    }
+
     public function test_a_submitted_empty_string_clears_the_prose(): void
     {
         $experience = $this->experience();
@@ -155,6 +169,39 @@ class ExperienceServiceTest extends TestCase
             ['description', 'achievements'],
             (new Experience)->translatable,
         );
+    }
+
+    // ── The slug ──────────────────────────────────────────────────────────────
+
+    /** @return array<string, array{string, string, string}> */
+    public static function proposals(): array
+    {
+        return [
+            'an acronym' => ['SNCF', '2018-12-01', 'sncf-2018'],
+            'several words' => ['ALTER SOLUTIONS ENGINEERING', '2016-11-01', 'alter-solutions-engineering-2016'],
+            'accents, apostrophe and brackets' => ["Rectorat de l'Académie (Lille)", '2013-01-01', 'rectorat-de-lacademie-lille-2013'],
+            'nothing that can be kept' => ['???', '2020-01-01', 'position-2020'],
+            'cut at 100 characters' => [str_repeat('a', 110), '2020-01-01', str_repeat('a', 100).'-2020'],
+            'cut on a hyphen' => [str_repeat('a', 99).' bbbb', '2020-01-01', str_repeat('a', 99).'-2020'],
+        ];
+    }
+
+    #[DataProvider('proposals')]
+    public function test_a_slug_starts_from_the_employer_and_the_first_year(string $employer, string $startedAt, string $expected): void
+    {
+        $stem = $this->service->slugStem($this->experience(['employer' => $employer, 'started_at' => $startedAt]));
+
+        $this->assertSame($expected, $stem);
+        $this->assertMatchesRegularExpression(ExperienceService::SLUG_PATTERN, $stem);
+    }
+
+    public function test_a_taken_slug_is_numbered_until_one_is_free(): void
+    {
+        $this->assertSame('sncf-2018', $this->service->freeSlug('sncf-2018', []));
+        $this->assertSame('sncf-2018', $this->service->freeSlug('sncf-2018', ['sncf-2018-lille']));
+        $this->assertSame('sncf-2018-2', $this->service->freeSlug('sncf-2018', ['sncf-2018']));
+        // The first free number, not the one after the last.
+        $this->assertSame('sncf-2018-3', $this->service->freeSlug('sncf-2018', ['sncf-2018-4', 'sncf-2018-2', 'sncf-2018']));
     }
 
     // ── Chaining ──────────────────────────────────────────────────────────────

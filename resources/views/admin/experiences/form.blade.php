@@ -108,6 +108,22 @@
                   class="textarea w-full bg-base-200 font-mono text-sm {{ $errors->has('achievements') ? 'border-error' : 'border-primary/20 focus:border-primary/60' }}">{{ old('achievements', $experience->getTranslation('achievements', $sourceLocale, false)) }}</textarea>
     </div>
 
+    <div class="mb-8">
+        <label class="block text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-2 font-mono"
+               for="slug">
+            › {{ __('admin.experience_field_slug') }}
+        </label>
+        <input id="slug" type="text" name="slug"
+               value="{{ old('slug', $experience->slug) }}"
+               maxlength="120"
+               autocapitalize="none" autocomplete="off" spellcheck="false"
+               aria-describedby="slug-hint"
+               class="input w-full bg-base-200 font-mono text-sm {{ $errors->has('slug') ? 'border-error' : 'border-primary/20 focus:border-primary/60' }}">
+        <p id="slug-hint" class="mt-2 text-xs text-base-content/70 font-mono">
+            {{ __('admin.experience_hint_slug') }}
+        </p>
+    </div>
+
     <div class="flex items-center gap-4">
         <button type="submit"
                 class="btn btn-primary font-display tracking-widest uppercase text-sm glow-box">

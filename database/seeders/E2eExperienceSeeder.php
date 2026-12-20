@@ -25,6 +25,7 @@ class E2eExperienceSeeder extends Seeder
     public function run(): void
     {
         $experience = new Experience([
+            'slug' => 'e2e-test-employer-2020',
             'employer' => 'E2E Test Employer',
             'job_title' => 'E2E Test Position',
             'location' => 'Testville',

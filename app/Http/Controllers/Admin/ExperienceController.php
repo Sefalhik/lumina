@@ -32,7 +32,7 @@ class ExperienceController extends Controller
     public function store(ExperienceRequest $request): RedirectResponse
     {
         $experience = new Experience;
-        $this->apply($experience, $request);
+        $this->experiences->save($experience, $request->validated());
 
         Log::info('Experience created', [
             'service' => self::class,
@@ -50,7 +50,7 @@ class ExperienceController extends Controller
 
     public function update(ExperienceRequest $request, Experience $experience): RedirectResponse
     {
-        $this->apply($experience, $request);
+        $this->experiences->save($experience, $request->validated());
 
         Log::info('Experience updated', [
             'service' => self::class,
@@ -89,12 +89,6 @@ class ExperienceController extends Controller
             'experience' => $experience,
             'sourceLocale' => ExperienceService::SOURCE_LOCALE,
         ];
-    }
-
-    /** Validate, hand the payload to the service, persist. */
-    private function apply(Experience $experience, ExperienceRequest $request): void
-    {
-        $this->experiences->applySubmission($experience, $request->validated())->save();
     }
 
     private function backToIndex(string $messageKey): RedirectResponse

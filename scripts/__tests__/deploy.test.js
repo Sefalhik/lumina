@@ -47,6 +47,7 @@ const SEQUENCE = [
     'npm run build',
     'php artisan migrate --force --no-interaction',
     'php artisan db:seed --class=HomepageContentSeeder --force --no-interaction',
+    'php artisan db:seed --class=ExperienceSeeder --force --no-interaction',
     'php artisan config:cache',
     'php artisan route:cache',
     'php artisan view:cache',

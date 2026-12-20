@@ -9,6 +9,7 @@ use Database\Seeders\HomepageContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Tests\Concerns\UsesTemporaryDirectory;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class HomepageContentSeederTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesTemporaryDirectory;
 
     /** @return list<string> */
     private function supported(): array
@@ -35,6 +37,17 @@ class HomepageContentSeederTest extends TestCase
     private function runSeeder(): void
     {
         $this->seed(HomepageContentSeeder::class);
+    }
+
+    public function test_an_empty_file_stops_the_deployment_rather_than_creating_a_blank_page(): void
+    {
+        mkdir($this->temporaryDirectory().'/data');
+        file_put_contents($this->temporaryDirectory().'/'.HomepageContentSeeder::DATA_FILE, '<?php return [];');
+        $this->app->useDatabasePath($this->temporaryDirectory());
+
+        $this->expectExceptionMessageIsOrContains('Homepage seed data is empty');
+
+        $this->runSeeder();
     }
 
     public function test_every_translatable_field_carries_every_supported_locale(): void

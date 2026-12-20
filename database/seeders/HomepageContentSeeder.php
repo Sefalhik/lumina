@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\HomepageContent;
+use App\Services\Content\SeedFile;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  */
 class HomepageContentSeeder extends Seeder
 {
-    public const DATA_FILE = 'data/homepage-content.php';
+    public const DATA_FILE = SeedFile::HOMEPAGE;
 
     public function run(): void
     {
@@ -75,16 +76,11 @@ class HomepageContentSeeder extends Seeder
      */
     public static function data(): array
     {
-        $path = database_path(self::DATA_FILE);
+        /** @var array<string, array<string, string>> $data */
+        $data = SeedFile::homepage()->read();
 
-        if (! is_file($path)) {
-            throw new \RuntimeException("Homepage seed data missing: {$path}");
-        }
-
-        $data = require $path;
-
-        if (! is_array($data) || $data === []) {
-            throw new \RuntimeException("Homepage seed data is not a non-empty array: {$path}");
+        if ($data === []) {
+            throw new \RuntimeException('Homepage seed data is empty: '.self::DATA_FILE);
         }
 
         return $data;

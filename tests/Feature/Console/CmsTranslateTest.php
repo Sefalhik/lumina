@@ -526,7 +526,7 @@ class CmsTranslateTest extends TestCase
     {
         config(['i18n.cms_models' => [HomepageContent::class, Experience::class]]);
         HomepageContent::create(['tagline' => ['fr' => 'Une'], 'subtitle' => ['fr' => 'Un'], 'bio' => ['fr' => 'Bio']]);
-        Experience::create(['employer' => 'SNCF', 'job_title' => 'Tech Lead', 'started_at' => '2017-01-01', 'description' => ['fr' => 'Maintenance'], 'achievements' => ['fr' => 'Rames']]);
+        Experience::create(['slug' => 'sncf-2018', 'employer' => 'SNCF', 'job_title' => 'Tech Lead', 'started_at' => '2017-01-01', 'description' => ['fr' => 'Maintenance'], 'achievements' => ['fr' => 'Rames']]);
         Http::fake([self::MESSAGES_URL => Http::sequence()
             ->push(['error' => ['message' => 'overloaded']], 529)
             ->push($this->apiResponse(['description' => 'Wartung', 'achievements' => 'Züge']))]);
@@ -611,6 +611,11 @@ class NotAModel implements TranslatableContent
     public function getTranslation(string $key, string $locale, bool $useFallbackLocale = true): mixed
     {
         return null;
+    }
+
+    public function getTranslations(?string $key = null, ?array $allowedLocales = null): array
+    {
+        return [];
     }
 
     public function setTranslation(string $key, string $locale, mixed $value): self

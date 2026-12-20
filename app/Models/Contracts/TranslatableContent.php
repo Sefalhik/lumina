@@ -15,6 +15,12 @@ interface TranslatableContent
 {
     public function getTranslation(string $key, string $locale, bool $useFallbackLocale = true): mixed;
 
+    /**
+     * @param  list<string>|null  $allowedLocales
+     * @return array<string, string>
+     */
+    public function getTranslations(?string $key = null, ?array $allowedLocales = null): array;
+
     public function setTranslation(string $key, string $locale, mixed $value): self;
 
     /**

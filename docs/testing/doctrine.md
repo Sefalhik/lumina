@@ -61,6 +61,15 @@ printing a failure among them. Rewritten from what the script must refuse, then 
 78 mutations, none survived. Three defects of the script itself surfaced on the way, none of which
 a passing test would have found.
 
+**Count the tests, not only the mutations.** "Every mutation was noticed" says nothing of a test that
+noticed none: it passes beside those that do. A change ends with the inventory — every test it adds
+or modifies, one data set at a time, seen red at least once — and the pull request says so. Missed on
+LUMN-126, then again the next day on LUMN-138: 51 mutations out of 51, and 11 new cases out of 57
+never seen red.
+
+A red test counts when it failed on an assertion. A mutation that loops for ever or stops the runner
+proves nothing of the tests it never reached.
+
 Two rules of practice:
 
 - **Restore from a copy, never with `git checkout --`.** On a file that carries uncommitted work,
