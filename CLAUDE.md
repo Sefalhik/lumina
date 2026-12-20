@@ -20,6 +20,7 @@ or written; and the references below, which the rules link to for the reasons an
 | Architecture | `docs/architecture.md` | looking for where something lives, creating a service, model, controller or rule |
 | Authentication, 2FA, roles | `docs/authentication.md` | touching login, 2FA, roles, admin middleware |
 | CV timeline | `docs/cv-timeline.md` | touching `Experience` or adding a CV section |
+| Database | `docs/database.md` | adding a relation, or a page that lists rows |
 | Dependency updates | `docs/dependencies/README.md` | changing `renovate.json5`, handling a Renovate PR, touching `update-frankenphp.sh` |
 | Deployment | `docs/deployment/README.md` | touching environments, secrets, the server, the deploy sequence |
 | Environment variables | `docs/environment-variables.md` | adding a variable, or asking where a value comes from |

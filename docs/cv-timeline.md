@@ -93,7 +93,8 @@ sites in `app/` still repeat it (auth, 2FA, homepage, identity) — pre-existing
 
 The CV page issues **one query for the positions**, whatever their number — the model has no
 relation, so nothing can be lazily loaded. `ExperienceTest` pins this as an *invariance* rather
-than a fixed count, so the guard survives LUMN-19 adding a second section.
+than a fixed count, so the guard survives LUMN-19 adding a second section. A relation added later is
+loaded ahead, or it throws: [Database](database.md#relations-are-loaded-ahead).
 
 The weight is elsewhere: **~94 KB of JSON per row** once `cms:translate` has run, since
 `spatie/laravel-translatable` stores all twenty-four locales in one column and the page loads them
