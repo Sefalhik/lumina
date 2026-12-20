@@ -46,8 +46,11 @@ onUnmounted(() => stopWatching?.());
         @click="toggle"
     >
         <span class="text-primary" aria-hidden="true">{{ motion === 'on' ? '▶' : '■' }}</span>
-        <span class="sr-only sm:not-sr-only text-base-content/70">{{ t('motion_toggle.label') }}</span>
-        <span class="hidden sm:inline text-base-content/70" aria-hidden="true">{{
+        <!-- In words where there is room: not on a phone, nor where the bar has just unfolded (LUMN-174). -->
+        <span class="sr-only sm:not-sr-only lg:sr-only xl:not-sr-only text-base-content/70">{{
+            t('motion_toggle.label')
+        }}</span>
+        <span class="hidden sm:inline lg:hidden xl:inline text-base-content/70" aria-hidden="true">{{
             motion === 'on' ? t('motion_toggle.on') : t('motion_toggle.off')
         }}</span>
     </button>

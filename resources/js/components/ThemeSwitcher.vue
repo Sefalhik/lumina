@@ -32,15 +32,15 @@ onUnmounted(() => stopWatching?.());
 </script>
 
 <template>
-    <div class="dropdown dropdown-end">
+    <div class="dropdown dropdown-end max-lg:w-full">
         <button
             tabindex="0"
-            class="btn btn-ghost btn-sm gap-1 font-mono text-xs tracking-widest uppercase"
+            class="btn btn-ghost btn-sm gap-1 font-mono text-xs tracking-widest uppercase max-lg:w-full max-lg:justify-start"
             :aria-label="t('theme_switcher.aria_label')"
             aria-haspopup="listbox"
         >
             <span class="text-primary">{{ themeIds.find((t) => t.id === current)?.icon }}</span>
-            <span class="hidden sm:inline text-base-content/70">Theme</span>
+            <span class="text-base-content/70">Theme</span>
             <svg class="w-3 h-3 opacity-50" fill="currentColor" viewBox="0 0 20 20">
                 <path
                     fill-rule="evenodd"
@@ -54,7 +54,7 @@ onUnmounted(() => stopWatching?.());
             tabindex="0"
             role="listbox"
             :aria-label="t('theme_switcher.current_aria', { theme: current })"
-            class="dropdown-content menu bg-base-200 border border-primary/30 w-44 mt-2 p-1 gap-0.5"
+            class="dropdown-content menu bg-base-200 border border-primary/30 w-44 max-lg:static max-lg:w-full mt-2 p-1 gap-0.5"
         >
             <li v-for="theme in themeIds" :key="theme.id" role="option" :aria-selected="current === theme.id">
                 <button

@@ -40,13 +40,15 @@
     <div class="rain-overlay" aria-hidden="true"></div>
 
     <header class="navbar sticky top-0 z-50 bg-base-200/80 backdrop-blur-sm border-b border-primary/20">
-        <div class="navbar-start">
+        {{-- Both sides share the bar equally, and neither is ever narrower than what it holds: DaisyUI's fixed
+             halves let a full one spill over its neighbour (LUMN-174). --}}
+        <div class="navbar-start w-auto min-w-max flex-1">
             <a href="{{ route('home') }}" class="font-display text-primary text-xl tracking-widest hover:glow-primary transition-all">
                 CARDASCIA<span class="text-secondary">::</span>IT
             </a>
         </div>
 
-        <nav class="navbar-center hidden md:flex" aria-label="{{ __('nav.main_label') }}">
+        <nav class="navbar-center hidden lg:flex" aria-label="{{ __('nav.main_label') }}">
             <ul class="menu menu-horizontal gap-1 text-sm tracking-widest uppercase">
                 {{-- CV, projects and blog come back with their pages (LUMN-104): see
                      UnfinishedPagesTest, which forbids any link to them meanwhile. --}}
@@ -54,20 +56,47 @@
             </ul>
         </nav>
 
-        <div class="navbar-end gap-2">
+        <div class="navbar-end w-auto min-w-max flex-1 gap-2">
             {{-- Motion switch: every visitor can stop the animations (LUMN-11, WCAG 2.2.2). Before the
                  languages, so the keyboard reaches it without crossing 24 of them. --}}
             <div id="motion-toggle"></div>
 
-            {{-- Language Switcher Vue island --}}
-            <div id="language-switcher"></div>
+            <x-header-menu>
+                <ul id="mobile-menu" class="menu w-full p-0 text-sm tracking-widest uppercase lg:hidden">
+                    {{-- Same as the navigation above: CV, projects and blog return with their pages. --}}
+                    <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
+                    @auth
+                    <li class="border-t border-primary/20 mt-1 pt-1">
+                        <span class="text-base-content/60 text-[10px] px-3">⬡ {{ auth()->user()->name }}</span>
+                    </li>
+                    @role('admin')
+                    <li>
+                        <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="hover:text-primary">
+                            {{ __('nav.admin_panel') }}
+                        </a>
+                    </li>
+                    @endrole
+                    <li>
+                        <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
+                            @csrf
+                            <button type="submit" class="hover:text-primary w-full text-left">
+                                {{ __('nav.logout') }}
+                            </button>
+                        </form>
+                    </li>
+                    @endauth
+                </ul>
 
-            {{-- Theme Switcher Vue island --}}
-            <div id="theme-switcher"></div>
+                {{-- Vue islands --}}
+                <div id="language-switcher"></div>
+                <div id="theme-switcher"></div>
+            </x-header-menu>
 
             {{-- Authenticated user menu (desktop) --}}
             @auth
-            <div class="dropdown dropdown-end hidden md:block">
+            <div class="dropdown dropdown-end hidden lg:block">
                 <button tabindex="0"
                         class="btn btn-ghost btn-sm font-mono text-xs tracking-wider border border-primary/20 hover:border-primary/60 gap-2">
                     ⬡ {{ auth()->user()->name }}
@@ -94,41 +123,6 @@
                 </ul>
             </div>
             @endauth
-
-            {{-- Mobile menu --}}
-            <div class="dropdown dropdown-end md:hidden">
-                <button tabindex="0" class="btn btn-ghost btn-sm" aria-label="{{ __('nav.menu') }}">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
-                </button>
-                <ul id="mobile-menu" tabindex="0" class="dropdown-content menu bg-base-200 border border-primary/30 w-52 mt-2 text-sm tracking-widest uppercase">
-                    {{-- Same as the navigation above: CV, projects and blog return with their pages. --}}
-                    <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
-                    @auth
-                    <li class="border-t border-primary/20 mt-1 pt-1">
-                        <span class="text-base-content/60 text-[10px] px-3">⬡ {{ auth()->user()->name }}</span>
-                    </li>
-                    @role('admin')
-                    <li>
-                        <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
-                           target="_blank" rel="noopener noreferrer"
-                           class="hover:text-primary">
-                            {{ __('nav.admin_panel') }}
-                        </a>
-                    </li>
-                    @endrole
-                    <li>
-                        <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
-                            @csrf
-                            <button type="submit" class="hover:text-primary w-full text-left">
-                                {{ __('nav.logout') }}
-                            </button>
-                        </form>
-                    </li>
-                    @endauth
-                </ul>
-            </div>
         </div>
     </header>
 

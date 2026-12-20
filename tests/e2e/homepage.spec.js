@@ -124,12 +124,9 @@ test.describe('Homepage — mobile', () => {
         const menu = page.locator('#mobile-menu');
         const isFocused = (locator) => locator.evaluate((element) => element === document.activeElement);
 
-        // Real Tab presses from the top of the page, not .focus(): the point is
-        // that the button is reachable in the tab order at all. The bound is a
-        // guard against an endless loop, not a target: it takes 34 presses
-        // today, because the language switcher opens on focus and puts its 24
-        // locales in the tab order before the menu button.
-        for (let i = 0; i < 60 && !(await isFocused(menuButton)); i++) {
+        // Real Tab presses from the top of the page, not .focus(): the logo, the motion switch, then
+        // the menu. It took 34 until LUMN-174, the 24 languages standing in the way.
+        for (let i = 0; i < 3 && !(await isFocused(menuButton)); i++) {
             await page.keyboard.press('Tab');
         }
         expect(await isFocused(menuButton)).toBe(true);

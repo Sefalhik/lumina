@@ -17,6 +17,11 @@ paths:
   `computed()` for values that are really reactive, never for a constant.
 - Keep domain logic out of components: it lives in `resources/js/utils/`, as pure functions tested
   with Vitest. A component wires Vue primitives around them.
+- What the header gains goes inside `<x-header-menu>`: a menu under `lg`, the bar itself above, one copy of
+  each element. The motion switch stays outside. `tests/e2e/header.spec.js` measures every piece, from 320
+  to 1440 pixels: a header can be covered without the page scrolling sideways.
+- Never put a `display` utility on a DaisyUI `dropdown-content`: it wins over the `display: none` that closes
+  it, and leaves a transparent panel to press. Lay out a child of it.
 - Reference a route by its name, through Ziggy's `route()` — never a hard-coded URL.
 - Read and write `localStorage` and `sessionStorage` through `readStored` and `storeQuietly`: a
   private window, blocked site data or a full quota makes a bare access throw. The legal page declares

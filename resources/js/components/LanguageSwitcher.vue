@@ -36,10 +36,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="dropdown dropdown-end">
+    <div class="dropdown dropdown-end max-lg:w-full">
         <button
             tabindex="0"
-            class="btn btn-ghost btn-sm gap-1.5"
+            class="btn btn-ghost btn-sm gap-1.5 max-lg:w-full max-lg:justify-start"
             :aria-label="t('language_switcher.aria_label')"
             aria-haspopup="listbox"
         >
@@ -54,7 +54,10 @@ onUnmounted(() => {
             </svg>
         </button>
 
-        <div tabindex="0" class="dropdown-content z-50 bg-base-200 border border-primary/30 w-52 mt-2 shadow-lg">
+        <div
+            tabindex="0"
+            class="dropdown-content z-50 bg-base-200 border border-primary/30 w-52 max-lg:static max-lg:w-full mt-2 shadow-lg"
+        >
             <div class="p-2 border-b border-primary/10">
                 <input
                     v-model="filter"
