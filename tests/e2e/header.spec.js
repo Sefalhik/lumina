@@ -1,0 +1,259 @@
+import { test, expect } from './helpers/test.js';
+import { ADMIN_SESSION } from './helpers/auth.js';
+
+/**
+ * The header, at every width (LUMN-174).
+ *
+ * Its right side is aligned on its right edge: too wide, it grows to the left, over the logo, and the
+ * page does not scroll sideways for it. "Nothing overflows" was green while every phone showed
+ * "CARDASCIA ▶ T". So the pieces themselves are measured.
+ */
+
+const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
+
+/** Phones, tablets, then desks: each width where something appears or folds, and one on each side of it. */
+const WIDTHS = [320, 360, 390, 412, 480, 639, 640, 700, 767, 768, 820, 912, 1023, 1024, 1100, 1180, 1279, 1280, 1440];
+
+/** What a visitor sees and can press in the header, menus closed, and where. */
+function pieces(page) {
+    return page.locator('header').evaluate((header) =>
+        [...header.querySelectorAll('a, button')]
+            .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map((element) => {
+                const { left, right, top, bottom } = element.getBoundingClientRect();
+                const name = element.getAttribute('aria-label') ?? element.textContent.replace(/\s+/g, ' ').trim();
+                return { name, left, right, top, bottom };
+            }),
+    );
+}
+
+/** Everything wrong with a header at this width, in words: an empty list is a header that holds. */
+function faults(found, width) {
+    const overlap = (a, b) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+
+    return found.flatMap((piece, index) => [
+        ...(piece.left < 0 || piece.right > width ? [`${width}px: "${piece.name}" leaves the screen`] : []),
+        // WCAG 2.5.8.
+        ...(piece.right - piece.left < 24 || piece.bottom - piece.top < 24 ? [`${width}px: "${piece.name}" is too small to press`] : []),
+        ...found.slice(index + 1).filter((other) => overlap(piece, other)).map((other) => `${width}px: "${piece.name}" and "${other.name}" overlap`),
+    ]);
+}
+
+async function faultsAtEveryWidth(page) {
+    const all = [];
+    for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        const found = await pieces(page);
+        // The premise: a header with nothing in it has no fault either.
+        expect(found.length, `${width}px`).toBeGreaterThanOrEqual(3);
+        all.push(...faults(found, width));
+    }
+    return all;
+}
+
+async function open(page, path, theme) {
+    await page.addInitScript((chosen) => {
+        sessionStorage.setItem('boot_sequence_played', '1');
+        localStorage.setItem('theme', chosen);
+    }, theme);
+    await page.goto(path);
+    await expect(page.locator('[data-motion-toggle]')).toBeVisible();
+}
+
+test.describe('nothing in the header touches anything else, at any width', () => {
+    for (const theme of THEMES) {
+        // German and Greek have the longest labels of the header.
+        for (const path of ['/fr/', '/de/', '/el/']) {
+            test(`${path} — ${theme}`, async ({ page }) => {
+                await open(page, path, theme);
+
+                expect(await faultsAtEveryWidth(page)).toEqual([]);
+            });
+        }
+    }
+
+    test('with the links that come back to the navigation: CV, projects, blog', async ({ page }) => {
+        // LUMN-104 withdrew them until their pages are ready. The header must hold the day they return.
+        await open(page, '/el/', 'neon-noir');
+        await page.locator('header nav ul').first().evaluate((list, labels) => {
+            for (const label of labels) {
+                const item = list.firstElementChild.cloneNode(true);
+                item.querySelector('a').textContent = label;
+                list.append(item);
+            }
+        }, ['Βιογραφικό', 'Έργα', 'Ιστολόγιο']);
+
+        expect(await faultsAtEveryWidth(page)).toEqual([]);
+    });
+});
+
+test.describe('the administration', () => {
+    test.use({ adminSession: ADMIN_SESSION });
+
+    for (const path of ['/fr/admin', '/el/admin', '/el/']) {
+        test(`nothing touches anything else on ${path}, signed in`, async ({ page }) => {
+            await open(page, path, 'neon-noir');
+            // A real name: the account of the tests is called "E2E Admin", and a header holds nine letters more
+            // easily than twenty-five.
+            await page.locator('header').evaluate((header) => {
+                const texts = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+                let renamed = 0;
+                while (texts.nextNode()) {
+                    if (!texts.currentNode.data.includes('E2E Admin')) continue;
+                    texts.currentNode.data = texts.currentNode.data.replace('E2E Admin', 'Laurent Bernard-Cardascia');
+                    renamed++;
+                }
+                if (renamed === 0) throw new Error('The name of the account is not in the header any more.');
+            });
+
+            expect(await faultsAtEveryWidth(page)).toEqual([]);
+        });
+    }
+
+    for (const path of ['/fr/admin', '/fr/']) {
+        test(`everything the menu holds can be pressed on a phone lying down: ${path}`, async ({ page }) => {
+            // The longest menu there is, on the shortest screen.
+            await page.setViewportSize({ width: 568, height: 320 });
+            await open(page, path, 'sprawl');
+            await page.getByRole('button', { name: 'Menu', exact: true }).click();
+
+            const held = page.locator('[data-header-menu] :is(a, button):visible');
+            expect(await held.count()).toBeGreaterThanOrEqual(4);
+            for (const piece of await held.all()) {
+                await piece.scrollIntoViewIfNeeded();
+                await expect(piece).toBeInViewport({ ratio: 1 });
+                // Pressed for real but for the press: signing out would end the session of other tests.
+                await piece.click({ trial: true });
+            }
+        });
+    }
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+    const menu = (page) => page.getByRole('button', { name: 'Menu', exact: true });
+
+    test('the animations stop without opening a menu', async ({ page }) => {
+        await open(page, '/fr/', 'sprawl');
+
+        await page.getByRole('button', { name: 'Animations', exact: true }).tap();
+
+        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+    });
+
+    test('the language and the theme are put away, and change from the menu', async ({ page }) => {
+        await open(page, '/fr/', 'sprawl');
+        const language = page.getByRole('button', { name: 'Changer de langue' });
+        const theme = page.getByRole('button', { name: 'Changer de thème' });
+        await expect(language).toBeHidden();
+        await expect(theme).toBeHidden();
+
+        await menu(page).tap();
+        await theme.tap();
+        await page.getByRole('listbox', { name: /Thème actuel/ }).getByRole('button', { name: /Neon/i }).tap();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+
+        await language.tap();
+        await page.getByRole('listbox', { name: 'Changer de langue' }).getByRole('link', { name: 'Deutsch' }).tap();
+        await expect(page).toHaveURL(/\/de\/?$/);
+    });
+
+    for (const name of ['Changer de langue', 'Changer de thème']) {
+        test(`the whole list stays on the screen, wide enough to read: ${name}`, async ({ page }) => {
+            await open(page, '/fr/', 'sprawl');
+
+            await menu(page).tap();
+            await page.getByRole('button', { name }).tap();
+
+            const list = page.getByRole('listbox', { name: name === 'Changer de langue' ? name : /Thème actuel/ });
+            await expect(list).toBeVisible();
+            await expect(list).toBeInViewport({ ratio: 1 });
+            // As wide as the menu: squeezed under its button, it would fit the screen and cut every name.
+            expect((await list.boundingBox()).width).toBeGreaterThan(200);
+        });
+    }
+});
+
+test.describe('the menu, under 1024 pixels', () => {
+    const menu = (page) => page.getByRole('button', { name: 'Menu', exact: true });
+    const languages = (page) => page.getByRole('listbox', { name: 'Changer de langue' });
+
+    for (const [screen, width, height] of [
+        ['a phone lying down', 568, 320],
+        ['a small phone', 320, 480],
+        ['a tablet', 820, 1180],
+    ]) {
+        test(`the last language of the list can be chosen on ${screen}`, async ({ page }) => {
+            // The header sticks to the top: what hangs below the screen cannot be scrolled to.
+            await page.setViewportSize({ width, height });
+            await open(page, '/fr/', 'sprawl');
+            await menu(page).click();
+            await page.getByRole('button', { name: 'Changer de langue' }).click();
+
+            const last = languages(page).getByRole('link').last();
+            await last.scrollIntoViewIfNeeded();
+            await expect(last).toBeInViewport({ ratio: 1 });
+            await last.click();
+
+            await expect(page).toHaveURL(/\/sv\/?$/);
+        });
+    }
+
+    test('a press anywhere else closes it', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 700 });
+        await open(page, '/fr/', 'sprawl');
+        await menu(page).click();
+        await expect(page.locator('[data-header-menu]')).toBeVisible();
+
+        await page.mouse.click(30, 600);
+
+        await expect(page.locator('[data-header-menu]')).toBeHidden();
+    });
+
+    test('it opens without JavaScript, on the links of the site', async ({ browser, baseURL }) => {
+        const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 700 } });
+        const page = await context.newPage();
+        await page.goto('/fr/');
+        await expect(page.locator('[data-header-menu]')).toBeHidden();
+
+        await menu(page).click();
+
+        await expect(page.locator('[data-header-menu]').getByRole('link', { name: 'Accueil' })).toBeVisible();
+        await context.close();
+    });
+});
+
+test.describe('from the keyboard', () => {
+    /** What the Tab key reaches, in order, until it enters the page. */
+    async function stops(page, most) {
+        const reached = [];
+        for (let step = 0; step < most; step++) {
+            await page.keyboard.press('Tab');
+            const stop = await page.evaluate(() => {
+                const element = document.activeElement;
+                if (!element.closest('header')) return null;
+                return element.getAttribute('aria-label') ?? (element.hasAttribute('data-motion-toggle') ? 'motion' : element.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name');
+            });
+            if (stop === null) break;
+            reached.push(stop);
+        }
+        return reached;
+    }
+
+    test('on a phone, the menu comes third, after the logo and the motion switch', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, '/fr/', 'sprawl');
+
+        expect(await stops(page, 3)).toEqual(['CARDASCIA::IT', 'motion', 'Menu']);
+    });
+
+    test('on a desk, the folded menu leaves no stop behind it', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await open(page, '/fr/', 'sprawl');
+
+        expect(await stops(page, 4)).toEqual(['CARDASCIA::IT', 'Accueil', 'motion', 'Changer de langue']);
+    });
+});

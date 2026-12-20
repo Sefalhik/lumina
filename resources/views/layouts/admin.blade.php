@@ -24,34 +24,37 @@
     <div class="scanlines" aria-hidden="true"></div>
 
     <header class="navbar sticky top-0 z-50 bg-base-200/80 backdrop-blur-sm border-b border-primary/20">
-        <div class="navbar-start">
+        <div class="navbar-start w-auto min-w-max flex-1">
             <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
                class="font-display text-primary tracking-widest hover:glow-primary transition-all">
                 CARDASCIA<span class="text-secondary">::</span>IT
-                <span class="text-xs text-secondary ml-2 tracking-wider uppercase">{{ __('admin.brand_suffix') }}</span>
+                <span class="text-xs text-secondary ml-2 tracking-wider uppercase max-sm:sr-only">{{ __('admin.brand_suffix') }}</span>
             </a>
         </div>
 
-        <div class="navbar-end gap-4">
+        <div class="navbar-end w-auto min-w-max flex-1 gap-2 lg:gap-4">
             {{-- Motion switch (LUMN-11): before the languages, as on the public pages. --}}
             <div id="motion-toggle"></div>
-            <div id="language-switcher"></div>
-            <div id="theme-switcher"></div>
-            <span class="text-xs text-base-content/70 hidden md:block font-mono tracking-wider">
-                ⬡ {{ auth()->user()->name }}
-            </span>
-            <a href="{{ route('home', ['lang' => app()->getLocale()]) }}"
-               target="_blank" rel="noopener noreferrer"
-               class="btn btn-ghost btn-xs font-display tracking-widest uppercase text-xs border border-primary/20 hover:border-primary/60">
-                {{ __('admin.view_site') }}
-            </a>
-            <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
-                @csrf
-                <button type="submit"
-                        class="btn btn-ghost btn-xs font-display tracking-widest uppercase text-xs border border-primary/20 hover:border-primary/60">
-                    {{ __('admin.logout') }}
-                </button>
-            </form>
+
+            <x-header-menu>
+                <div id="language-switcher"></div>
+                <div id="theme-switcher"></div>
+                <span class="max-w-36 truncate text-xs text-base-content/70 max-lg:max-w-none max-lg:px-3 max-lg:py-2 xl:max-w-none font-mono tracking-wider">
+                    ⬡ {{ auth()->user()->name }}
+                </span>
+                <a href="{{ route('home', ['lang' => app()->getLocale()]) }}"
+                   target="_blank" rel="noopener noreferrer"
+                   class="btn btn-ghost btn-xs font-display tracking-widest uppercase text-xs border border-primary/20 hover:border-primary/60">
+                    {{ __('admin.view_site') }}
+                </a>
+                <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
+                    @csrf
+                    <button type="submit"
+                            class="btn btn-ghost btn-xs font-display tracking-widest uppercase text-xs border border-primary/20 hover:border-primary/60">
+                        {{ __('admin.logout') }}
+                    </button>
+                </form>
+            </x-header-menu>
         </div>
     </header>
 

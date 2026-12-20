@@ -28,7 +28,7 @@ class NavigationAccessibleNamesTest extends TestCase
 
         return [
             'nav' => $document->querySelector('header nav')?->getAttribute('aria-label'),
-            'menu' => $document->querySelector('header .dropdown.md\:hidden > button')?->getAttribute('aria-label'),
+            'menu' => $document->querySelector('header button.lg\:hidden')?->getAttribute('aria-label'),
         ];
     }
 
