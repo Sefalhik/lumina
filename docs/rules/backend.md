@@ -41,6 +41,14 @@ paths:
   `admin:create`.
 - Run no migration without Laurent's explicit go.
 
+## Queries
+
+- Load every relation a view or a loop reads with the query that fetches the rows — `with()`. One read
+  without it costs a query per row: it throws in development and in the tests, and is logged in
+  production — [Relations are loaded ahead](../database.md#relations-are-loaded-ahead).
+- Pin the number of queries of a page that lists rows, with **two rows or more**: one alone triggers
+  nothing, and the test would check nothing.
+
 ## Logs
 
 - Static messages only — no interpolation. Context in a structured array, with the keys `service`,
@@ -49,5 +57,5 @@ paths:
 - Never log personal data, a password, a token, or a full request or response body.
 - Declare anything new kept about a visitor on the legal page — [Privacy](../privacy.md).
 
-References: [architecture](../architecture.md), [logging](../logging-conventions.md),
+References: [architecture](../architecture.md), [database](../database.md), [logging](../logging-conventions.md),
 [authentication](../authentication.md), [privacy](../privacy.md), [SEO](../seo-conventions.md).
