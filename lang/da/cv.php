@@ -10,4 +10,7 @@ return [
     'period_present' => 'i dag',
     'current_badge' => 'Aktuel stilling',
     'achievements_label' => 'Resultater',
+    'stops_label' => 'Stationer',
+    'main_line' => 'Hovedlinje',
+    'side_line' => 'Sidelinje',
 ];

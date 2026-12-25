@@ -9,6 +9,9 @@
 /** A zoomed browser lands a section a fraction of a pixel away from its place. */
 const TOLERANCE = 2;
 
+/** On the section being read, for a page that shows it there too (LUMN-175). */
+const READING = 'data-reading';
+
 /**
  * The first section still in sight under the line, once it has climbed to the upper half of the window —
  * none before that: the reader is in the introduction.
@@ -63,8 +66,10 @@ export function followSections({ view, doc, nav }) {
         entries.forEach((entry) => {
             if (entry.id !== id) {
                 entry.link.removeAttribute('aria-current');
+                entry.section.removeAttribute(READING);
             } else if (!entry.link.hasAttribute('aria-current')) {
                 entry.link.setAttribute('aria-current', 'location');
+                entry.section.setAttribute(READING, '');
                 keepInSight(entry.link);
             }
         });

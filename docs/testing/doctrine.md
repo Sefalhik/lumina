@@ -93,6 +93,10 @@ It exits 0 when every deletion is noticed, 1 when at least one is not, and 2 whe
 not run. It works on anything read line by line — a shell script, a workflow, JavaScript, PHP —
 and leaves blank lines and comments alone.
 
+**On a Blade view, the command first empties `storage/framework/views/`.** Laravel dates a compiled view at
+the following second: a deletion written less than a second after the previous one is judged on the previous
+page, and the verdict is another line's, either way (LUMN-175).
+
 **The measured case is the day it was written, 2026-10-10.** `update-frankenphp.sh` had just been
 declared tested: 97 mutations chosen by hand, none surviving. The mechanical pass then deleted each
 of its 193 lines, and 36 deletions went unnoticed. Most were lines of display. Four were not:

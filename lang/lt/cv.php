@@ -10,4 +10,7 @@ return [
     'period_present' => 'dabar',
     'current_badge' => 'Dabar dirba',
     'achievements_label' => 'Pasiekimai',
+    'stops_label' => 'Stotelės',
+    'main_line' => 'Pagrindinė linija',
+    'side_line' => 'Šalutinė linija',
 ];

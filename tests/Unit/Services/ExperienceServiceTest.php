@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services;
 
 use App\Models\Experience;
+use App\Services\CvLineMap;
 use App\Services\CvService;
 use App\Services\ExperienceService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,7 +19,7 @@ class ExperienceServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->service = new ExperienceService(new CvService);
+        $this->service = new ExperienceService(new CvService(new CvLineMap));
     }
 
     /** @param array<string, mixed> $attributes */

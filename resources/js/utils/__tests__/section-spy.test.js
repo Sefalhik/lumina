@@ -123,6 +123,22 @@ describe('followSections', () => {
         expect(marked()).toEqual([]);
     });
 
+    it('marks the section itself as well as its entry, one at a time', () => {
+        const reading = () => [...document.querySelectorAll('[data-reading]')].map(({ id }) => id);
+        expect(reading()).toEqual([]);
+
+        for (const [one, two, expected] of [
+            [90, 490, ['one']],
+            [-310, 90, ['two']],
+            [500, 900, []],
+        ]) {
+            tops = { one, two };
+            view.emit('scroll');
+            draw();
+            expect(reading()).toEqual(expected);
+        }
+    });
+
     it('marks at once a page opened on a section', () => {
         stop();
         tops = { one: -310, two: 96 };

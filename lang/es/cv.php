@@ -10,4 +10,7 @@ return [
     'period_present' => 'actualidad',
     'current_badge' => 'En activo',
     'achievements_label' => 'Logros',
+    'stops_label' => 'Las paradas',
+    'main_line' => 'Línea principal',
+    'side_line' => 'En paralelo',
 ];

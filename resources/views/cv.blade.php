@@ -3,70 +3,50 @@
 @section('title', __('cv.title'))
 @section('meta_description', __('cv.meta_description'))
 
+{{-- The career as the map of a railway line (LUMN-175). CvService shapes the positions and CvLineMap places
+     the stations: nothing is decided here. See docs/cv-timeline.md. --}}
+
 @section('content')
 
-<section class="container mx-auto px-4 pt-24 pb-12">
-    <p class="text-base-content/70 text-sm tracking-[0.3em] uppercase mb-4 font-mono">
-        <span class="text-primary opacity-60">//</span> {{ __('cv.subtitle') }}
-    </p>
-    <h1 class="font-display text-4xl md:text-6xl font-bold tracking-tight text-base-content">
-        {{ __('cv.heading') }}
-    </h1>
-</section>
+<div class="container mx-auto px-4 pt-12 pb-12 md:pt-16">
 
-<div class="border-t border-primary/10 mx-4"></div>
+    <header class="cv-panel">
+        <p class="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-base-content/70">
+            <span class="text-primary" aria-hidden="true">//</span> {{ __('cv.subtitle') }}
+        </p>
+        <h1 class="font-display text-4xl font-bold tracking-tight text-base-content md:text-6xl">{{ __('cv.heading') }}</h1>
+        @if ($timeline === [])
+        <p class="mt-8 font-mono text-sm text-base-content/70">{{ __('cv.empty') }}</p>
+        @endif
+        @if ($map)
+        {{-- Under `xl` its names would be too small to read: the upright line is the map there. --}}
+        <x-cv.map :map="$map" class="mt-8 hidden xl:block" />
+        @endif
+    </header>
 
-<section class="container mx-auto px-4 py-16" aria-labelledby="experience-heading">
-    <h2 id="experience-heading"
-        class="font-display text-xs tracking-[0.4em] uppercase text-primary mb-12">
-        <span class="text-primary glow-primary">›</span> {{ __('cv.experience_heading') }}
-    </h2>
+    @if ($timeline !== [])
+    <div class="mt-10 gap-10 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
 
-    @if (count($timeline) > 0)
-    <ol class="max-w-3xl space-y-12">
-        @foreach ($timeline as $item)
-        <li class="border-l border-primary/20 pl-6 md:pl-8 relative">
-            <span class="absolute -left-[5px] top-1.5 block h-2 w-2 rotate-45
-                         {{ $item['is_current'] ? 'bg-primary' : 'bg-primary/40' }}"
-                  aria-hidden="true"></span>
+        <nav data-section-spy aria-labelledby="cv-stops"
+             class="cv-panel cv-panel-narrow mb-10 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+            <p id="cv-stops" class="mb-4 font-mono text-xs uppercase tracking-[0.3em] text-base-content/70">{{ __('cv.stops_label') }}</p>
+            <ol class="cv-stops">
+                @foreach ($timeline as $item)
+                <li><x-cv.stop :item="$item" /></li>
+                @endforeach
+            </ol>
+        </nav>
 
-            <p class="font-mono text-[11px] tracking-[0.25em] uppercase text-base-content/70 mb-2">
-                {{ $item['period'] }}
-                @if ($item['is_current'])
-                <span class="ml-2 border border-primary/40 px-2 py-0.5 text-primary">
-                    {{ __('cv.current_badge') }}
-                </span>
-                @endif
-            </p>
-
-            <h3 class="font-display text-xl md:text-2xl text-primary tracking-wide mb-1">
-                {{ $item['job_title'] }}
-            </h3>
-
-            <p class="font-mono text-sm text-base-content/70 mb-4">
-                {{ $item['employer'] }}@if ($item['location']) <span aria-hidden="true">·</span> {{ $item['location'] }}@endif
-            </p>
-
-            @if ($item['description'])
-            <p class="text-base-content/70 leading-relaxed font-body whitespace-pre-line">
-                {{ $item['description'] }}
-            </p>
-            @endif
-
-            @if ($item['achievements'])
-            <p class="mt-4 text-[10px] tracking-[0.3em] uppercase text-base-content/70 font-mono">
-                › {{ __('cv.achievements_label') }}
-            </p>
-            <p class="mt-2 text-base-content/70 leading-relaxed font-body whitespace-pre-line">
-                {{ $item['achievements'] }}
-            </p>
-            @endif
-        </li>
-        @endforeach
-    </ol>
-    @else
-    <p class="font-mono text-sm text-base-content/70">{{ __('cv.empty') }}</p>
+        <section aria-labelledby="experience-heading" class="min-w-0">
+            <h2 id="experience-heading" class="sr-only">{{ __('cv.experience_heading') }}</h2>
+            <ol class="space-y-10">
+                @foreach ($timeline as $item)
+                <li><x-cv.position :item="$item" /></li>
+                @endforeach
+            </ol>
+        </section>
+    </div>
     @endif
-</section>
+</div>
 
 @endsection

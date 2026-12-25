@@ -10,4 +10,7 @@ return [
     'period_present' => 'danes',
     'current_badge' => 'Trenutno zaposlen',
     'achievements_label' => 'Dosežki',
+    'stops_label' => 'Postaje',
+    'main_line' => 'Glavna proga',
+    'side_line' => 'Vzporedna proga',
 ];

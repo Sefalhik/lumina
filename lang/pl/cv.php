@@ -10,4 +10,7 @@ return [
     'period_present' => 'obecnie',
     'current_badge' => 'Obecne stanowisko',
     'achievements_label' => 'Osiągnięcia',
+    'stops_label' => 'Przystanki',
+    'main_line' => 'Główna linia',
+    'side_line' => 'Równoległa linia',
 ];

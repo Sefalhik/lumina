@@ -10,4 +10,7 @@ return [
     'period_present' => 'dosud',
     'current_badge' => 'Součastná pozice',
     'achievements_label' => 'Úspěchy',
+    'stops_label' => 'Zastávky',
+    'main_line' => 'Hlavní linka',
+    'side_line' => 'Vedlejší linka',
 ];

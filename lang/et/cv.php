@@ -10,4 +10,7 @@ return [
     'period_present' => 'praeguseni',
     'current_badge' => 'Praegu tööl',
     'achievements_label' => 'Saavutused',
+    'stops_label' => 'Peatused',
+    'main_line' => 'Põhijoon',
+    'side_line' => 'Kõrvaljoon',
 ];

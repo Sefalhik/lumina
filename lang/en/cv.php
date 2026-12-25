@@ -10,4 +10,7 @@ return [
     'period_present' => 'present',
     'current_badge' => 'Current role',
     'achievements_label' => 'Achievements',
+    'stops_label' => 'Stops',
+    'main_line' => 'Main line',
+    'side_line' => 'Side line',
 ];

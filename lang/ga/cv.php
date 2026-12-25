@@ -10,4 +10,7 @@ return [
     'period_present' => 'inniu',
     'current_badge' => 'Ag obair anseo',
     'achievements_label' => 'Baint amach',
+    'stops_label' => 'Stad',
+    'main_line' => 'Príomhlíne',
+    'side_line' => 'Líne chomhthreomhar',
 ];

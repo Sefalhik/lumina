@@ -10,4 +10,7 @@ return [
     'period_present' => 'dnes',
     'current_badge' => 'Súčasná pozícia',
     'achievements_label' => 'Úspechy',
+    'stops_label' => 'Zastávky',
+    'main_line' => 'Hlavná trasa',
+    'side_line' => 'Vedľajšia trasa',
 ];

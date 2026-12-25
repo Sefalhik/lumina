@@ -10,4 +10,7 @@ return [
     'period_present' => 'danas',
     'current_badge' => 'Trenutno zaposlen',
     'achievements_label' => 'Postignuća',
+    'stops_label' => 'Stajališta',
+    'main_line' => 'Glavna linija',
+    'side_line' => 'Paralelna linija',
 ];

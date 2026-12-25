@@ -10,4 +10,7 @@ return [
     'period_present' => 'днес',
     'current_badge' => 'На работа',
     'achievements_label' => 'Постижения',
+    'stops_label' => 'Спирки',
+    'main_line' => 'Основна линия',
+    'side_line' => 'Успоредна линия',
 ];

@@ -10,4 +10,7 @@ return [
     'period_present' => 'jelenig',
     'current_badge' => 'Jelenleg itt dolgozik',
     'achievements_label' => 'Eredmények',
+    'stops_label' => 'Megállók',
+    'main_line' => 'Fővonal',
+    'side_line' => 'Párhuzamos vonal',
 ];

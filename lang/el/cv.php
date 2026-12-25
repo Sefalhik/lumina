@@ -10,4 +10,7 @@ return [
     'period_present' => 'σήμερα',
     'current_badge' => 'Τρέχουσα θέση',
     'achievements_label' => 'Επιτεύγματα',
+    'stops_label' => 'Στάσεις',
+    'main_line' => 'Κύρια γραμμή',
+    'side_line' => 'Παράλληλη γραμμή',
 ];
