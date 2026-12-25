@@ -83,13 +83,22 @@ to the host: Safari's engine refuses one set for `localhost`), `SESSION_SECURE_C
 HTTPS like the dev server), `APP_ENV=testing` and `TELESCOPE_ENABLED=false` — see [What the suite tests: the build](#what-the-suite-tests-the-build).
 
 ### Three engines, one per run
-**The whole suite runs under Chromium, Firefox and WebKit, Safari's engine** (LUMN-121), side by side in CI,
-on every pull request and every commit of `main`. A version is cut on such a commit.
+**CI runs the suite under Chromium, Firefox and WebKit, Safari's engine** (LUMN-121), on two levels, decided by
+`scripts/e2e-jobs.js`: a pull request is waited for, a commit of `main` is not.
 
-**WebKit runs one test at a time in CI, in three jobs.** It draws without a graphics card there, and needs about
+| Event | Chromium | Firefox and WebKit |
+|---|---|---|
+| Pull request | the whole suite | the specs that depend on the engine: `ENGINE_SPECS` |
+| Commit of `main`, or by hand | the whole suite | the whole suite. A version is cut on such a commit |
+
+**A new spec joins `ENGINE_SPECS` when the browser decides what it checks** — a layout, a drawing, a font, an
+animation. A flaw in any other is seen on `main`, after the merge and before a version.
+
+**WebKit runs one test at a time in CI**, and the whole suite in three jobs. It draws without a graphics card there, and needs about
 two processors a test. Four tests at a time, as for the others, left it four frames in five seconds on
 2026-12-25: six tests failed and five needed a retry, none of them for a fault of the site. To see it on a fast
-machine, slow the container below with `--cpus=2`.
+machine, slow the container below with `--cpus=2`. A run with fewer workers prepares fewer sessions too
+(`slotsUsedBy()`): thirty-two of them, for the eight one worker uses, took longer than a test is given.
 
 A run has one engine, Chromium unless `E2E_BROWSER` names another; any other value is refused.
 

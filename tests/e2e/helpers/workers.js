@@ -87,6 +87,20 @@ export function slots() {
 }
 
 /**
+ * The slots a run uses: one per worker, from the first. A run may have fewer workers than there are servers,
+ * never more (LUMN-121): Safari's engine has one in CI, and preparing the others took longer than it had.
+ *
+ * @param {number} workers Playwright's config.workers
+ * @returns {number[]}
+ */
+export function slotsUsedBy(workers) {
+    if (!Number.isInteger(workers) || workers < 1 || workers > E2E_WORKERS) {
+        throw new RangeError(`No E2E environment for ${workers} workers: expected an integer from 1 to ${E2E_WORKERS}.`);
+    }
+    return slots().slice(0, workers);
+}
+
+/**
  * A slot outside the range would silently point a test at a server that was never started, or at
  * another worker's: refused rather than wrapped.
  *

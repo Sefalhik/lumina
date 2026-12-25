@@ -15,13 +15,13 @@ import {
     serverEnv,
     sessionFileFor,
     slots,
+    slotsUsedBy,
     TEMPLATE_DATABASE,
     templateEnv,
     urlFor,
 } from '../../tests/e2e/helpers/workers.js';
 import { ADMIN_SESSIONS } from '../../tests/e2e/helpers/auth.js';
 import config from '../../playwright.config.js';
-import { read } from './support/repository.js';
 
 /**
  * One environment per Playwright worker (LUMN-111). The browser suite proves the isolation from
@@ -56,6 +56,19 @@ describe('the slot mapping', () => {
             expect(urlFor(slot)).toBe(`http://localhost:${portFor(slot)}`);
         }
     });
+
+    it('prepares the slots a run uses, and those alone: one per worker, from the first', () => {
+        expect(slotsUsedBy(1)).toEqual([0]);
+        expect(slotsUsedBy(E2E_WORKERS - 1)).toEqual(slots().slice(0, -1));
+        expect(slotsUsedBy(E2E_WORKERS)).toEqual(slots());
+    });
+
+    it.each([[0], [-1], [E2E_WORKERS + 1], [1.5], ['1'], [Number.NaN], [undefined], [null]])(
+        'refuses %s workers: some would have no server, or no session on it',
+        (workers) => {
+            expect(() => slotsUsedBy(workers)).toThrow(RangeError);
+        },
+    );
 
     it('keeps one session file per slot and group, inside the gitignored .auth directory', () => {
         const files = slots().flatMap((slot) => ADMIN_SESSIONS.map((group) => sessionFileFor(group, slot)));
@@ -180,41 +193,6 @@ describe('the engine of a run (LUMN-121)', () => {
             expect(suite.use.userAgent).toContain(agent);
         },
     );
-
-    it('is each of them in turn in CI, the whole suite every time, one never hiding another', () => {
-        const job = read('.github/workflows/ci.yml').match(/^ {2}e2e:\n(?:(?: {4}.*)?\n)+/m)[0];
-
-        // Whole blocks, not lines picked out of them: a key lost above a line changes what the line means.
-        const engines =
-            job.match(/^ {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n {8}include:\n((?: {10}.+\n)+)/m)?.[1] ?? '';
-        const matrix = [
-            ...engines.matchAll(/^ {10}- browser: (.+)\n {12}check: (.+)\n(?: {12}options: (.+)\n)?/gm),
-        ].map(([, browser, check, options = '']) => ({ browser, check, options }));
-        // Every line of the block is one the reader understood: what it skipped would be a job nobody checks.
-        expect(matrix.reduce((lines, { options }) => lines + (options === '' ? 2 : 3), 0)).toBe(
-            engines.split('\n').length - 1,
-        );
-        expect([...new Set(matrix.map(({ browser }) => browser))]).toEqual(BROWSERS);
-        // The check the ruleset of main requires, by name: renamed, no pull request could ever be merged.
-        expect(matrix[0].check).toBe('E2E — Playwright');
-        expect(new Set(matrix.map(({ check }) => check)).size).toBe(matrix.length);
-
-        // An engine runs the whole suite in one job, or in as many parts as it says there are, each once.
-        for (const browser of BROWSERS) {
-            const parts = matrix.filter((entry) => entry.browser === browser).map(({ options }) => options);
-            const whole =
-                parts.length === 1 ? [''] : parts.map((_, index) => `--workers=1 --shard=${index + 1}/${parts.length}`);
-            expect(parts, browser).toEqual(whole);
-        }
-        expect(job).toContain('    name: ${{ matrix.check }}\n');
-        expect(job).toMatch(
-            /^ {6}- name: .+\n {8}run: npx playwright install --with-deps \$\{\{ matrix\.browser \}\}\n/m,
-        );
-        expect(job).toMatch(
-            /^ {6}- name: .+\n {8}env:\n {10}E2E_BROWSER: \$\{\{ matrix\.browser \}\}\n {8}run: npm run test:e2e -- \$\{\{ matrix\.options \}\}\n/m,
-        );
-        expect(job).not.toMatch(/continue-on-error|\|\| *true/);
-    });
 });
 
 describe('playwright.config.js', () => {

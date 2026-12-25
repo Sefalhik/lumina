@@ -21,6 +21,7 @@ jobs:
   php:
     name: PHP — PHPStan + PHPUnit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     services:
       postgres:
@@ -92,6 +93,7 @@ jobs:
   js:
     name: JS — ESLint + Stylelint + Vitest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,34 +117,34 @@ jobs:
         run: npm run test:unit:run
 
   # ─── E2E ──────────────────────────────────────────────────────────────────
-  # The whole suite, once per engine, side by side (LUMN-121): a version is cut on a commit of main whose
-  # CI is green, so every commit of main has to have been through the three. The name of the first is the
-  # check the ruleset requires. fail-fast is off: one engine failing says nothing of the others.
-  #
-  # Safari's engine draws without a graphics card here, and needs about two processors a test: four tests at a
-  # time left it one frame a second, and those that wait for one failed. One at a time, then, and the suite in
-  # three parts to make up for it. A part missing is tests nobody runs: e2e-workers.test.js counts them.
+  # Which browsers, and how much of the suite under each: scripts/e2e-jobs.js decides from the event, and is
+  # tested. A pull request runs the three engines, two of them on the specs that depend on the engine; a commit
+  # of main runs everything under the three, since a version is cut on it.
+  e2e-jobs:
+    name: E2E — Which browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Decide from the event
+        id: jobs
+        run: node scripts/e2e-jobs.js "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+
+  # Not after the PHP tests, so as not to wait for both in turn. fail-fast is off: one engine failing says
+  # nothing of the others.
   e2e:
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
-    needs: [php]
+    needs: [e2e-jobs]
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - browser: chromium
-            check: E2E — Playwright
-          - browser: firefox
-            check: E2E — Playwright, Firefox
-          - browser: webkit
-            check: E2E — Playwright, Safari 1/3
-            options: --workers=1 --shard=1/3
-          - browser: webkit
-            check: E2E — Playwright, Safari 2/3
-            options: --workers=1 --shard=2/3
-          - browser: webkit
-            check: E2E — Playwright, Safari 3/3
-            options: --workers=1 --shard=3/3
+        include: ${{ fromJSON(needs.e2e-jobs.outputs.jobs) }}
 
     services:
       postgres:
@@ -208,7 +210,10 @@ jobs:
       - name: Build assets
         run: npm run build
 
+      # Under a minute, unless the servers of the system packages stop answering: red, then, and run again
+      # by hand. Not retried here: apt killed halfway may leave its lock behind.
       - name: Install Playwright browsers
+        timeout-minutes: 5
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Generate application key
@@ -225,6 +230,7 @@ jobs:
   dependency-review:
     name: Security — Dependency review
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # The action compares a branch with its base, so it has nothing to compare on a push to
     # main or on a manual run.
     if: github.event_name == 'pull_request'

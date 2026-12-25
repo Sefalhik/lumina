@@ -1,9 +1,9 @@
 import { test as setup } from './helpers/test.js';
 import { ADMIN_SESSIONS } from './helpers/auth.js';
-import { sessionFileFor, slots, urlFor } from './helpers/workers.js';
+import { sessionFileFor, slotsUsedBy, urlFor } from './helpers/workers.js';
 
 /**
- * Creates one isolated server-side admin session per group of specs, on every worker slot's server.
+ * Creates one isolated server-side admin session per group of specs, on the server of every slot the run uses.
  *
  * Separate browser contexts are not enough: two contexts built from the same
  * storageState send the same laravel_session cookie and therefore share one
@@ -20,9 +20,9 @@ import { sessionFileFor, slots, urlFor } from './helpers/workers.js';
  * `php artisan serve` handles one request at a time — nothing to gain — and /e2e/admin-auth runs
  * User::firstOrCreate: two concurrent calls on one database could both try to create the admin.
  */
-setup('create admin sessions on every slot', async ({ browser }) => {
+setup('create admin sessions on every slot', async ({ browser }, { config }) => {
     await Promise.all(
-        slots().map(async (slot) => {
+        slotsUsedBy(config.workers).map(async (slot) => {
             for (const group of ADMIN_SESSIONS) {
                 // An explicit baseURL: this setup runs in one worker and prepares all of them.
                 const context = await browser.newContext({ baseURL: urlFor(slot) });

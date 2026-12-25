@@ -32,6 +32,33 @@ export const yamlUnder = (directory, root = REPOSITORY) =>
 export const workflows = () => yamlUnder('.github/workflows');
 
 /**
+ * The jobs of a workflow and the minutes each is given, null when it says nothing (LUMN-121). A line of
+ * `jobs:` it cannot read is refused: a job it passed over would be one nobody holds to a limit.
+ *
+ * @param {string} workflow
+ * @returns {{ job: string, minutes: number | null }[]}
+ */
+export function jobLimits(workflow) {
+    const jobs = [];
+    let inside = false;
+    for (const line of workflow.split('\n')) {
+        if (/^[^\s#]/.test(line)) {
+            inside = line === 'jobs:';
+        } else if (inside && /^ {1,3}[^\s#]/.test(line)) {
+            const job = /^ {2}([\w-]+):$/.exec(line)?.[1];
+            if (job === undefined) throw new Error(`Not a job this reader knows: "${line}".`);
+            jobs.push({ job, minutes: null });
+        } else if (inside && /^ {4}timeout-minutes:/.test(line)) {
+            const minutes = /^ {4}timeout-minutes: (\d+)$/.exec(line)?.[1];
+            if (minutes === undefined) throw new Error(`Not a number of minutes: "${line}".`);
+            jobs.at(-1).minutes = Number(minutes);
+        }
+    }
+    if (jobs.length === 0) throw new Error('No job in this workflow.');
+    return jobs;
+}
+
+/**
  * renovate.json5 is a JavaScript object literal as far as the tests need it: comments, trailing
  * commas and unquoted keys. Evaluated in an empty context, it reaches nothing of this process.
  *

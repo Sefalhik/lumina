@@ -11,7 +11,7 @@ import { ADMIN_SESSION } from './helpers/auth.js';
 test.use({ adminSession: ADMIN_SESSION }); // never storageState: see below
 ```
 
-The sessions are created once by `tests/e2e/auth.setup.js` via `GET /e2e/admin-auth` (helper route in `routes/e2e.php`, loaded in `local` and `testing` only), **on every slot's server**: a session exists only in the database that created it. They land in `tests/e2e/.auth/slot-<n>/<group>.json`, gitignored.
+The sessions are created once by `tests/e2e/auth.setup.js` via `GET /e2e/admin-auth` (helper route in `routes/e2e.php`, loaded in `local` and `testing` only), **on the server of every slot the run uses**: a session exists only in the database that created it. They land in `tests/e2e/.auth/slot-<n>/<group>.json`, gitignored.
 
 **A spec never sets `storageState` itself.** `test.use({ storageState })` does not feed the slot-aware fixture of `helpers/test.js`, it *replaces* it — and sends the test to a session that exists in no slot's database. The first version of LUMN-111 did exactly that: every admin spec landed on the login page, while a diagnostic that opened the same files directly found all sixteen sessions valid. The Vitest guard refuses `storageState` in a spec.
 
