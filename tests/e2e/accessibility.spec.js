@@ -9,13 +9,15 @@ const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 // admin cards animate everything for 300 ms (`transition-all`), and the steampunk scan read a card
 // still half Sprawl, at 4.33:1 — under load only (found on LUMN-103).
 function axeCheck(page) {
-    return new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa'])
-        // Purely decorative elements (aria-hidden, data-a11y-role="decorative") are WCAG-exempt
-        // from contrast requirements. axe-core still scans visually-rendered elements regardless
-        // of aria-hidden, so we exclude them explicitly.
-        .exclude('[data-a11y-role="decorative"]')
-        .analyze();
+    return (
+        new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa'])
+            // Purely decorative elements (aria-hidden, data-a11y-role="decorative") are WCAG-exempt
+            // from contrast requirements. axe-core still scans visually-rendered elements regardless
+            // of aria-hidden, so we exclude them explicitly.
+            .exclude('[data-a11y-role="decorative"]')
+            .analyze()
+    );
 }
 
 function formatViolations(results) {
@@ -157,32 +159,29 @@ test.describe('Accessibility — home page, mobile menu open', () => {
     }
 });
 
-test.describe('Accessibility — CV page', () => {
-    // E2eExperienceSeeder guarantees a seeded position, so the scan sees the
-    // real timeline markup — period, "still there" badge, headings — rather than
-    // the empty state, which would pass while checking nothing.
-    for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/cv');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-
-            expect(formatViolations(await axeCheck(page))).toEqual([]);
-        });
-    }
-});
-
-test.describe('Accessibility — legal page', () => {
+test.describe('Accessibility — legal page and CV page', () => {
     // A long text, read on a phone as much as on a desk: both layouts are scanned, and no contrast may be
     // left undecided in the page's own content — "incomplete" is a check that did not happen (LUMN-123).
     // "On a section": its entry is marked in the contents, a tint that only exists then. The verdict is
     // asked of the contents alone: scrolled, some paragraph is always half under the translucent header,
     // where axe cannot decide — and the other scans have judged it.
+    //
+    // The CV page (LUMN-175) has the same contents beside the same kind of text, and its map on top of them,
+    // which shows from 1280 pixels. Its positions are E2eExperienceSeeder's: without them the scan would see
+    // the empty state, and pass while checking nothing.
     for (const [screen, viewport, path, decided, atLeast] of [
         ['desktop', { width: 1280, height: 720 }, '/fr/legal', '#main-content', 50],
         ['desktop, on a section', { width: 1280, height: 720 }, '/fr/legal#browser', '[data-section-spy]', 10],
         ['phone', { width: 390, height: 844 }, '/fr/legal', '#main-content', 50],
+        ['CV, desktop', { width: 1440, height: 900 }, '/fr/cv', '#main-content', 60],
+        [
+            'CV, desktop, on a position',
+            { width: 1440, height: 900 },
+            '/fr/cv#e2e-meridian-2015',
+            '[data-section-spy]',
+            16,
+        ],
+        ['CV, phone', { width: 390, height: 844 }, '/fr/cv', '#main-content', 60],
     ]) {
         for (const theme of THEMES) {
             test(`WCAG 2.1 AA — ${screen}, theme: ${theme}`, async ({ page }) => {
@@ -194,7 +193,17 @@ test.describe('Accessibility — legal page', () => {
                 await expect(page.locator('main [aria-current="location"]')).toHaveCount(path.includes('#') ? 1 : 0);
                 // The tint fades in: judged half drawn, its contrast would be nobody's.
                 await expect
-                    .poll(() => page.locator('main').evaluate((main) => main.getAnimations({ subtree: true }).length))
+                    .poll(() =>
+                        page
+                            .locator('main')
+                            .evaluate(
+                                (main) =>
+                                    main
+                                        .getAnimations({ subtree: true })
+                                        .filter((animation) => animation.effect.getTiming().iterations !== Infinity)
+                                        .length,
+                            ),
+                    )
                     .toBe(0);
 
                 const results = await axeCheck(page);
@@ -205,7 +214,10 @@ test.describe('Accessibility — legal page', () => {
                     .withRules(['color-contrast'])
                     .analyze();
                 expect(
-                    contrast.incomplete.flatMap((rule) => rule.nodes.map((node) => node.html.substring(0, 120))),
+                    contrast.incomplete
+                        .flatMap((rule) => rule.nodes.map((node) => node.html.substring(0, 120)))
+                        // Drawn in an SVG, where axe never decides: cv.spec.js measures it.
+                        .filter((html) => !html.startsWith('<text class="cv-map-')),
                 ).toEqual([]);
                 // The premise: the text was judged, not skipped.
                 expect(contrast.passes.flatMap((rule) => rule.nodes).length).toBeGreaterThan(atLeast);
@@ -221,6 +233,7 @@ test.describe('Accessibility — animations stopped', () => {
     const PAGES = [
         ['home page', '/fr/'],
         ['legal page', '/fr/legal'],
+        ['CV page', '/fr/cv'],
         ['login page', '/fr/login'],
     ];
 

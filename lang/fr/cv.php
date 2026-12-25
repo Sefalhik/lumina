@@ -15,4 +15,9 @@ return [
     'current_badge' => 'En poste',
 
     'achievements_label' => 'Réalisations',
+
+    // The map and the line beside the positions (LUMN-175).
+    'stops_label' => 'Les arrêts',
+    'main_line' => 'Ligne principale',
+    'side_line' => 'En parallèle',
 ];

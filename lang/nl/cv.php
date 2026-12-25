@@ -10,4 +10,7 @@ return [
     'period_present' => 'heden',
     'current_badge' => 'Huidige functie',
     'achievements_label' => 'Resultaten',
+    'stops_label' => 'De haltes',
+    'main_line' => 'Hoofdlijn',
+    'side_line' => 'Zijlijn',
 ];

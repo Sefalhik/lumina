@@ -55,6 +55,36 @@ database, all or none, and never touches one that is there. Two consequences:
 Positions are written in the order they were created, because two that start the same month are told
 apart by their `id`: [Ordering lives in two places](#ordering-lives-in-two-places-deliberately).
 
+## The page
+
+A career is drawn as the map of a railway line (LUMN-175). Three parts, all Blade, no island:
+
+| Part | Component | Shown |
+|---|---|---|
+| the map | `<x-cv.map>` | from 1280 pixels, two to nine positions |
+| the upright line | `<x-cv.stop>` | always; sticky beside the positions from 1024 pixels |
+| the positions | `<x-cv.position>` | always |
+
+**Which line a position is on is computed, never entered.** One that was still held when a later one
+started has a line of its own; a shared month is a handover, not an overlap. `CvLineMap` decides, gives
+every coordinate, and knows neither the request nor the clock. The view writes them as SVG attributes: the
+security policy refuses `style`.
+
+**The map is a double.** It is `aria-hidden` and out of the keyboard's way; the upright line is the
+navigation, and says "in parallel" in words. Anything added to the map alone is unknown to a screen reader.
+
+**What the form's text becomes** (`CvService`): paragraphs are separated by a blank line, and the first
+one is the hook when others follow it. Each line of the achievements is one, with or without its dash.
+
+**Durations come from ICU**, plurals included, hence `ext-intl` in `composer.json`. Both months count, as on
+LinkedIn: the two pages are read side by side. Maltese and Irish are partly abbreviated: ICU has no more.
+
+**The names of the map use the body font**, the same in the three themes: with Neon Noir's, two of them would
+touch. Longer than three lines of 17 characters, a name is cut there, and whole in the line beside.
+
+The position being read is marked by `utils/section-spy.js`, shared with the legal page: `aria-current` on
+the entry, `data-reading` on the section.
+
 ## A null `ended_at` means "still in this position"
 
 A business state, not missing data. It is named rather than implied: `isCurrent()`,
@@ -92,9 +122,9 @@ sites in `app/` still repeat it (auth, 2FA, homepage, identity) — pre-existing
 ## Query cost
 
 The CV page issues **one query for the positions**, whatever their number — the model has no
-relation, so nothing can be lazily loaded. `ExperienceTest` pins this as an *invariance* rather
-than a fixed count, so the guard survives LUMN-19 adding a second section. A relation added later is
-loaded ahead, or it throws: [Database](database.md#relations-are-loaded-ahead).
+relation, so nothing can be lazily loaded. `CvPageTest` pins the two queries of the page with one, two and
+twelve positions: a second section (LUMN-19) changes that number knowingly, and it still may not follow
+the rows. A relation added later is loaded ahead, or it throws: [Database](database.md#relations-are-loaded-ahead).
 
 The weight is elsewhere: **~94 KB of JSON per row** once `cms:translate` has run, since
 `spatie/laravel-translatable` stores all twenty-four locales in one column and the page loads them

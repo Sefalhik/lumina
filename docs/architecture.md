@@ -40,7 +40,7 @@ the development server runs, and where the fonts come from.
 | `app/Services/Smoke/` | `deploy:smoke` — probes a deployed environment from the outside; see `docs/smoke-tests/README.md` |
 | `app/Services/SiteIdentityService.php` | Filters the `SiteIdentity` row into renderable links — footer and homepage hero today, `sameAs` next |
 | `app/Services/LegalNoticeService.php`, `app/Services/Privacy/`, `app/Http/Middleware/PruneExpiredData.php` | The facts of the legal page (`Public/LegalController`), and the deletion of a visitor's traces once their time is up — [Privacy](privacy.md) |
-| `app/Services/CvService.php` | **CV read side** — shapes `Experience` records into renderable rows. Takes a collection rather than querying, so it stays unit-testable without a database |
+| `app/Services/CvService.php`, `app/Services/CvLineMap.php` | **CV read side** — shape `Experience` records into rows, and into [the map](cv-timeline.md#the-page). Neither queries |
 | `app/Services/ExperienceService.php` | **CV write side** — applies an admin submission onto an `Experience`, keeps it, gives it its slug. Reads `$translatable` from the model. Also shapes the admin index (`adminRows()`) |
 | `app/Models/SiteIdentity.php` | Single-row site identity. **Nothing is translated**, `job_title` included — it is a `sameAs` cross-reference key (LUMN-15) |
 | `app/Models/Experience.php` | One position in the CV timeline. Partially translated: prose only — `job_title` is a cross-reference key, not prose |

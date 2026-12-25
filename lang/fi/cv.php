@@ -10,4 +10,7 @@ return [
     'period_present' => 'nykyhetki',
     'current_badge' => 'Nykyinen työpaikka',
     'achievements_label' => 'Saavutukset',
+    'stops_label' => 'Pysäkit',
+    'main_line' => 'Pääreitti',
+    'side_line' => 'Sivureitti',
 ];

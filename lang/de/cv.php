@@ -10,4 +10,7 @@ return [
     'period_present' => 'heute',
     'current_badge' => 'Aktuell',
     'achievements_label' => 'Leistungen',
+    'stops_label' => 'Die Haltestellen',
+    'main_line' => 'Hauptlinie',
+    'side_line' => 'Parallele Linie',
 ];

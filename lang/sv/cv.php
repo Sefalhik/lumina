@@ -10,4 +10,7 @@ return [
     'period_present' => 'nuvarande',
     'current_badge' => 'Aktuell',
     'achievements_label' => 'Resultat',
+    'stops_label' => 'Hållplatser',
+    'main_line' => 'Huvudlinje',
+    'side_line' => 'Parallell linje',
 ];

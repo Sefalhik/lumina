@@ -117,7 +117,7 @@ class ExportExperiencesTest extends TestCase
         $this->position(['slug' => 'current', 'employer' => 'Current', 'started_at' => '2025-01-01', 'ended_at' => null, 'location' => null, 'description' => null, 'achievements' => null]);
         $this->position(['slug' => 'twin-one', 'employer' => 'Twin one', 'started_at' => '2020-01-01']);
         $this->position(['slug' => 'twin-two', 'employer' => 'Twin two', 'started_at' => '2020-01-01']);
-        $timeline = fn (): array => (new CvService)->timeline(Experience::mostRecentFirst()->get());
+        $timeline = fn (): array => app(CvService::class)->timeline(Experience::mostRecentFirst()->get(), today());
         $here = $timeline();
         $this->assertSame(['Current', 'Twin two', 'Twin one'], array_column($here, 'employer'));
 

@@ -10,4 +10,7 @@ return [
     'period_present' => 'prezent',
     'current_badge' => 'În prezent',
     'achievements_label' => 'Realizări',
+    'stops_label' => 'Stațiile',
+    'main_line' => 'Linia principală',
+    'side_line' => 'În paralel',
 ];

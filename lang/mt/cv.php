@@ -10,4 +10,7 @@ return [
     'period_present' => 'llum',
     'current_badge' => 'Fil-kariga',
     'achievements_label' => 'Kisbiet',
+    'stops_label' => 'Il-fermati',
+    'main_line' => 'Linja prinċipali',
+    'side_line' => 'Linja parallela',
 ];
