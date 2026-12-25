@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_WORKERS, e2eMode, modeNotice, portFor, serverEnv, slots, urlFor } from './tests/e2e/helpers/workers.js';
+import { E2E_WORKERS, e2eBrowser, e2eMode, modeNotice, portFor, serverEnv, slots, urlFor } from './tests/e2e/helpers/workers.js';
 
 // Said once, by the runner: its workers load this file too (LUMN-106). Read here rather than in the
 // preflight, so that `npm run test:e2e`, which runs no preflight, announces it as well.
@@ -9,6 +9,14 @@ if (process.env.TEST_WORKER_INDEX === undefined) {
         console.warn(notice);
     }
 }
+
+// One engine per run, Chromium unless E2E_BROWSER names another (LUMN-121). CI runs one job for each.
+const browser = e2eBrowser();
+const { [browser]: device } = {
+    chromium: devices['Desktop Chrome'],
+    firefox: devices['Desktop Firefox'],
+    webkit: devices['Desktop Safari'],
+};
 
 export default defineConfig({
     testDir: './tests/e2e',
@@ -48,14 +56,9 @@ export default defineConfig({
         {
             name: 'setup',
             testMatch: /auth\.setup\.js/,
+            // The engine of the run: a job installs no other.
+            use: { browserName: browser },
         },
-        {
-            name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
-            dependencies: ['setup'],
-        },
-        // Uncomment to test additional browsers:
-        // { name: 'firefox', use: { ...devices['Desktop Firefox'] }, dependencies: ['setup'] },
-        // { name: 'webkit',  use: { ...devices['Desktop Safari']  }, dependencies: ['setup'] },
+        { name: browser, use: { ...device }, dependencies: ['setup'] },
     ],
 });

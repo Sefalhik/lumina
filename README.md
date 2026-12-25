@@ -268,5 +268,5 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every PR targeting 
 |-----|-----------|
 | PHP | PHPStan (app level 8 + tests level 5) → PHPUnit + PCOV coverage (80% threshold enforced) |
 | JS | ESLint → Stylelint → Vitest |
-| E2E | Playwright Chromium against a dedicated `cardascia_it_e2e` PostgreSQL database |
+| E2E | Playwright under Chromium, Firefox and WebKit against a dedicated `cardascia_it_e2e` PostgreSQL database |
 | Security | On pull requests: fails when the change introduces a dependency with a known vulnerability |

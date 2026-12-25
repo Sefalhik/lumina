@@ -78,9 +78,40 @@ open connections.
 static file and not `/up`: `/up` reads the database, the slots' databases do not exist yet when the
 servers start, and Playwright only accepts a status from 200 to 403 as "ready".
 
-Each server gets `DB_DATABASE` and `APP_URL` of its slot, plus `SESSION_DOMAIN=localhost` and
-`SESSION_SECURE_COOKIE=false` (HTTP — not HTTPS like the dev server), `APP_ENV=testing` and
-`TELESCOPE_ENABLED=false` — see [What the suite tests: the build](#what-the-suite-tests-the-build).
+Each server gets `DB_DATABASE` and `APP_URL` of its slot, plus `SESSION_DOMAIN=null` (the cookie belongs
+to the host: Safari's engine refuses one set for `localhost`), `SESSION_SECURE_COOKIE=false` (HTTP — not
+HTTPS like the dev server), `APP_ENV=testing` and `TELESCOPE_ENABLED=false` — see [What the suite tests: the build](#what-the-suite-tests-the-build).
+
+### Three engines, one per run
+**The whole suite runs under Chromium, Firefox and WebKit, Safari's engine** (LUMN-121): one CI job each,
+side by side, on every pull request and every commit of `main`. A version is cut on such a commit.
+
+A run has one engine, Chromium unless `E2E_BROWSER` names another; any other value is refused.
+
+```bash
+npm run test:e2e                                                       # Chromium
+npx playwright install firefox && E2E_BROWSER=firefox npm run test:e2e
+```
+
+**WebKit on Fedora needs a container**: Playwright builds it for Ubuntu, with system libraries Fedora does
+not have. Podman runs the engine alone, without root; the servers, the databases and the specs stay on the
+machine, and Playwright talks to it over a local port. The tag of the image is the installed version of
+Playwright (`npx playwright --version`): another one is refused.
+
+```bash
+podman run -d --rm --name lumina-webkit --network host --ipc=host --security-opt label=disable \
+  -v "$PWD/node_modules:/w/node_modules:ro" -w /w mcr.microsoft.com/playwright:v<version>-noble \
+  node node_modules/playwright/cli.js run-server --port 3999 --host 127.0.0.1
+E2E_BROWSER=webkit PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3999/ npm run test:e2e
+podman stop lumina-webkit
+```
+
+**WebKit is not an iPhone.** It shares Safari's engine, not its keyboard, its bars that come and go, nor its
+gestures: a real phone is still worth a look before a version that changes the layout.
+
+What the first run found, on 2026-12-25: a flaw of the site — the closed menu shown for 0.2 s when the
+window narrows under 1024 pixels —, and three tests written for Chromium. **Measure what the engine must do,
+not how Chromium does it**: a smooth scroll is fifty positions there and three in WebKit.
 
 ### What the suite tests: the build
 **The pages under test are the compiled build, served by an application that knows it is under

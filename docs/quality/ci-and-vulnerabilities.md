@@ -21,14 +21,14 @@ from the Actions tab, or with `gh workflow run ci.yml --ref <branch>`.
 |-----|-------|
 | `PHP — PHPStan + PHPUnit` | setup-php from `.php-version` (pcov) → composer install → key:generate → Rector (`--dry-run`) → Pint → PHPStan app (level 8, cognitive complexity included) → PHPStan tests (level 5) → `composer test:coverage` (80% threshold enforced) |
 | `JS — ESLint + Stylelint + Vitest` | Node from `.nvmrc` → npm ci → ESLint → Stylelint → Vitest |
-| `E2E — Playwright` | setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → Playwright Chromium → key:generate → `npm run test:e2e` |
+| `E2E — Playwright`, then `…, Firefox` and `…, Safari` | one job per engine, the whole suite each time — [Three engines, one per run](../testing/playwright-environments.md#three-engines-one-per-run): setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → the browser of the job → key:generate → `npm run test:e2e` |
 | `Security — Dependency review` | pull requests only → fails when the PR introduces a package with a known vulnerability, severity high or worse |
 
 **PostgreSQL** : each PHP-dependent job spins up its own `postgres:18` service — the version production runs, see [The PostgreSQL version](../deployment/postgresql-version.md). The PHP job uses `cardascia_it_test`; the E2E job uses `cardascia_it_e2e`. The workflow sets `DB_PORT: 5432` which overrides the phpunit.xml default (5433).
 
 **Coverage** : `coverage: pcov` in the PHP job + `composer test:coverage` enforces the 80% line coverage threshold in CI, not just locally.
 
-**E2E drivers** : the job used to force `SESSION_DRIVER: file`, `CACHE_STORE: file`, `QUEUE_CONNECTION: sync` and `APP_MAINTENANCE_DRIVER: file`, because `.env.example` put them all on Redis and this job has no Redis server — which made CI the one place running a different session driver from development. Since 2026-09-14 all four read `database`/`database`/`sync`/`file` straight from `.env.example`, and the overrides were removed rather than updated: restating a value that already matches is how the two drift apart again. Only `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE`, `APP_URL`, the `DB_*` block and `ANTHROPIC_API_KEY` are still overridden.
+**E2E drivers** : the job used to force `SESSION_DRIVER: file`, `CACHE_STORE: file`, `QUEUE_CONNECTION: sync` and `APP_MAINTENANCE_DRIVER: file`, because `.env.example` put them all on Redis and this job has no Redis server — which made CI the one place running a different session driver from development. Since 2026-09-14 all four read `database`/`database`/`sync`/`file` straight from `.env.example`, and the overrides were removed rather than updated: restating a value that already matches is how the two drift apart again. Only `SESSION_SECURE_COOKIE`, `APP_URL`, the `DB_*` block and `ANTHROPIC_API_KEY` are still overridden.
 
 **`needs: [php]`** on the E2E job : no point running the full browser suite if the backend is already broken.
 

@@ -5,8 +5,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+    BROWSERS,
     databaseFor,
     E2E_WORKERS,
+    e2eBrowser,
     e2eMode,
     modeNotice,
     portFor,
@@ -19,6 +21,7 @@ import {
 } from '../../tests/e2e/helpers/workers.js';
 import { ADMIN_SESSIONS } from '../../tests/e2e/helpers/auth.js';
 import config from '../../playwright.config.js';
+import { read } from './support/repository.js';
 
 /**
  * One environment per Playwright worker (LUMN-111). The browser suite proves the isolation from
@@ -121,6 +124,84 @@ describe('what the servers serve (LUMN-106)', () => {
             expect(serverEnv(0, env).TELESCOPE_ENABLED).toBe('false');
         }
         expect(templateEnv().TELESCOPE_ENABLED).toBe('false');
+    });
+});
+
+describe('the engine of a run (LUMN-121)', () => {
+    it.each([[{}], [{ E2E_BROWSER: '' }]])('is Chromium unless asked otherwise: %j', (env) => {
+        expect(e2eBrowser(env)).toBe('chromium');
+    });
+
+    it.each(BROWSERS)('is %s when E2E_BROWSER names it', (browser) => {
+        expect(e2eBrowser({ E2E_BROWSER: browser })).toBe(browser);
+    });
+
+    it.each([['safari'], ['Firefox'], ['chrome'], [' webkit'], ['webkit '], ['chromium,firefox'], ['all']])(
+        'refuses E2E_BROWSER=%j rather than run Chromium under another name',
+        (value) => {
+            expect(() => e2eBrowser({ E2E_BROWSER: value })).toThrow(/E2E_BROWSER .*chromium, firefox, webkit/);
+        },
+    );
+
+    it('leaves the session cookie to the host: Safari refuses one set for "localhost"', () => {
+        expect(serverEnv(0, {}).SESSION_DOMAIN).toBe('null');
+        expect(templateEnv().SESSION_DOMAIN).toBe('null');
+    });
+
+    // What the config does with it is only visible from outside: it reads the environment once, when loaded.
+    it.each([
+        [undefined, 'chromium', 'Chrome/'],
+        ['firefox', 'firefox', 'Firefox/'],
+        ['webkit', 'webkit', 'Version/'],
+    ])(
+        'runs one project, with its device, and prepares the sessions with the same engine: %s',
+        (asked, browser, agent) => {
+            const env = { ...process.env, E2E_BROWSER: asked ?? '' };
+            const printed = spawnSync(
+                process.execPath,
+                [
+                    '--input-type=module',
+                    '-e',
+                    `const { default: { projects } } = await import(${JSON.stringify(path.join(root, 'playwright.config.js'))});
+                console.log(JSON.stringify(projects.map(({ name, use, dependencies }) => ({ name, use, dependencies }))));`,
+                ],
+                { cwd: root, encoding: 'utf8', env },
+            );
+
+            expect(printed.stderr).toBe('');
+            const [setup, suite, ...others] = JSON.parse(printed.stdout);
+            expect(others).toEqual([]);
+            expect(setup).toMatchObject({ name: 'setup', use: { browserName: browser } });
+            expect(suite).toMatchObject({
+                name: browser,
+                dependencies: ['setup'],
+                use: { defaultBrowserType: browser },
+            });
+            expect(suite.use.userAgent).toContain(agent);
+        },
+    );
+
+    it('is each of them in turn in CI, the whole suite every time, one never hiding another', () => {
+        const job = read('.github/workflows/ci.yml').match(/^ {2}e2e:\n(?:(?: {4}.*)?\n)+/m)[0];
+
+        // Whole blocks, not lines picked out of them: a key lost above a line changes what the line means.
+        const engines =
+            job.match(/^ {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n {8}include:\n((?: {10}.+\n)+)/m)?.[1] ?? '';
+        const matrix = [...engines.matchAll(/^ {10}- browser: (.+)\n {12}check: (.+)$/gm)].map(
+            ([, browser, check]) => ({ browser, check }),
+        );
+        expect(matrix.map(({ browser }) => browser)).toEqual(BROWSERS);
+        // The check the ruleset of main requires, by name: renamed, no pull request could ever be merged.
+        expect(matrix[0].check).toBe('E2E — Playwright');
+        expect(new Set(matrix.map(({ check }) => check)).size).toBe(BROWSERS.length);
+        expect(job).toContain('    name: ${{ matrix.check }}\n');
+        expect(job).toMatch(
+            /^ {6}- name: .+\n {8}run: npx playwright install --with-deps \$\{\{ matrix\.browser \}\}\n/m,
+        );
+        expect(job).toMatch(
+            /^ {6}- name: .+\n {8}env:\n {10}E2E_BROWSER: \$\{\{ matrix\.browser \}\}\n {8}run: npm run test:e2e\n/m,
+        );
+        expect(job).not.toMatch(/continue-on-error|\|\| *true/);
     });
 });
 

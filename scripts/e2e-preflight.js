@@ -9,14 +9,15 @@
 //   1. by default             → public/build/manifest.json must be newer than every build input,
 //                               whether or not a Vite dev server runs: the build is what is tested (LUMN-106)
 //   2. E2E_DEV_SERVER=1       → the Vite dev server public/hot names must be listening
-//   3. always                 → the Chromium build the installed Playwright expects must be on disk
+//   3. always                 → the browser build the installed Playwright expects must be on disk: Chromium's,
+//                               or the one E2E_BROWSER names (LUMN-121)
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { e2eMode } from '../tests/e2e/helpers/workers.js';
+import { e2eBrowser, e2eMode } from '../tests/e2e/helpers/workers.js';
 
 // Everything Vite reads when it builds. Blade views belong here: Tailwind scans them for class
 // names, so editing a view can change the compiled CSS. package-lock.json belongs here too: a
@@ -186,14 +187,15 @@ function checkBuild(root) {
  * local run, possibly days later.
  *
  * @param {string} dryRunOutput
+ * @param {string} browser  the engine of the run, as Playwright names it
  * @param {(path: string) => boolean} [exists]
  * @returns {string[]}
  */
-export function checkBrowsers(dryRunOutput, exists = existsSync) {
+export function checkBrowsers(dryRunOutput, browser, exists = existsSync) {
     const locations = parseInstallLocations(dryRunOutput);
     if (locations.length === 0) {
         return [
-            'Could not read the browser locations from `playwright install --dry-run chromium`.\n  → check that `npm ci` has been run.',
+            `Could not read the browser locations from \`playwright install --dry-run ${browser}\`.\n  → check that \`npm ci\` has been run.`,
         ];
     }
 
@@ -204,7 +206,7 @@ export function checkBrowsers(dryRunOutput, exists = existsSync) {
     return [
         'The installed Playwright expects a browser build that is not on disk:\n' +
             `${missing.map((location) => `    ${location}`).join('\n')}\n` +
-            '  → run `npx playwright install chromium`.',
+            `  → run \`npx playwright install ${browser}\`.`,
     ];
 }
 
@@ -216,21 +218,26 @@ export function checkBrowsers(dryRunOutput, exists = existsSync) {
  * @returns {Promise<string[]>}
  */
 export async function preflight(root, env = process.env) {
-    // The mode the servers will run in, read by the same function (tests/e2e/helpers/workers.js):
+    // The mode the servers will run in and the engine of the run, read by the same functions (tests/e2e/helpers/workers.js):
     // the preflight checking one kind of assets while the servers serve the other is the seam to avoid.
     let mode;
+    let browser;
     try {
         mode = e2eMode(env);
+        browser = e2eBrowser(env);
     } catch (error) {
         return [error.message];
     }
 
-    const dryRun = spawnSync(join(root, 'node_modules', '.bin', 'playwright'), ['install', '--dry-run', 'chromium'], {
+    const dryRun = spawnSync(join(root, 'node_modules', '.bin', 'playwright'), ['install', '--dry-run', browser], {
         cwd: root,
         encoding: 'utf8',
     });
 
-    return [...(await checkAssets(root, mode)), ...checkBrowsers(`${dryRun.stdout ?? ''}${dryRun.stderr ?? ''}`)];
+    return [
+        ...(await checkAssets(root, mode)),
+        ...checkBrowsers(`${dryRun.stdout ?? ''}${dryRun.stderr ?? ''}`, browser),
+    ];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

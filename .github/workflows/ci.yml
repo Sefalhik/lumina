@@ -115,10 +115,23 @@ jobs:
         run: npm run test:unit:run
 
   # ─── E2E ──────────────────────────────────────────────────────────────────
+  # The whole suite, once per engine, side by side (LUMN-121): a version is cut on a commit of main whose
+  # CI is green, so every commit of main has to have been through the three. The name of the first is the
+  # check the ruleset requires. fail-fast is off: one engine failing says nothing of the others.
   e2e:
-    name: E2E — Playwright
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     needs: [php]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            check: E2E — Playwright
+          - browser: firefox
+            check: E2E — Playwright, Firefox
+          - browser: webkit
+            check: E2E — Playwright, Safari
 
     services:
       postgres:
@@ -149,7 +162,6 @@ jobs:
       # override made CI the one place exercising a different session driver than
       # development. Since 2026-09-14 those four all read database/database/sync/file
       # straight from .env.example, so restating them would only re-open the gap.
-      SESSION_DOMAIN: localhost
       SESSION_SECURE_COOKIE: 'false'
       ANTHROPIC_API_KEY: test_key
 
@@ -186,7 +198,7 @@ jobs:
         run: npm run build
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Generate application key
         run: |
@@ -194,6 +206,8 @@ jobs:
           php artisan key:generate --force
 
       - name: Run Playwright E2E tests
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
         run: npm run test:e2e
 
   # ─── Security ─────────────────────────────────────────────────────────────

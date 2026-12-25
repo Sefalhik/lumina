@@ -89,6 +89,57 @@ test.describe('nothing in the header touches anything else, at any width', () =>
     });
 });
 
+test('a window made narrower, or a tablet turned, never shows the closed menu on its way', async ({ page }) => {
+    // LUMN-121. Under 1024 pixels the panel closes: animated, it stayed 0.2 s in the flow of the bar, 89 pixels
+    // taller, and Safari showed it fading. Too short to be met by a test that measures once.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, '/fr/', 'sprawl');
+    await page.evaluate(() => {
+        const header = document.querySelector('body > header');
+        const held = document.querySelector('[data-header-menu] a');
+        window.headerFrames = [];
+        const watch = () => {
+            window.headerFrames.push({
+                width: window.innerWidth,
+                height: Math.round(header.getBoundingClientRect().height),
+                shown: held.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+            });
+            requestAnimationFrame(watch);
+        };
+        watch();
+    });
+
+    await page.setViewportSize({ width: 768, height: 800 });
+    // Every frame of the narrow window, for longer than the animation lasted.
+    const narrow = () => page.evaluate(() => window.headerFrames.filter(({ width }) => width === 768));
+    await page.waitForTimeout(400);
+    await expect.poll(async () => (await narrow()).length).toBeGreaterThan(5);
+    const frames = await narrow();
+
+    expect(new Set(frames.map(({ height }) => height))).toEqual(new Set([64]));
+    expect(frames.filter(({ shown }) => shown)).toEqual([]);
+});
+
+test('the menu opens with its animation, and closes at once', async ({ page }) => {
+    // The other side of the rule above: without the animation at all, nothing would ever linger either.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, '/fr/', 'sprawl');
+    const panel = page.locator('[data-header-menu]');
+    // What the browser starts to play, asked in the same breath as the gesture: it lasts 0.2 s.
+    const started = (gesture) =>
+        panel.evaluate((element, name) => {
+            const button = document.querySelector('header button[aria-label="Menu"]');
+            button[name]();
+            return element.getAnimations().length;
+        }, gesture);
+
+    expect(await started('focus')).toBe(1);
+    await expect(panel).toHaveCSS('opacity', '1');
+
+    expect(await started('blur')).toBe(0);
+    await expect(panel).toBeHidden();
+});
+
 test.describe('the administration', () => {
     test.use({ adminSession: ADMIN_SESSION });
 
@@ -150,6 +201,8 @@ test.describe('on a phone', () => {
         const theme = page.getByRole('button', { name: 'Changer de thème' });
         await expect(language).toBeHidden();
         await expect(theme).toBeHidden();
+        // Its three bars are all a sighted visitor has of it: the name is for a screen reader.
+        await expect(menu(page).locator('path')).toBeVisible();
 
         await menu(page).tap();
         await theme.tap();

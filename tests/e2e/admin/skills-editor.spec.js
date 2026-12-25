@@ -151,6 +151,8 @@ test.describe('Admin — SkillsEditor', () => {
     }
 
     test('a category dragged by its handle changes place, in what is saved too', async ({ page }) => {
+        // Both handles on the screen: the rows are tall, and a pointer sent above the window drops nothing.
+        await page.setViewportSize({ width: 1280, height: 2000 });
         const before = (await submitted(page)).map(({ name }) => name);
         expect(before.length).toBeGreaterThan(1);
         const handles = page.getByRole('button', { name: 'Glisser pour réordonner la catégorie' });

@@ -34,7 +34,7 @@ each refusal names the exact command to run, and the suite does not start.
 | by default — whether or not Vite runs | `public/build/manifest.json` is missing, or older than any file in `resources/`, `vite.config.js` or `package-lock.json` | `npm run build` |
 | `E2E_DEV_SERVER=1` | `public/hot` is absent, or nothing listens at the URL it holds — a Vite that died leaves the file behind, and every page would be tested without CSS | `npm run dev`, or unset `E2E_DEV_SERVER` |
 | `E2E_DEV_SERVER` set to anything but `1` | always: a misspelt mode would test one thing while its author believes it tests the other | set it to `1`, or unset it |
-| always | the browser build the installed Playwright expects is not in `~/.cache/ms-playwright` | `npx playwright install chromium` |
+| always | the browser build the installed Playwright expects is not in `~/.cache/ms-playwright` | `npx playwright install chromium`, or the engine `E2E_BROWSER` names |
 
 Why those inputs: **Blade views** change the compiled CSS, because Tailwind scans them; the
 **lockfile** changes the bundle without touching a source file — which is what every dependency

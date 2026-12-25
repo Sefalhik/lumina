@@ -92,10 +92,12 @@ test.describe('choosing an entry glides to its section, unless animations are st
             });
 
             expect(positions.at(-1)).toBeGreaterThan(500);
+            // A jump shows two places at most: the one it left, when the first frame still held it, and the
+            // one it landed on. A glide shows some between — about fifty in Chromium, one or two in Safari's
+            // engine without a screen (LUMN-121).
             if (glides) {
-                expect(positions.length).toBeGreaterThan(5);
+                expect(positions.length).toBeGreaterThan(2);
             } else {
-                // The place it left, when the first frame still showed it, and the place it landed.
                 expect(positions.length).toBeLessThanOrEqual(2);
             }
             await expect(page.locator('[data-section-spy] [aria-current]')).toHaveText('Les sauvegardes');

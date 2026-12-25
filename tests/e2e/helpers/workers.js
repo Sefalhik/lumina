@@ -29,9 +29,13 @@ export const TEMPLATE_DATABASE = 'cardascia_it_e2e';
  * TELESCOPE_ENABLED: the package's provider is discovered in every environment, and recorded about
  * 3,400 entries per slot database in one run, measured on 2026-11-21 (LUMN-106) — seeding included,
  * copied into every slot. phpunit.xml switches it off the same way.
+ *
+ * SESSION_DOMAIN: Laravel reads `null` as no domain at all, and the cookie then belongs to the host that set
+ * it. With `localhost` spelled out, Safari's engine refuses the cookie — a domain of one word — and holds no
+ * session, where Chromium and Firefox keep it (LUMN-121). A real domain has no such case.
  */
 const SHARED_ENV = {
-    SESSION_DOMAIN: 'localhost',
+    SESSION_DOMAIN: 'null',
     SESSION_SECURE_COOKIE: 'false',
     TELESCOPE_ENABLED: 'false',
 };
@@ -54,6 +58,27 @@ export function e2eMode(env = process.env) {
         return 'dev-server';
     }
     throw new Error(`E2E_DEV_SERVER is "${value}": set it to 1 to test against the Vite dev server, or leave it unset.`);
+}
+
+/** The engines the suite runs under: Chrome's and Edge's, Firefox's, Safari's (LUMN-121). */
+export const BROWSERS = ['chromium', 'firefox', 'webkit'];
+
+/**
+ * The one engine of this run: Chromium, unless E2E_BROWSER names another. Any other value is refused, a
+ * misspelt name would otherwise run Chromium under the name of Safari.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string}
+ */
+export function e2eBrowser(env = process.env) {
+    const value = env.E2E_BROWSER;
+    if (value === undefined || value === '') {
+        return 'chromium';
+    }
+    if (BROWSERS.includes(value)) {
+        return value;
+    }
+    throw new Error(`E2E_BROWSER is "${value}": set it to one of ${BROWSERS.join(', ')}, or leave it unset for chromium.`);
 }
 
 /** @returns {number[]} every slot, 0 to E2E_WORKERS - 1 */
