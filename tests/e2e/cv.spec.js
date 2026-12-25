@@ -193,13 +193,16 @@ test('the line stands beside the positions on a desk, and above them on a phone'
         [1440, true],
     ]) {
         await page.setViewportSize({ width, height: 900 });
-        const [nav, first] = [
-            await stops(page).boundingBox(),
-            await page.locator('main article').first().boundingBox(),
-        ];
+        // Read together: the page may still be moving, and two calls would compare two moments of it.
+        const [nav, first] = await page.evaluate(() =>
+            ['nav[data-section-spy]', 'main article'].map((selector) => {
+                const { left, top, right, bottom } = document.querySelector(selector).getBoundingClientRect();
+                return { left, top, right, bottom };
+            }),
+        );
 
-        expect(nav.x + nav.width <= first.x, `beside at ${width}`).toBe(beside);
-        expect(nav.y + nav.height <= first.y, `above at ${width}`).toBe(!beside);
+        expect(nav.right <= first.left, `beside at ${width}`).toBe(beside);
+        expect(nav.bottom <= first.top, `above at ${width}`).toBe(!beside);
     }
 });
 
