@@ -19,6 +19,8 @@ test.describe('Admin — SkillsEditor', () => {
 
     test.beforeEach(async ({ page }) => {
         await page.goto('/fr/admin/homepage');
+        // The editor is an island, mounted after the page: categories counted before it is there are none.
+        await expect(addCategory(page)).toBeVisible();
     });
 
     // ── Helpers ───────────────────────────────────────────────────────────────

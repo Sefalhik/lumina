@@ -118,6 +118,10 @@ jobs:
   # The whole suite, once per engine, side by side (LUMN-121): a version is cut on a commit of main whose
   # CI is green, so every commit of main has to have been through the three. The name of the first is the
   # check the ruleset requires. fail-fast is off: one engine failing says nothing of the others.
+  #
+  # Safari's engine draws without a graphics card here, and needs about two processors a test: four tests at a
+  # time left it one frame a second, and those that wait for one failed. One at a time, then, and the suite in
+  # three parts to make up for it. A part missing is tests nobody runs: e2e-workers.test.js counts them.
   e2e:
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
@@ -131,7 +135,14 @@ jobs:
           - browser: firefox
             check: E2E — Playwright, Firefox
           - browser: webkit
-            check: E2E — Playwright, Safari
+            check: E2E — Playwright, Safari 1/3
+            options: --workers=1 --shard=1/3
+          - browser: webkit
+            check: E2E — Playwright, Safari 2/3
+            options: --workers=1 --shard=2/3
+          - browser: webkit
+            check: E2E — Playwright, Safari 3/3
+            options: --workers=1 --shard=3/3
 
     services:
       postgres:
@@ -208,7 +219,7 @@ jobs:
       - name: Run Playwright E2E tests
         env:
           E2E_BROWSER: ${{ matrix.browser }}
-        run: npm run test:e2e
+        run: npm run test:e2e -- ${{ matrix.options }}
 
   # ─── Security ─────────────────────────────────────────────────────────────
   dependency-review:

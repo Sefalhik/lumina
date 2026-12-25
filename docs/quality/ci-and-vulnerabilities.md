@@ -21,7 +21,7 @@ from the Actions tab, or with `gh workflow run ci.yml --ref <branch>`.
 |-----|-------|
 | `PHP — PHPStan + PHPUnit` | setup-php from `.php-version` (pcov) → composer install → key:generate → Rector (`--dry-run`) → Pint → PHPStan app (level 8, cognitive complexity included) → PHPStan tests (level 5) → `composer test:coverage` (80% threshold enforced) |
 | `JS — ESLint + Stylelint + Vitest` | Node from `.nvmrc` → npm ci → ESLint → Stylelint → Vitest |
-| `E2E — Playwright`, then `…, Firefox` and `…, Safari` | one job per engine, the whole suite each time — [Three engines, one per run](../testing/playwright-environments.md#three-engines-one-per-run): setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → the browser of the job → key:generate → `npm run test:e2e` |
+| `E2E — Playwright`, then `…, Firefox` and `…, Safari 1/3` to `3/3` | the whole suite under each engine, Safari's in three parts — [Three engines, one per run](../testing/playwright-environments.md#three-engines-one-per-run): setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → the browser of the job → key:generate → `npm run test:e2e` |
 | `Security — Dependency review` | pull requests only → fails when the PR introduces a package with a known vulnerability, severity high or worse |
 
 **PostgreSQL** : each PHP-dependent job spins up its own `postgres:18` service — the version production runs, see [The PostgreSQL version](../deployment/postgresql-version.md). The PHP job uses `cardascia_it_test`; the E2E job uses `cardascia_it_e2e`. The workflow sets `DB_PORT: 5432` which overrides the phpunit.xml default (5433).

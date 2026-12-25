@@ -41,6 +41,9 @@ test('the keyboard goes from the contents to a section, which the sticky header 
 
 test('the contents mark the section being read, as the page scrolls and when an entry is chosen', async ({ page }) => {
     await skipBoot(page);
+    // Two hundred steps, each waiting for the page to be drawn: the snow drawn along with it would take
+    // most of the time a test has, where there is no graphics card (LUMN-121).
+    await page.addInitScript(() => localStorage.setItem('motion', 'off'));
     await page.goto('/fr/legal');
     const contents = page.getByRole('navigation', { name: 'Sommaire' });
     const current = contents.locator('[aria-current="location"]');

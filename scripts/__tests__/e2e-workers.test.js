@@ -187,19 +187,31 @@ describe('the engine of a run (LUMN-121)', () => {
         // Whole blocks, not lines picked out of them: a key lost above a line changes what the line means.
         const engines =
             job.match(/^ {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n {8}include:\n((?: {10}.+\n)+)/m)?.[1] ?? '';
-        const matrix = [...engines.matchAll(/^ {10}- browser: (.+)\n {12}check: (.+)$/gm)].map(
-            ([, browser, check]) => ({ browser, check }),
+        const matrix = [
+            ...engines.matchAll(/^ {10}- browser: (.+)\n {12}check: (.+)\n(?: {12}options: (.+)\n)?/gm),
+        ].map(([, browser, check, options = '']) => ({ browser, check, options }));
+        // Every line of the block is one the reader understood: what it skipped would be a job nobody checks.
+        expect(matrix.reduce((lines, { options }) => lines + (options === '' ? 2 : 3), 0)).toBe(
+            engines.split('\n').length - 1,
         );
-        expect(matrix.map(({ browser }) => browser)).toEqual(BROWSERS);
+        expect([...new Set(matrix.map(({ browser }) => browser))]).toEqual(BROWSERS);
         // The check the ruleset of main requires, by name: renamed, no pull request could ever be merged.
         expect(matrix[0].check).toBe('E2E — Playwright');
-        expect(new Set(matrix.map(({ check }) => check)).size).toBe(BROWSERS.length);
+        expect(new Set(matrix.map(({ check }) => check)).size).toBe(matrix.length);
+
+        // An engine runs the whole suite in one job, or in as many parts as it says there are, each once.
+        for (const browser of BROWSERS) {
+            const parts = matrix.filter((entry) => entry.browser === browser).map(({ options }) => options);
+            const whole =
+                parts.length === 1 ? [''] : parts.map((_, index) => `--workers=1 --shard=${index + 1}/${parts.length}`);
+            expect(parts, browser).toEqual(whole);
+        }
         expect(job).toContain('    name: ${{ matrix.check }}\n');
         expect(job).toMatch(
             /^ {6}- name: .+\n {8}run: npx playwright install --with-deps \$\{\{ matrix\.browser \}\}\n/m,
         );
         expect(job).toMatch(
-            /^ {6}- name: .+\n {8}env:\n {10}E2E_BROWSER: \$\{\{ matrix\.browser \}\}\n {8}run: npm run test:e2e\n/m,
+            /^ {6}- name: .+\n {8}env:\n {10}E2E_BROWSER: \$\{\{ matrix\.browser \}\}\n {8}run: npm run test:e2e -- \$\{\{ matrix\.options \}\}\n/m,
         );
         expect(job).not.toMatch(/continue-on-error|\|\| *true/);
     });
