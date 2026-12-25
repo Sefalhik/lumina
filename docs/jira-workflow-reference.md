@@ -28,18 +28,22 @@ Workflow strict à 9 statuts. Référence des IDs pour les automatisations
 | 3 | Démarrer | Prêt → En cours | Manuel / création de branche |
 | 4 | Ouvrir PR | En cours → En review | GitHub Actions — `pull_request: opened` |
 | 5 | PR approuvée | En review → PR approuvée | GitHub Actions — PR mergée + CI verte |
-| 6 | Déployer | PR approuvée → En préproduction | GitHub Actions — job deploy déclenché |
-| 7 | Mettre en production | En préproduction → En production | GitHub Actions — smoke tests OK (ferme l'issue) |
+| 6 | Déployer | PR approuvée → En préproduction | GitHub Actions — déployée et vérifiée en préproduction, sondes vertes (LUMN-53) |
+| 7 | Mettre en production | En préproduction → En production | GitHub Actions — version coupée, approuvée, déployée en production, sondes vertes (LUMN-54) |
 | 8 | Bloquer | (actifs) → Bloqué | Manuel |
 | 9 | Débloquer (replanifier) | Bloqué → Prêt | Manuel |
 | 10 | Débloquer (reprendre) | Bloqué → En cours | Manuel |
 | 11 | Débloquer (review) | Bloqué → En review | Manuel |
 | 12 | Abandonner | En cours → Backlog | Manuel |
 | 13 | Demander corrections | En review → En cours | GitHub Actions — changes requested (optionnel) |
-| 14 | Rejeter (CI) | PR approuvée → En cours | GitHub Actions — CI rouge post-merge |
-| 15 | Rollback | En préproduction → En cours | GitHub Actions — échec déploiement / smoke tests |
+| 14 | Rejeter (CI) | PR approuvée → En cours | Manuel — aucun automatisme, par décision (voir ci-dessous) |
+| 15 | Rollback | En préproduction → En cours | GitHub Actions — mise en production échouée (LUMN-54) ; jamais un échec en préproduction |
 | 16 | Annulé | **globale** (tous statuts) → Annulé | Manuel |
 | 17 | Réactivation | Annulé → Backlog | Manuel |
+
+**Un échec en préproduction ne fait reculer aucun ticket** (décision de Laurent, 2026-12-12, LUMN-53). Une CI
+rouge sur `main` ne déploie rien, et des sondes rouges ramènent la version précédente : dans les deux cas, le
+ticket reste « PR approuvée », ce qui est exact. L'échec se voit sur le run, pas sur le tableau.
 
 ## Moving an issue
 

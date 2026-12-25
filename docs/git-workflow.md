@@ -24,6 +24,8 @@ hangs forever:
 PHP — PHPStan + PHPUnit
 JS — ESLint + Stylelint + Vitest
 E2E — Playwright
+E2E — Firefox, engine specs
+E2E — Safari, engine specs
 Security — Dependency review
 ```
 
