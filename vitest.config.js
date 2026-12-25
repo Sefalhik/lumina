@@ -67,6 +67,7 @@ export default defineConfig({
                 'scripts/postgres-version.js',
                 'scripts/pinned-actions.js',
                 'scripts/lock-ages.js',
+                'scripts/e2e-jobs.js',
                 'scripts/loads-module.js',
                 'scripts/lock-requirers.js',
                 'scripts/__tests__/support/**/*.js',
@@ -113,6 +114,12 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/pinned-actions.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/e2e-jobs.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,

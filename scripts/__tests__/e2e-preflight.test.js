@@ -271,13 +271,13 @@ describe('parseInstallLocations', () => {
 // Criterion added when LUMN-12 was widened — the Playwright browser binary.
 describe('checkBrowsers', () => {
     it('passes when every expected browser is on disk', () => {
-        expect(checkBrowsers(DRY_RUN, () => true)).toEqual([]);
+        expect(checkBrowsers(DRY_RUN, 'chromium', () => true)).toEqual([]);
     });
 
     it('refuses when Playwright moved to a build that is not installed, and says how to install it', () => {
         const onDisk = new Set(['/cache/ms-playwright/ffmpeg-1011']);
 
-        const [problem] = checkBrowsers(DRY_RUN, (path) => onDisk.has(path));
+        const [problem] = checkBrowsers(DRY_RUN, 'chromium', (path) => onDisk.has(path));
 
         expect(problem).toContain('/cache/ms-playwright/chromium-1243');
         expect(problem).toContain('/cache/ms-playwright/chromium_headless_shell-1243');
@@ -286,8 +286,48 @@ describe('checkBrowsers', () => {
     });
 
     it('refuses rather than passes when the output cannot be read', () => {
-        const [problem] = checkBrowsers('', () => true);
+        const [problem] = checkBrowsers('', 'webkit', () => true);
 
         expect(problem).toContain('Could not read');
+        expect(problem).toContain('--dry-run webkit');
+    });
+
+    it('names the engine of the run in what it asks for', () => {
+        const [problem] = checkBrowsers(DRY_RUN, 'firefox', () => false);
+
+        expect(problem).toContain('npx playwright install firefox');
+    });
+});
+
+describe('the engine of the run (LUMN-121)', () => {
+    let root;
+
+    // Playwright stood in for: it answers with the engine it was asked about, installed nowhere.
+    beforeEach(() => {
+        root = mkdtempSync(join(tmpdir(), 'preflight-browser-'));
+        mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
+        writeFileSync(
+            join(root, 'node_modules/.bin/playwright'),
+            '#!/bin/sh\necho "$3 (playwright $3 v1)"\necho "  Install location:    /nowhere/$3-1"\n',
+            { mode: 0o755 },
+        );
+    });
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+    it.each([
+        [{}, 'chromium'],
+        [{ E2E_BROWSER: 'firefox' }, 'firefox'],
+        [{ E2E_BROWSER: 'webkit' }, 'webkit'],
+    ])('looks for the browser the suite will run: %j', async (env, browser) => {
+        const problems = await preflight(root, env);
+
+        expect(problems.join('\n')).toContain(`/nowhere/${browser}-1`);
+        expect(problems.join('\n')).toContain(`npx playwright install ${browser}`);
+    });
+
+    it('refuses an engine it does not know, and looks no further', async () => {
+        expect(await preflight(root, { E2E_BROWSER: 'safari' })).toEqual([
+            expect.stringContaining('E2E_BROWSER is "safari"'),
+        ]);
     });
 });

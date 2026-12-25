@@ -19,6 +19,8 @@ test.describe('Admin — SkillsEditor', () => {
 
     test.beforeEach(async ({ page }) => {
         await page.goto('/fr/admin/homepage');
+        // The editor is an island, mounted after the page: categories counted before it is there are none.
+        await expect(addCategory(page)).toBeVisible();
     });
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -151,6 +153,8 @@ test.describe('Admin — SkillsEditor', () => {
     }
 
     test('a category dragged by its handle changes place, in what is saved too', async ({ page }) => {
+        // Both handles on the screen: the rows are tall, and a pointer sent above the window drops nothing.
+        await page.setViewportSize({ width: 1280, height: 2000 });
         const before = (await submitted(page)).map(({ name }) => name);
         expect(before.length).toBeGreaterThan(1);
         const handles = page.getByRole('button', { name: 'Glisser pour réordonner la catégorie' });

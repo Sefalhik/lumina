@@ -21,6 +21,7 @@ jobs:
   php:
     name: PHP — PHPStan + PHPUnit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     services:
       postgres:
@@ -92,6 +93,7 @@ jobs:
   js:
     name: JS — ESLint + Stylelint + Vitest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,10 +117,34 @@ jobs:
         run: npm run test:unit:run
 
   # ─── E2E ──────────────────────────────────────────────────────────────────
-  e2e:
-    name: E2E — Playwright
+  # Which browsers, and how much of the suite under each: scripts/e2e-jobs.js decides from the event, and is
+  # tested. A pull request runs the three engines, two of them on the specs that depend on the engine; a commit
+  # of main runs everything under the three, since a version is cut on it.
+  e2e-jobs:
+    name: E2E — Which browsers
     runs-on: ubuntu-latest
-    needs: [php]
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Decide from the event
+        id: jobs
+        run: node scripts/e2e-jobs.js "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+
+  # Not after the PHP tests, so as not to wait for both in turn. fail-fast is off: one engine failing says
+  # nothing of the others.
+  e2e:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    needs: [e2e-jobs]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.e2e-jobs.outputs.jobs) }}
 
     services:
       postgres:
@@ -149,7 +175,6 @@ jobs:
       # override made CI the one place exercising a different session driver than
       # development. Since 2026-09-14 those four all read database/database/sync/file
       # straight from .env.example, so restating them would only re-open the gap.
-      SESSION_DOMAIN: localhost
       SESSION_SECURE_COOKIE: 'false'
       ANTHROPIC_API_KEY: test_key
 
@@ -185,8 +210,11 @@ jobs:
       - name: Build assets
         run: npm run build
 
+      # Under a minute, unless the servers of the system packages stop answering: red, then, and run again
+      # by hand. Not retried here: apt killed halfway may leave its lock behind.
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Generate application key
         run: |
@@ -194,12 +222,15 @@ jobs:
           php artisan key:generate --force
 
       - name: Run Playwright E2E tests
-        run: npm run test:e2e
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+        run: npm run test:e2e -- ${{ matrix.options }}
 
   # ─── Security ─────────────────────────────────────────────────────────────
   dependency-review:
     name: Security — Dependency review
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # The action compares a branch with its base, so it has nothing to compare on a push to
     # main or on a manual run.
     if: github.event_name == 'pull_request'

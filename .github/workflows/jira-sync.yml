@@ -21,6 +21,7 @@ jobs:
   jira-transition:
     name: Transition JIRA
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # Pas de secret disponible pour les PR issues de forks — on ne tente rien.
     if: github.event.pull_request.head.repo.full_name == github.repository
 

@@ -12,10 +12,14 @@
     {{-- No display of its own under `lg`: DaisyUI closes the panel with `display: none`, and a utility would
          win over it. The panel would be transparent, and still there to press.
 
+         No transition: DaisyUI opens the panel with an animation, and only closes it with a transition.
+         Narrowing the window closes it too, and it stayed 0.2 s in the flow of the bar, 89 pixels taller
+         (LUMN-121).
+
          It scrolls, and the lists it holds open in its flow rather than over it: the header sticks to the
          top, so nothing that hangs below the screen could ever be reached. --}}
     <div tabindex="0" data-header-menu
-         class="dropdown-content max-lg:mt-2 max-lg:max-h-[calc(100dvh-5rem)] max-lg:w-64 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border max-lg:border-primary/30 max-lg:bg-base-200 max-lg:p-2 max-lg:shadow-lg lg:contents">
+         class="dropdown-content transition-none max-lg:mt-2 max-lg:max-h-[calc(100dvh-5rem)] max-lg:w-64 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border max-lg:border-primary/30 max-lg:bg-base-200 max-lg:p-2 max-lg:shadow-lg lg:contents">
         <div class="flex flex-col gap-1 lg:contents">
             {{ $slot }}
         </div>

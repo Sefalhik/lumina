@@ -5,14 +5,17 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+    BROWSERS,
     databaseFor,
     E2E_WORKERS,
+    e2eBrowser,
     e2eMode,
     modeNotice,
     portFor,
     serverEnv,
     sessionFileFor,
     slots,
+    slotsUsedBy,
     TEMPLATE_DATABASE,
     templateEnv,
     urlFor,
@@ -53,6 +56,19 @@ describe('the slot mapping', () => {
             expect(urlFor(slot)).toBe(`http://localhost:${portFor(slot)}`);
         }
     });
+
+    it('prepares the slots a run uses, and those alone: one per worker, from the first', () => {
+        expect(slotsUsedBy(1)).toEqual([0]);
+        expect(slotsUsedBy(E2E_WORKERS - 1)).toEqual(slots().slice(0, -1));
+        expect(slotsUsedBy(E2E_WORKERS)).toEqual(slots());
+    });
+
+    it.each([[0], [-1], [E2E_WORKERS + 1], [1.5], ['1'], [Number.NaN], [undefined], [null]])(
+        'refuses %s workers: some would have no server, or no session on it',
+        (workers) => {
+            expect(() => slotsUsedBy(workers)).toThrow(RangeError);
+        },
+    );
 
     it('keeps one session file per slot and group, inside the gitignored .auth directory', () => {
         const files = slots().flatMap((slot) => ADMIN_SESSIONS.map((group) => sessionFileFor(group, slot)));
@@ -122,6 +138,61 @@ describe('what the servers serve (LUMN-106)', () => {
         }
         expect(templateEnv().TELESCOPE_ENABLED).toBe('false');
     });
+});
+
+describe('the engine of a run (LUMN-121)', () => {
+    it.each([[{}], [{ E2E_BROWSER: '' }]])('is Chromium unless asked otherwise: %j', (env) => {
+        expect(e2eBrowser(env)).toBe('chromium');
+    });
+
+    it.each(BROWSERS)('is %s when E2E_BROWSER names it', (browser) => {
+        expect(e2eBrowser({ E2E_BROWSER: browser })).toBe(browser);
+    });
+
+    it.each([['safari'], ['Firefox'], ['chrome'], [' webkit'], ['webkit '], ['chromium,firefox'], ['all']])(
+        'refuses E2E_BROWSER=%j rather than run Chromium under another name',
+        (value) => {
+            expect(() => e2eBrowser({ E2E_BROWSER: value })).toThrow(/E2E_BROWSER .*chromium, firefox, webkit/);
+        },
+    );
+
+    it('leaves the session cookie to the host: Safari refuses one set for "localhost"', () => {
+        expect(serverEnv(0, {}).SESSION_DOMAIN).toBe('null');
+        expect(templateEnv().SESSION_DOMAIN).toBe('null');
+    });
+
+    // What the config does with it is only visible from outside: it reads the environment once, when loaded.
+    it.each([
+        [undefined, 'chromium', 'Chrome/'],
+        ['firefox', 'firefox', 'Firefox/'],
+        ['webkit', 'webkit', 'Version/'],
+    ])(
+        'runs one project, with its device, and prepares the sessions with the same engine: %s',
+        (asked, browser, agent) => {
+            const env = { ...process.env, E2E_BROWSER: asked ?? '' };
+            const printed = spawnSync(
+                process.execPath,
+                [
+                    '--input-type=module',
+                    '-e',
+                    `const { default: { projects } } = await import(${JSON.stringify(path.join(root, 'playwright.config.js'))});
+                console.log(JSON.stringify(projects.map(({ name, use, dependencies }) => ({ name, use, dependencies }))));`,
+                ],
+                { cwd: root, encoding: 'utf8', env },
+            );
+
+            expect(printed.stderr).toBe('');
+            const [setup, suite, ...others] = JSON.parse(printed.stdout);
+            expect(others).toEqual([]);
+            expect(setup).toMatchObject({ name: 'setup', use: { browserName: browser } });
+            expect(suite).toMatchObject({
+                name: browser,
+                dependencies: ['setup'],
+                use: { defaultBrowserType: browser },
+            });
+            expect(suite.use.userAgent).toContain(agent);
+        },
+    );
 });
 
 describe('playwright.config.js', () => {
