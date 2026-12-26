@@ -91,14 +91,6 @@ export const familiesIn = (source) =>
         return generic === -1 ? stack : stack.slice(0, generic);
     });
 
-/**
- * Laravel's own error layout, copied by LUMN-37 only to stamp the CSP nonce: its system font stacks
- * (normalize.css, Tailwind's preflight) name fonts installed on the visitor's machine, which no
- * package serves on purpose. LUMN-105 replaces it with the site's error pages — and deletes it, at
- * which point the test below fails and this exclusion goes with it.
- */
-const NOT_THE_SITES_CODE = ['resources/views/errors/minimal.blade.php'];
-
 const usedFamilies = () =>
     new Set(
         [
@@ -106,9 +98,7 @@ const usedFamilies = () =>
             ...filesUnder('resources/css', '.css'),
             ...filesUnder('resources/js', '.vue'),
             ...filesUnder('resources/views', '.blade.php'),
-        ]
-            .filter((file) => !NOT_THE_SITES_CODE.includes(file))
-            .flatMap((file) => familiesIn(read(file))),
+        ].flatMap((file) => familiesIn(read(file))),
     );
 
 describe('packageOf and stylesheetOf', () => {
@@ -168,12 +158,6 @@ describe('familiesIn', () => {
 });
 
 describe('the fonts', () => {
-    it('are checked everywhere but in files that still exist, so that an exclusion never outlives its file', () => {
-        for (const file of NOT_THE_SITES_CODE) {
-            expect(() => read(file), `${file} is gone: remove it from NOT_THE_SITES_CODE`).not.toThrow();
-        }
-    });
-
     it('named by the stylesheets are all declared by an imported package', () => {
         const used = usedFamilies();
         // The four of today: a reader that found nothing would let the next check pass unchecked.

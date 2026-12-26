@@ -47,7 +47,7 @@ the development server runs, and where the fonts come from.
 | `app/Http/Controllers/Public/CvController.php` | Public CV page — queries, delegates shaping to `CvService` |
 | `app/Http/Controllers/Admin/ExperienceController.php` | CV timeline CRUD — validates, delegates to `ExperienceService`, persists |
 | `resources/views/` | Blade templates |
-| `resources/views/errors/minimal.blade.php` | Laravel's own error layout, copied **only** to stamp the CSP nonce on its two inline styles — compare it with the vendor original after a Laravel upgrade (LUMN-37) |
+| `resources/views/errors/`, `resources/views/layouts/error.blade.php`, `app/Services/ErrorPageService.php` | The error pages: one layout, no query, session or island — any may be what broke (LUMN-105) |
 | `resources/js/` | Vue islands + utilities — [JavaScript](javascript.md) |
 | `resources/js/utils/` | Pure JS utility modules (unit-tested) |
 | `resources/js/i18n/` | vue-i18n locale files — one JSON per locale (24 EU languages) |

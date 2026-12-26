@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\SiteIdentity;
 use App\Services\AnthropicTranslator;
 use App\Services\Database\LazyLoadingReporter;
+use App\Services\ErrorPageService;
 use App\Services\Http\SecurityHeaders;
 use App\Services\LocaleResolver;
 use App\Services\Seo\LocalizedUrlService;
@@ -86,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
             default: config('i18n.default_locale', 'fr'),
         ));
 
+        $this->app->bind(ErrorPageService::class, fn ($app) => new ErrorPageService(
+            resolver: $app->make(LocaleResolver::class),
+            supportedLocales: config('i18n.supported_locales', ['fr']),
+        ));
+
         $this->app->bind(LocalizedUrlService::class, fn () => new LocalizedUrlService(
             indexableLocales: config('i18n.indexable_locales', ['fr']),
             supportedLocales: config('i18n.supported_locales', ['fr']),
@@ -152,6 +158,22 @@ class AppServiceProvider extends ServiceProvider
                 'siteJobTitle' => $service->jobTitle($identity),
                 'siteEmail' => $service->contactEmail($identity),
                 'siteSocialLinks' => $service->socialLinks($identity),
+            ]);
+        });
+
+        // Feed the error pages (LUMN-105). Their language is passed along, never set on the application:
+        // an error may come before SetLocale has run. Glue only; the decisions live in ErrorPageService.
+        ViewFacade::composer('layouts.error', function (View $view): void {
+            $service = app(ErrorPageService::class);
+            $status = $view->getData()['exception']->getStatusCode();
+            $locale = $service->locale(request());
+
+            $view->with([
+                'errorStatus' => $status,
+                'errorLocale' => $locale,
+                'errorTitle' => $service->title($status),
+                'errorText' => __('errors.'.$service->key($status), locale: $locale),
+                'errorHome' => __('errors.home', locale: $locale),
             ]);
         });
     }

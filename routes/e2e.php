@@ -139,3 +139,13 @@ Route::post('/e2e/site-identity', function () {
 
     return response()->json(['ok' => true]);
 })->middleware('web')->withoutMiddleware(PreventRequestForgery::class);
+
+// Answers with an error, so that a browser can look at its page (LUMN-105): in the browser's language, or in the one
+// the address ends with — /e2e/error/403/de.
+Route::get('/e2e/error/{status}/{lang?}', function (int $status, ?string $lang = null) {
+    if ($lang !== null) {
+        request()->headers->set('Accept-Language', $lang);
+    }
+
+    abort($status);
+})->whereNumber('status')->middleware('web');

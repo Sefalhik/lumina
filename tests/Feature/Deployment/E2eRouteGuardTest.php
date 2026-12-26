@@ -79,6 +79,9 @@ class E2eRouteGuardTest extends TestCase
     public function test_the_admin_backdoor_answers_nothing_outside_the_allowlist(): void
     {
         $this->rebootIn('preprod');
+        // The reboot brings the real Vite back, and the 404 is a page of the site: with no compiled styles, as in CI,
+        // it would answer 500 instead.
+        $this->withoutVite();
 
         $this->get('/e2e/admin-auth')->assertNotFound();
     }

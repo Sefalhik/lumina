@@ -94,6 +94,10 @@ browser that refuses to store the choice, or even to read it, still stops the pa
 only where a `data-section-spy` is on the page — and jumps once animations are stopped, by the switch
 or the preference (LUMN-123).
 
+**A page without the switch does not loop.** The error pages have none: the switch is an island, and an island
+may be what broke (LUMN-105). Their effects run for three seconds, then freeze — under the five that 2.2.2
+allows. `tests/e2e/error-pages.spec.js` reads when each one ends.
+
 **Adding a looping effect**: give it its stopped state inside `when-motion-stopped`, in the same
 change. `tests/e2e/motion.spec.js` lists every looping animation the browser runs, by name and
 without a list of its own: an effect without a stopped state fails it on its first run.
