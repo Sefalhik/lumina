@@ -66,8 +66,8 @@ class AuthThrottleService
 
     public function recordLoginFailure(string $email, string $ip): void
     {
-        $this->limiter->hit($this->loginKey($email, $ip), self::LOGIN_DECAY_SECONDS);
-        $this->limiter->hit($this->loginEmailKey($email), self::LOGIN_EMAIL_DECAY_SECONDS);
+        $this->limiter->increment($this->loginKey($email, $ip), self::LOGIN_DECAY_SECONDS);
+        $this->limiter->increment($this->loginEmailKey($email), self::LOGIN_EMAIL_DECAY_SECONDS);
 
         if ($this->limiter->tooManyAttempts($this->loginKey($email, $ip), self::LOGIN_MAX_ATTEMPTS)
             || $this->limiter->tooManyAttempts($this->loginEmailKey($email), self::LOGIN_EMAIL_MAX_ATTEMPTS)) {
@@ -111,7 +111,7 @@ class AuthThrottleService
 
     public function recordTwoFactorFailure(User $user): void
     {
-        $this->limiter->hit($this->twoFactorKey($user), self::TWO_FACTOR_DECAY_SECONDS);
+        $this->limiter->increment($this->twoFactorKey($user), self::TWO_FACTOR_DECAY_SECONDS);
 
         if ($this->limiter->tooManyAttempts($this->twoFactorKey($user), self::TWO_FACTOR_MAX_ATTEMPTS)) {
             // Whoever is guessing already holds the password: this is the alert that matters.

@@ -208,11 +208,11 @@ class AuthThrottleServiceTest extends TestCase
             /** @var list<string> */
             public array $keys = [];
 
-            public function hit($key, $decaySeconds = 60)
+            public function increment($key, $decaySeconds = 60, $amount = 1)
             {
                 $this->keys[] = $key;
 
-                return parent::hit($key, $decaySeconds);
+                return parent::increment($key, $decaySeconds, $amount);
             }
         };
 

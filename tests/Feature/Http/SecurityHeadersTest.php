@@ -169,12 +169,11 @@ class SecurityHeadersTest extends TestCase
         // HSTS. The request must fail rather than switch the protection off in silence.
         config(['security-headers.hsts.max_age' => null]);
 
-        try {
-            $this->get('https://localhost/fr');
-            $this->fail('A request served without an HSTS duration.');
-        } catch (InvalidArgumentException $e) {
-            $this->assertSame('security-headers.hsts.max_age must be an integer.', $e->getMessage());
-        }
+        $response = $this->get('https://localhost/fr');
+
+        $response->assertServerError();
+        $this->assertInstanceOf(InvalidArgumentException::class, $response->exception);
+        $this->assertSame('security-headers.hsts.max_age must be an integer.', $response->exception->getMessage());
     }
 
     public function test_a_site_that_is_not_indexable_says_so(): void
