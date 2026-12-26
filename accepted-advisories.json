@@ -19,12 +19,5 @@
         "reason": "Fixed in 14.0.6 only; js-beautify 2.0.3, its latest release, requires ^13.0.6, and is reached through @vue/test-utils alone. Never loaded: @vue/test-utils bundles the code of js-beautify and never requires the installed package — scripts/__tests__/advisory-premises.test.js holds it, and passed on 2026-12-07 — and glob is required by the js-beautify command line alone, which nothing runs. Not called by npm run build. The fix upstream, beautifier/js-beautify#2561, has waited unmerged since 2026-11; tracked with #2562.",
         "acceptedOn": "2026-12-07",
         "reviewBy": "2027-01-07"
-    },
-    {
-        "id": "GHSA-c6wh-w8c3-cv3g",
-        "package": "glob",
-        "reason": "Fixed in 14.0.6 only; the same chain and the same reason as GHSA-qxr8-q827-836c: glob 13.0.7, held by js-beautify 2.0.3 (^13.0.6), never loaded — scripts/__tests__/advisory-premises.test.js holds it. Not called by npm run build. Tracked upstream: beautifier/js-beautify#2561, #2562.",
-        "acceptedOn": "2026-12-07",
-        "reviewBy": "2027-01-07"
     }
 ]
