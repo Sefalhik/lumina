@@ -143,7 +143,7 @@
                    target="_blank"
                    rel="me noopener noreferrer"
                    aria-label="{{ __('footer.social_aria', ['network' => $siteLink['label']]) }}"
-                   class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary focus-visible:text-primary">
+                   class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) ($siteIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
                     <span class="glitch-hover px-2.5 py-1" data-text="{{ $siteLink['label'] }}">{{ $siteLink['label'] }}</span>
                 </a>
@@ -152,7 +152,7 @@
                 @if (! empty($siteEmail))
                 <a href="mailto:{{ $siteEmail }}"
                    aria-label="{{ __('footer.email_aria', ['email' => $siteEmail]) }}"
-                   class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary focus-visible:text-primary">
+                   class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) (count($siteSocialLinks ?? []) + 1), 2, '0', STR_PAD_LEFT) }}</span>
                     <span class="glitch-hover px-2.5 py-1" data-text="{{ __('footer.contact_label') }}">{{ __('footer.contact_label') }}</span>
                 </a>

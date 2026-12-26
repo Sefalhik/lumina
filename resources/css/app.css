@@ -14,3 +14,18 @@
 @plugin "daisyui";
 
 @source "../views/**/*.blade.php";
+
+/* What the pointer lights up, the keyboard lights up too (LUMN-27): every `hover:` and `group-hover:` also
+   applies to keyboard focus, without a second class to remember. The pointer's half keeps Tailwind's guard:
+   on a touch screen, a tap must not leave the style behind. */
+@custom-variant hover {
+    &:focus-visible {
+        @slot;
+    }
+
+    &:hover {
+        @media (hover: hover) {
+            @slot;
+        }
+    }
+}

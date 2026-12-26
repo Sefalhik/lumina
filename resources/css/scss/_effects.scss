@@ -110,6 +110,30 @@ $neon-glow-peak:
 }
 
 // ============================================================
+// FOCUS RING — where the keyboard is (LUMN-27, WCAG 2.4.7 and 1.4.11)
+// One ring for every element, in the colour of the text: the palette
+// already promises it on every background. DaisyUI draws its own in the
+// colour of the button, and removes it from the entries of a menu; this
+// rule is in no cascade layer, so it wins over both.
+// The halo steps aside: it shines in the colour of the button, as light
+// as the ring in two themes out of three, and the ring drowned in it.
+// ============================================================
+
+:focus-visible {
+    outline: 2px solid var(--color-base-content);
+    outline-offset: 3px;
+}
+
+// Inside the entry of a menu: the list scrolls, and would cut a ring drawn around it.
+[role='listbox'] :is(a, button):focus-visible {
+    outline-offset: -2px;
+}
+
+.glow-box:focus-visible {
+    box-shadow: none;
+}
+
+// ============================================================
 // GLITCH — RGB channel split + random slices
 // Usage: <span class="glitch" data-text="Your text">Your text</span>
 // Active only on cyber themes (Sprawl & Neon Noir)

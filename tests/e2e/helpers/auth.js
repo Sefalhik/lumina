@@ -20,6 +20,7 @@ export const ADMIN_EXPERIENCES_SESSION = 'admin-experiences';
 export const ADMIN_CSP_SESSION = 'admin-csp';
 export const ADMIN_SNOW_SESSION = 'admin-snow';
 export const ADMIN_MOTION_SESSION = 'admin-motion';
+export const ADMIN_FOCUS_SESSION = 'admin-focus';
 
 /** Every group, for auth.setup.js. */
 export const ADMIN_SESSIONS = [
@@ -31,4 +32,5 @@ export const ADMIN_SESSIONS = [
     ADMIN_CSP_SESSION, // content security policy scan — submits nothing, still consumes flashes
     ADMIN_SNOW_SESSION, // the dead channel's snow on the admin pages — loads them, consumes flashes
     ADMIN_MOTION_SESSION, // the motion switch on the admin pages — loads them, consumes flashes
+    ADMIN_FOCUS_SESSION, // the focus ring on the admin pages — loads them, consumes flashes
 ];
