@@ -101,6 +101,12 @@ wrong, and the second is silent:
   for what the server wrote. Wrong everywhere else.
 - **An effect shorter than a frame of a slow machine cannot be caught as it plays.** Pause it from the stylesheet
   before it starts, then set its time: `sprawl-intrusion.spec.js`, `error-pages.spec.js`.
+- **A test that holds a file back never waits for the page to be loaded**: `goto(…, { waitUntil: 'commit' })`, then
+  `waitForRequest()`. In Safari's engine the end of the loading waits for a file asked for before it, here for ever:
+  green nine runs out of ten in CI, on 2026-12-26. Aborting the file is no such trap: it answers.
+- **To prove that a wait waits, what it waits for never comes, and the wait must give up**: `rejects.toThrow()`. To
+  look, after a while, whether it is still waiting is to measure the machine: `waiting.spec.js` did, and missed its
+  fault on a slow one.
 - **Never compare how many frames or positions were seen on the way**: that is the speed of the machine.
 
 **ESLint refuses** `waitForTimeout`, `networkidle`, `waitForSelector`, `waitForNavigation`, a Playwright assertion

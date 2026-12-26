@@ -78,9 +78,13 @@ test.describe('a file that does not come', () => {
 
     test('a sequence that has not come yet is known to be on its way', async ({ page }) => {
         // expectNoBootSequence() itself, which four tests rely on: it must not mistake a file that takes its time
-        // for a sequence that does not play. This one never comes.
-        await page.route(/\/BootSequence-[^/]+\.js$/, () => {});
-        await page.goto('/fr/');
+        // for a sequence that does not play. This one never comes, and Safari's engine may hold the end of the loading
+        // for it: what is waited for is the request.
+        const file = /\/BootSequence-[^/]+\.js$/;
+        await page.route(file, () => {});
+        const asked = page.waitForRequest(file);
+        await page.goto('/fr/', { waitUntil: 'commit' });
+        await asked;
 
         await expect(expectNoBootSequence(page)).rejects.toThrow('BootSequence');
         await expectBootSequenceGone(page);

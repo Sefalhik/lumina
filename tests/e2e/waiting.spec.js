@@ -2,59 +2,43 @@ import { test, expect } from './helpers/test.js';
 import { playBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { holdTime } from './helpers/time.js';
+import { e2eMode } from './helpers/workers.js';
 
 /**
  * The instruments of the wait themselves, which every "nothing moves" rests on (LUMN-180). One that said yes too soon
  * would turn nothing red: the tests that trust it would only stop looking.
+ *
+ * A file never comes here, so no page is waited for until loaded: in Safari's engine, the end of the loading may wait
+ * for that very file.
  */
 
-/** Keeps the files whose address matches, until told to let them go. */
-async function hold(page, file) {
-    const held = [];
-    let holding = true;
-    await page.route(file, (route) => (holding ? held.push(route) : route.continue()));
-    return {
-        asked: () => expect.poll(() => held.length).toBeGreaterThan(0),
-        release: () => {
-            holding = false;
-            return Promise.all(held.map((route) => route.continue()));
-        },
-    };
+test.skip(e2eMode() !== 'build', 'the files of the build are the ones lost here');
+
+/** Opens the homepage without the file whose address matches: asked for, it never comes. */
+async function openWithout(page, file) {
+    await page.route(file, () => {});
+    const asked = page.waitForRequest(file);
+    await page.goto('/fr/', { waitUntil: 'commit' });
+    await asked;
 }
 
-/** A wait that must hold as long as the files do, and end once they are there. */
-async function waitsFor(page, files, wait) {
-    let over = false;
-    const waited = wait.then(() => {
-        over = true;
-    });
-    // Many more exchanges with the page than one that waited for nothing would take.
-    for (let turn = 0; turn < 20; turn++) await page.evaluate(() => 0);
-    expect(over).toBe(false);
-
-    await files.release();
-    await waited;
-}
-
+// A wait for what never comes gives up. Looked at from outside, one that waits and one that is slow are the same.
 for (const [what, file] of [
     ['the islands, whose language has not come', /\/build\/assets\/fr-[^/]+\.js$/],
     ['the fonts', /\.woff2$/],
 ]) {
     test(`a page is not ready without ${what}`, async ({ page }) => {
         await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-        const files = await hold(page, file);
-        await page.goto('/fr/', { waitUntil: 'commit' });
-        await files.asked();
+        page.setDefaultTimeout(5000);
+        await openWithout(page, file);
 
-        await waitsFor(page, files, pageReady(page));
+        await expect(pageReady(page)).rejects.toThrow('Timeout');
     });
 }
 
 test('a boot sequence is not played before it has come', async ({ page }) => {
-    const files = await hold(page, /\/BootSequence-[^/]+\.js$/);
     await holdTime(page);
-    await page.goto('/fr/');
-    await files.asked();
+    await openWithout(page, /\/BootSequence-[^/]+\.js$/);
 
-    await waitsFor(page, files, playBootSequence(page));
+    await expect(playBootSequence(page)).rejects.toThrow('toBeVisible');
 });
