@@ -19,31 +19,22 @@ async function open(page, theme) {
             sessionStorage.setItem('boot_sequence_played', '1');
             localStorage.setItem('theme', chosen);
 
-            // Every start, repeat and end of the intrusion, with the element it played on. When
-            // window.holdIntrusion names a selector, the burst on a matching element is paused as
-            // it starts, so that a test can look at the page in the middle of it.
+            // Every start, repeat and end of the intrusion, with the element it played on. Its duration is read in
+            // the styles, not on the animation: when a frame lasts longer than the burst, the browser announces the
+            // start of an animation that is already over, and gone.
             window.intrusions = [];
             for (const type of ['animationstart', 'animationiteration', 'animationend']) {
                 document.addEventListener(
                     type,
                     (event) => {
                         if (event.animationName !== name) return;
-                        const animation = event.target.getAnimations().find((a) => a.animationName === name);
-                        const timing = animation?.effect.getTiming();
+                        const { animationDuration, animationIterationCount } = getComputedStyle(event.target);
                         window.intrusions.push({
                             type,
                             target: event.target,
-                            duration: timing?.duration,
-                            iterations: timing?.iterations,
+                            duration: parseFloat(animationDuration) * 1000,
+                            iterations: Number(animationIterationCount),
                         });
-                        if (
-                            type === 'animationstart' &&
-                            window.holdIntrusion &&
-                            event.target.matches(window.holdIntrusion)
-                        ) {
-                            animation.pause();
-                            window.heldIntrusion = animation;
-                        }
                     },
                     true,
                 );
@@ -159,14 +150,27 @@ test('keyboard focus: the burst plays once, and the focus ring is drawn all thro
     // The one with a transform in its burst — the case that could move or clip the ring.
     const button = page.locator('#hero-profiles > a').first();
 
+    // Paused by the stylesheet before it starts, never caught as it plays: on a slow machine, one frame can last
+    // longer than the whole burst, which is then over before a script hears of it.
     await page.evaluate(() => {
-        window.holdIntrusion = '#hero-profiles > a';
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('#hero-profiles > a { animation-play-state: paused !important; }');
+        document.adoptedStyleSheets = [sheet];
     });
+    // Such a machine, on purpose: two bursts long, the frame that follows the focus.
+    await button.evaluate((element, wait) => {
+        element.addEventListener('focus', () =>
+            requestAnimationFrame(() => {
+                const end = performance.now() + wait;
+                while (performance.now() < end);
+            }),
+        );
+    }, 400);
     // A key pressed first makes the next focus a keyboard one, as it is when tabbing through.
     await page.keyboard.press('Tab');
     await button.focus();
     expect(await button.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
-    await expect.poll(() => page.evaluate(() => window.heldIntrusion !== undefined)).toBe(true);
+    await expect.poll(() => recorded(button, 'animationstart')).toHaveLength(1);
 
     const { during, after } = await button.evaluate((element) => {
         const ring = () => {
@@ -179,7 +183,7 @@ test('keyboard focus: the burst plays once, and the focus ring is drawn all thro
             };
         };
 
-        const animation = window.heldIntrusion;
+        const animation = element.getAnimations().find(({ animationName }) => animationName === 'sprawl-intrusion');
         const samples = [];
         for (let time = 0; time < 200; time += 25) {
             animation.currentTime = time;
