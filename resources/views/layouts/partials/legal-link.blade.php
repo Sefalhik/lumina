@@ -3,5 +3,5 @@
 <p class="{{ $legalLinkClass }} font-mono text-sm">
     <a href="{{ route('legal') }}"
        @if (request()->routeIs('legal')) aria-current="page" @endif
-       class="inline-block py-1 text-base-content/70 underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:text-primary">{{ __('legal.title') }}</a>
+       class="inline-block py-1 text-base-content/70 underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary">{{ __('legal.title') }}</a>
 </p>

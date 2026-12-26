@@ -17,6 +17,26 @@ Dark-themed UIs with near-black backgrounds require higher opacity than typical 
 
 When in doubt, prefer higher opacity — the design intent of "muted" labels is preserved at `/60`–`/70`. Never assume `text-secondary` at any opacity will pass for small text against near-black backgrounds.
 
+## The focus ring — where the keyboard is
+
+Whoever moves with the keyboard must see where they are: **WCAG 2.4.7**, level AA, on which axe gives no
+verdict. The ring existed from the start and nobody could see it (LUMN-27): DaisyUI draws it in the colour of
+the button, and the halo of `.glow-box` shines in that same colour — 2.5:1 to 2.9:1 measured, 3:1 required
+(1.4.11). It also removes the ring from the entries of a menu.
+
+- **One ring for everything**, in `resources/css/scss/_effects.scss`: `:focus-visible`, two pixels, in
+  `--color-base-content` — the colour the palette promises on every background. No component draws its own.
+- **The halo steps aside** while its button holds the focus. Changing the ring's colour alone was not enough: in
+  Sprawl and Neon Noir, the text is as light as the halo.
+- **Inside the entries of a menu**: a list that scrolls cuts what is drawn around its entries.
+- **What the pointer lights up, the keyboard lights up.** `resources/css/app.css` redefines Tailwind's `hover`
+  variant: `hover:` and `group-hover:` apply to keyboard focus as well. Never write a `focus-visible:` beside a
+  `hover:`. In SCSS, nothing does it for you: write both selectors.
+- **The mouse gets no ring** on a button: `:focus-visible` does not answer to a click. Check by hand with Tab.
+
+`tests/e2e/focus-ring.spec.js` walks the keyboard through one element of each kind and measures the ring **on the
+pixels drawn**, its two neighbours included: the styles were right all along, and the ring invisible.
+
 ## A theme's palette — tested where axe cannot see
 
 The axe scan judges what the scanned pages render, and nothing else. A colour no scanned page shows

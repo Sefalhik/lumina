@@ -1,0 +1,135 @@
+import { test, expect } from './helpers/test.js';
+import { ADMIN_FOCUS_SESSION } from './helpers/auth.js';
+import { walkTheRings } from './helpers/focus-ring.js';
+
+/**
+ * LUMN-27: whoever moves with the keyboard sees where they are — WCAG 2.4.7, which axe gives no verdict on, and
+ * 1.4.11 for the contrast of the ring.
+ */
+
+async function open(page, url, theme) {
+    // Animations stopped: the ring is measured on pixels that stay still.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript((chosen) => {
+        sessionStorage.setItem('boot_sequence_played', '1');
+        localStorage.setItem('theme', chosen);
+    }, theme);
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** The islands are mounted: their buttons are there to be reached. */
+const islands = (page) => expect(page.locator('#theme-switcher button').first()).toBeVisible();
+
+for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
+    test(`${theme} — every kind of link, button and field of the homepage shows its ring`, async ({ page }) => {
+        await open(page, '/fr/', theme);
+        await islands(page);
+
+        const { seen, faults } = await walkTheRings(page);
+
+        expect(faults).toEqual([]);
+        // The three families of the ticket — a button with its halo, one without, a link — and the entries of
+        // the menus, whose ring DaisyUI removes. The other entries are of the same kinds.
+        for (const name of ['LinkedIn', 'Mastodon', 'Accueil', /GitHub/, /Български/, /Sprawl/]) {
+            expect(seen).toContainEqual(expect.stringMatching(name));
+        }
+    });
+}
+
+test('on a phone, the panel of the menu does not cut the rings it holds', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/fr/', 'steampunk');
+
+    const { seen, faults } = await walkTheRings(page);
+
+    expect(faults).toEqual([]);
+    expect(seen).toContainEqual(expect.stringMatching(/Български/));
+});
+
+test.describe('the login form, on a screen of double density', () => {
+    test.use({ deviceScaleFactor: 2 });
+
+    test('shows its rings, halo included', async ({ page }) => {
+        await open(page, '/fr/login', 'sprawl');
+
+        const { seen, faults } = await walkTheRings(page);
+
+        expect(faults).toEqual([]);
+        expect(seen).toEqual(expect.arrayContaining(['email', 'remember', '› Connexion']));
+    });
+});
+
+test('a ring that is not drawn is reported, on each of the four sides', async ({ page }) => {
+    // The other tests expect no fault: a walk that looked nowhere would please them all.
+    await open(page, '/fr/login', 'steampunk');
+    await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(':focus-visible { outline-style: none !important; }');
+        document.adoptedStyleSheets = [sheet];
+    });
+
+    const { faults } = await walkTheRings(page);
+
+    expect(faults).toEqual(
+        expect.arrayContaining(['top', 'bottom', 'left', 'right'].map((side) => `email, ${side}: no ring`)),
+    );
+});
+
+test.describe('the administration', () => {
+    test.use({ adminSession: ADMIN_FOCUS_SESSION });
+
+    test('the homepage editor shows the ring of its fields and of its small buttons', async ({ page }) => {
+        await open(page, '/fr/admin/homepage', 'neon-noir');
+        await islands(page);
+        await expect(page.locator('.drag-tech').first()).toBeVisible();
+
+        const { seen, faults } = await walkTheRings(page);
+
+        expect(faults).toEqual([]);
+        expect(seen).toEqual(expect.arrayContaining(['tagline[fr]', '⠿', 'Enregistrer']));
+    });
+
+    test('a card lights up under the keyboard as it does under the pointer', async ({ page }) => {
+        await open(page, '/fr/admin', 'sprawl');
+        const card = page.locator('main a.group').first();
+        const border = () => card.evaluate((element) => getComputedStyle(element).borderTopColor);
+        const resting = await border();
+
+        await card.hover();
+        await expect.poll(border).not.toBe(resting);
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        const hovered = await border();
+
+        await page.mouse.move(0, 0);
+        await expect.poll(border).toBe(resting);
+
+        await card.focus();
+        await expect.poll(border).toBe(hovered);
+    });
+});
+
+test('the Tab key draws a ring that was not there, and moves it along', async ({ page }) => {
+    await open(page, '/fr/', 'sprawl');
+    const logo = page.locator('header a').first();
+    const next = page.locator('header nav a').first();
+    const ring = (element) => element.evaluate((node) => getComputedStyle(node).outlineStyle);
+    expect(await ring(logo)).toBe('none');
+
+    await page.keyboard.press('Tab');
+    expect(await ring(logo)).toBe('solid');
+
+    await page.keyboard.press('Tab');
+    expect(await ring(logo)).toBe('none');
+    expect(await ring(next)).toBe('solid');
+});
+
+test('a click leaves no ring on a button: only the keyboard asks for one', async ({ page }) => {
+    await open(page, '/fr/', 'sprawl');
+    const toggle = page.locator('[data-motion-toggle]');
+
+    await toggle.click();
+
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await toggle.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
+});

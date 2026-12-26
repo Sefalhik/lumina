@@ -40,6 +40,8 @@ paths:
   [The thresholds](../accessibility.md#color-contrast--safe-opacity-thresholds).
 - Mark a purely decorative element with **both** `aria-hidden="true"` and
   `data-a11y-role="decorative"`: the first alone does not stop axe.
+- Never remove or redraw the focus ring: one rule draws it for the whole site. `hover:` covers keyboard focus too;
+  in SCSS, write `:focus-visible` beside `:hover` — [The focus ring](../accessibility.md#the-focus-ring--where-the-keyboard-is).
 - Ship every looping effect with its stopped state, in `when-motion-stopped`: every visitor can stop
   the animations (WCAG 2.2.2) — [Motion](../accessibility.md#motion--every-visitor-can-stop-it).
 
