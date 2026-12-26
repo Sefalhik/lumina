@@ -106,6 +106,15 @@ composer update <vendor>/<package> --with-dependencies --no-cooldown
 `composer.json` for it. `composer install` is not concerned: it installs what the lock file says, on the
 server as in CI.
 
+**Until that fix is 3 days old, Renovate's *composer (minor and patch)* fails when the package comes with
+Laravel**: it recomputes the dependencies too, finds the fix too young and every other version flawed, and
+the dashboard says *artifact update failed*. Seen on 2026-12-26, with Carbon. Wait, or update by hand,
+naming every package but that one, which then stays where it is — no delay is lifted:
+
+```bash
+composer update <package> <package> --minimal-changes
+```
+
 ## What the delay does to an install typed by hand
 
 Measured on 2026-10-03 with npm 12.0.2 and 12.2.0:

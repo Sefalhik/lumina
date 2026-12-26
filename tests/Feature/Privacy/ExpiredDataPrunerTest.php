@@ -176,7 +176,7 @@ class ExpiredDataPrunerTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::parse(self::NOW));
         $limiter = new RateLimiter(Cache::store('database'));
-        $limiter->hit('login:someone|192.0.2.1', 60);
+        $limiter->increment('login:someone|192.0.2.1', 60);
 
         $this->prune();
 
