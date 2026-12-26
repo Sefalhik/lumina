@@ -67,4 +67,5 @@ package is abandoned since 2021, and replacing it is LUMN-90.
 
 What loads on demand arrives **after** the page's `load` event. An assertion that an overlay is not
 there can pass before it had time to come, on a slow network. `expectNoBootSequence()` (`tests/e2e/helpers/boot.js`)
-lets the page finish loading first.
+reads the decision instead: the build asks for the styles of the sequence in the head of the page, long before its
+file arrives. The rest of the rule: [How a test waits](testing/playwright.md#playwright--how-a-test-waits).

@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { pageReady } from './helpers/ready.js';
 
 test.describe('ThemeSwitcher', () => {
     test.beforeEach(async ({ page }) => {
@@ -24,8 +25,7 @@ test.describe('ThemeSwitcher', () => {
         await page.getByRole('option', { name: /neon/i }).locator('button').click();
 
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
-        const faviconHref = await page.locator('#favicon').getAttribute('href');
-        expect(faviconHref).toContain('favicon-neon-noir.svg');
+        await expect(page.locator('#favicon')).toHaveAttribute('href', /favicon-neon-noir\.svg$/);
     });
 
     test('persists theme across page reload', async ({ page }) => {
@@ -52,6 +52,7 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
 
         await expect(page1.locator('html')).toHaveAttribute('data-theme', 'sprawl');
         await expect(page2.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await pageReady(page2);
 
         await page1.getByRole('button', { name: 'Changer de thème' }).click();
         await page1.getByRole('option', { name: /neon/i }).locator('button').click();
@@ -72,6 +73,7 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
         await page1.evaluate(() => localStorage.setItem('theme', 'steampunk'));
         await page2.goto('/fr/');
         await expect(page2.locator('html')).toHaveAttribute('data-theme', 'steampunk');
+        await pageReady(page2);
 
         await page1.evaluate(() => localStorage.clear());
 
@@ -91,11 +93,12 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
 
         await page1.goto('/fr/');
         await page2.goto('/fr/');
+        // It follows the other tab from its island: mounted, or it hears nothing.
+        await pageReady(page2);
 
         await page1.getByRole('button', { name: 'Changer de thème' }).click();
         await page1.getByRole('option', { name: /steam/i }).locator('button').click();
 
-        const faviconHref = await page2.locator('#favicon').getAttribute('href');
-        expect(faviconHref).toContain('favicon-steampunk.svg');
+        await expect(page2.locator('#favicon')).toHaveAttribute('href', /favicon-steampunk\.svg$/);
     });
 });

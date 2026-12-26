@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { ESLint } from 'eslint';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -43,7 +44,7 @@ const CODE = 'resources/js/utils/thresholds-probe.js';
 const SCRIPT = 'scripts/thresholds-probe.js';
 const TEST = 'resources/js/utils/__tests__/thresholds-probe.test.js';
 const SCRIPT_TEST = 'scripts/__tests__/thresholds-probe.test.js';
-// Not linted by `npm run lint:js` — formatting and linting the end-to-end specs is LUMN-109.
+// Linted for the way it waits, and no more (LUMN-180): the rest of the linting of these specs is LUMN-109.
 const OUTSIDE = 'tests/e2e/thresholds-probe.spec.js';
 
 describe('the complexity of a function', () => {
@@ -100,7 +101,7 @@ describe('the length of a function', () => {
     );
 });
 
-describe('outside the code `npm run lint:js` covers', () => {
+describe('the thresholds, in the end-to-end specs', () => {
     it('no threshold applies: an end-to-end spec is not held to them yet', async () => {
         const rules = [
             ...(await broken(complexFunction(30), OUTSIDE)),
@@ -182,6 +183,59 @@ describe('the globals of each side', () => {
     it("knows Ziggy's route(), and refuses to overwrite it", async () => {
         expect(await broken("export const home = route('home');\n", CODE)).not.toContain('no-undef');
         expect(await broken('route = null;\n', CODE)).toContain('no-global-assign');
+    });
+});
+
+describe('how the end-to-end specs wait', () => {
+    // Playwright's own advice, held by its plugin (LUMN-180): a duration or a silent network says yes on a fast
+    // machine and no on a slow one.
+    const spec = (line) =>
+        `import { test, expect } from '@playwright/test';\nexport const run = async (page) => {\n    ${line}\n};\n`;
+    const PLACES = [OUTSIDE, 'tests/e2e/helpers/waiting-probe.js', 'tests/e2e/admin/waiting-probe.spec.js'];
+
+    it.each([
+        ['a fixed duration', 'no-wait-for-timeout', 'await page.waitForTimeout(500);'],
+        ['a silent network, after the page', 'no-networkidle', "await page.waitForLoadState('networkidle');"],
+        ['a silent network, with the page', 'no-networkidle', "await page.goto('/', { waitUntil: 'networkidle' });"],
+        ['a selector rather than what it shows', 'no-wait-for-selector', "await page.waitForSelector('.x');"],
+        ['a navigation that may be over', 'no-wait-for-navigation', 'await page.waitForNavigation();'],
+        ['an assertion nobody awaits', 'missing-playwright-await', "expect(page.locator('.x')).toBeVisible();"],
+        [
+            'a look taken once, where an assertion would wait',
+            'prefer-web-first-assertions',
+            "expect(await page.locator('.x').isVisible()).toBe(true);",
+        ],
+        ['a test left alone in its file', 'no-focused-test', "test.only('x', async () => {});"],
+    ])('refuses %s', async (_, rule, line) => {
+        for (const place of PLACES) {
+            expect(await broken(spec(line), place)).toContain(`playwright/${rule}`);
+        }
+    });
+
+    it('accepts an assertion that waits, and the clock of the page', async () => {
+        const code = spec("await page.clock.runFor(1000);\n    await expect(page.locator('.x')).toBeVisible();");
+
+        expect((await broken(code, OUTSIDE)).filter((rule) => rule?.startsWith('playwright/'))).toEqual([]);
+    });
+
+    it("knows the globals of both sides: a spec runs in Node, and speaks to the page's window", async () => {
+        const code = 'export const both = [process.env.CI, window.location.href];\n';
+
+        expect(await broken(code, OUTSIDE)).not.toContain('no-undef');
+        expect(await broken('export const none = nowhere;\n', OUTSIDE)).toContain('no-undef');
+    });
+
+    it('is held on the files about to be committed', () => {
+        const staged = JSON.parse(readFileSync(`${ROOT}.lintstagedrc.json`, 'utf8'));
+
+        expect(staged['tests/e2e/**/*.js']).toEqual(['eslint']);
+    });
+
+    it('is held by the command the hook and the CI run', () => {
+        const { scripts } = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8'));
+
+        expect(scripts['lint:js']).toContain("'tests/e2e/**/*.js'");
+        expect(scripts['lint:js:fix']).toContain("'tests/e2e/**/*.js'");
     });
 });
 

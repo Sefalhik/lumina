@@ -11,6 +11,9 @@
         "prettier --write",
         "eslint"
     ],
+    "tests/e2e/**/*.js": [
+        "eslint"
+    ],
     "**/*.php": [
         "vendor/bin/pint"
     ]

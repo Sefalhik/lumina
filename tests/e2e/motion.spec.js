@@ -1,6 +1,8 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_MOTION_SESSION } from './helpers/auth.js';
 import { expectNoBootSequence } from './helpers/boot.js';
+import { pageReady } from './helpers/ready.js';
+import { drawn, holdTime, playTime } from './helpers/time.js';
 
 /**
  * The motion switch (LUMN-11, WCAG 2.2.2). The rule itself — a choice wins both ways, without one
@@ -50,8 +52,8 @@ async function sortedLoops(page) {
 const toggle = (page) => page.locator('[data-motion-toggle]');
 const snowFrames = async (page) => Number(await page.locator('canvas.dead-channel').getAttribute('data-frames'));
 
-/** Several frame periods of the snow, twelve a second. */
-const WAIT = 500;
+/** A second of the page's time: twelve frames of a running snow. */
+const SECOND = 1000;
 
 /**
  * Opens a page as a returning visitor: theme and motion choice already stored, boot sequence seen.
@@ -68,6 +70,7 @@ async function open(page, path, { theme = 'sprawl', motion = null, boot = false 
     );
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await pageReady(page);
 }
 
 test.describe('animations stopped by the visitor', () => {
@@ -82,10 +85,11 @@ test.describe('animations stopped by the visitor', () => {
     }
 
     test('the snow draws one still frame, then nothing', async ({ page }) => {
+        await holdTime(page);
         await open(page, '/fr/', { motion: 'off' });
         await expect.poll(() => snowFrames(page)).toBe(1);
 
-        await page.waitForTimeout(WAIT);
+        await playTime(page, SECOND);
 
         expect(await snowFrames(page)).toBe(1);
     });
@@ -189,6 +193,7 @@ test.describe('under a reduced-motion preference, without a choice', () => {
         await reference.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
         await reference.emulateMedia({ reducedMotion: 'no-preference' });
         await reference.goto('/fr/');
+        await pageReady(reference);
         const all = await sortedLoops(reference);
         expect(all).not.toEqual([]);
         await reference.close();
@@ -204,6 +209,7 @@ test.describe('under a reduced-motion preference, without a choice', () => {
 
 test.describe('the choice', () => {
     test('stops everything at once, and starts it again', async ({ page }) => {
+        await holdTime(page);
         await open(page, '/fr/');
         await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
         const all = await sortedLoops(page);
@@ -214,7 +220,7 @@ test.describe('the choice', () => {
         await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(() => loops(page)).toEqual([]);
         const stopped = await snowFrames(page);
-        await page.waitForTimeout(WAIT);
+        await playTime(page, SECOND);
         expect(await snowFrames(page)).toBe(stopped);
 
         await toggle(page).click();
@@ -231,10 +237,12 @@ test.describe('the choice', () => {
 
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await pageReady(page);
         expect(await loops(page)).toEqual([]);
 
         await page.goto('/fr/login');
         await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await pageReady(page);
         expect(await loops(page)).toEqual([]);
     });
 
@@ -292,6 +300,8 @@ test.describe('a preference that changes during the visit', () => {
         expect(all).not.toEqual([]);
 
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.waitForFunction(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        await drawn(page);
 
         await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
         expect(await sortedLoops(page)).toEqual(all);
@@ -352,8 +362,12 @@ test.describe('the switch itself', () => {
 
     test('still works when the browser refuses to store the choice', async ({ page }) => {
         await page.addInitScript(() => {
+            // This key alone: the others are kept, or the boot sequence would play for want of its mark, and stand
+            // before the switch for eighteen seconds (LUMN-180).
+            const { setItem } = Storage.prototype;
             Storage.prototype.setItem = function refuse(key, value) {
                 if (key === 'motion') throw new DOMException(`refused ${value}`, 'QuotaExceededError');
+                setItem.call(this, key, value);
             };
         });
         await open(page, '/fr/');
@@ -424,6 +438,7 @@ test.describe('a stored value that is no choice', () => {
         const reference = await page.context().newPage();
         await reference.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
         await reference.goto('/fr/');
+        await pageReady(reference);
         const all = await sortedLoops(reference);
         await reference.close();
 

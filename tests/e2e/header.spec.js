@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
+import { pageReady } from './helpers/ready.js';
 
 /**
  * The header, at every width (LUMN-174).
@@ -60,6 +61,8 @@ async function open(page, path, theme) {
     }, theme);
     await page.goto(path);
     await expect(page.locator('[data-motion-toggle]')).toBeVisible();
+    // A label measured in the font that stands in for its own has another width.
+    await pageReady(page);
 }
 
 test.describe('nothing in the header touches anything else, at any width', () => {
@@ -100,6 +103,7 @@ test('a window made narrower, or a tablet turned, never shows the closed menu on
         window.headerFrames = [];
         const watch = () => {
             window.headerFrames.push({
+                at: performance.now(),
                 width: window.innerWidth,
                 height: Math.round(header.getBoundingClientRect().height),
                 shown: held.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
@@ -110,10 +114,14 @@ test('a window made narrower, or a tablet turned, never shows the closed menu on
     });
 
     await page.setViewportSize({ width: 768, height: 800 });
-    // Every frame of the narrow window, for longer than the animation lasted.
     const narrow = () => page.evaluate(() => window.headerFrames.filter(({ width }) => width === 768));
-    await page.waitForTimeout(400);
-    await expect.poll(async () => (await narrow()).length).toBeGreaterThan(5);
+    // Watched for twice the time the animation lasted, by the page's own watch: a slow machine watches longer.
+    await expect
+        .poll(async () => {
+            const watched = await narrow();
+            return watched.length > 5 ? watched.at(-1).at - watched[0].at : 0;
+        })
+        .toBeGreaterThan(400);
     const frames = await narrow();
 
     expect(new Set(frames.map(({ height }) => height))).toEqual(new Set([64]));
@@ -171,7 +179,7 @@ test.describe('the administration', () => {
             await page.getByRole('button', { name: 'Menu', exact: true }).click();
 
             const held = page.locator('[data-header-menu] :is(a, button):visible');
-            expect(await held.count()).toBeGreaterThanOrEqual(4);
+            await expect.poll(() => held.count()).toBeGreaterThanOrEqual(4);
             for (const piece of await held.all()) {
                 await piece.scrollIntoViewIfNeeded();
                 await expect(piece).toBeInViewport({ ratio: 1 });

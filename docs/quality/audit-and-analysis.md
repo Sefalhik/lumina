@@ -68,6 +68,10 @@ Config file: `eslint.config.js` (ESLint v9 flat config).
 `scripts/**/*.js` — dev tooling, with Node globals instead of browser ones. Added by LUMN-12: until then
 the tooling that decides whether the audit can be trusted was the one JS nobody linted.
 
+`tests/e2e/**/*.js` — the way the browser tests wait (LUMN-180), through `eslint-plugin-playwright`: seven rules, listed
+in the configuration, and `eslint:recommended`. No threshold yet, nor Prettier: LUMN-109. See
+[How a test waits](../testing/playwright.md#playwright--how-a-test-waits).
+
 ### Rule sets (in order)
 1. `@eslint/js` — `eslint:recommended`
 2. `eslint-plugin-vue` — `flat/recommended` (Vue 3 rules)

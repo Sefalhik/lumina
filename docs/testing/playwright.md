@@ -72,6 +72,51 @@ Naming an environment after its role rather than its exposure is how the backdoo
 
 Note: `two_factor_confirmed_at` is not in `User::$fillable` — assign it directly on the model instance to bypass the guard.
 
+## Playwright — how a test waits
+
+**A test waits for an event, never for a duration it guessed.** On 2026-12-26 one check failed three times in a row
+on a pull request that did not touch it: the CI machine was slow that day (LUMN-180). A duration has two ways to be
+wrong, and the second is silent:
+
+| On a slow machine | The test |
+|---|---|
+| "four frames in half a second" | fails, though the snow runs |
+| "nothing moves for half a second" | passes, though the page has not started yet |
+
+| To say that… | Write |
+|---|---|
+| something comes | an assertion that waits: `await expect(locator).toBeVisible()`, or `expect.poll()` for what only a script can read |
+| the page has done all it does on its own | `await pageReady(page)` (`helpers/ready.js`): loaded with its fonts, islands mounted, reports of the security policy delivered |
+| a timer runs, or is stopped | `await holdTime(page)` before `goto()`, then `await playTime(page, 1000)` (`helpers/time.js`): the timers of a second fire at once, in order, on any machine |
+| an animation of the stylesheet plays, or does not | `getAnimations()`: the browser knows it the moment the style applies. The page's clock does not drive it |
+| the boot sequence does not play | `await expectNoBootSequence(page)` (`helpers/boot.js`) |
+| each section is marked as it is read | `await readThrough(…)` (`helpers/section-spy.js`) |
+
+- **Before saying that something is absent, wait for a sign that it had its chance to come.** Then break the code, so
+  that it comes: the test must turn red.
+- **What must not change is looked at after the page has drawn**: `await drawn(page)` (`helpers/time.js`), then look. An
+  assertion that waits is content at its first look, which can come before the page has heard of the gesture: it reads
+  the state of before, and finds it unchanged. A test of LUMN-180 itself did that, and noticed a fault every other time.
+- **`expect(await …)` looks once.** Right when nothing can change any more — after `pageReady()`, after `playTime()`,
+  for what the server wrote. Wrong everywhere else.
+- **An effect shorter than a frame of a slow machine cannot be caught as it plays.** Pause it from the stylesheet
+  before it starts, then set its time: `sprawl-intrusion.spec.js`, `error-pages.spec.js`.
+- **Never compare how many frames or positions were seen on the way**: that is the speed of the machine.
+
+**ESLint refuses** `waitForTimeout`, `networkidle`, `waitForSelector`, `waitForNavigation`, a Playwright assertion
+without `await`, and `expect(await locator.isVisible())`. It does not see a look taken through a function of ours.
+
+**Green at the second attempt is red.** CI tries a failed test again for the trace it leaves, and `failOnFlakyTests`
+fails the run all the same.
+
+**To try the suite as a slow machine runs it**, tie it to two processors, or give Safari's container a processor and a
+half, one test at a time:
+
+```bash
+taskset -c 0,1 npx playwright test --retries=0          # Chromium, or Firefox with E2E_BROWSER=firefox
+# WebKit: --cpus=1.5 on the container, then --workers=1 — see Playwright — environments
+```
+
 ## Playwright — misc patterns
 - `fill()` respects HTML `maxlength` — use `locator.evaluate((el) => { el.value = '...' })` to bypass it in tests that check server-side max-length validation
 - `context.addInitScript()` applies to all pages created after the call; `page.addInitScript()` applies only to that page

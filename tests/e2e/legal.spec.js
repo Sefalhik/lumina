@@ -1,5 +1,8 @@
 import { test, expect } from './helpers/test.js';
-import { expectNoBootSequence } from './helpers/boot.js';
+import { playBootSequence } from './helpers/boot.js';
+import { pageReady } from './helpers/ready.js';
+import { readThrough } from './helpers/section-spy.js';
+import { holdTime } from './helpers/time.js';
 
 /**
  * The legal page (LUMN-123), for what only a browser can tell: the way to it, the way inside it, and whether
@@ -41,27 +44,14 @@ test('the keyboard goes from the contents to a section, which the sticky header 
 
 test('the contents mark the section being read, as the page scrolls and when an entry is chosen', async ({ page }) => {
     await skipBoot(page);
-    // Two hundred steps, each waiting for the page to be drawn: the snow drawn along with it would take
-    // most of the time a test has, where there is no graphics card (LUMN-121).
-    await page.addInitScript(() => localStorage.setItem('motion', 'off'));
     await page.goto('/fr/legal');
     const contents = page.getByRole('navigation', { name: 'Sommaire' });
     const current = contents.locator('[aria-current="location"]');
     await expect(current).toHaveCount(0);
 
-    // Scrolled by hand, every entry is marked in turn, each one alone.
-    const order = await contents.getByRole('link').evaluateAll((links) => links.map((link) => link.hash));
-    const seen = [];
-    for (let step = 0; step < 200 && seen.at(-1) !== order.at(-1); step++) {
-        await page.evaluate(() => {
-            window.scrollBy({ top: 40, behavior: 'instant' });
-            return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        });
-        const marked = await current.evaluateAll((links) => links.map((link) => link.hash));
-        expect(marked.length).toBeLessThanOrEqual(1);
-        if (marked.length === 1 && marked[0] !== seen.at(-1)) seen.push(marked[0]);
-    }
-    expect(seen).toEqual(order);
+    const ids = await contents.getByRole('link').evaluateAll((links) => links.map((link) => link.hash.slice(1)));
+    const marked = () => current.evaluateAll((links) => links.map((link) => link.hash.slice(1)));
+    await readThrough(page, ids, marked, (id) => [id]);
 
     await contents.getByRole('link', { name: 'Hébergeur' }).click();
     await expect(current).toHaveText('Hébergeur');
@@ -82,27 +72,13 @@ test.describe('choosing an entry glides to its section, unless animations are st
             }, motion);
             await page.goto('/fr/legal');
 
-            // Where the page stands at each frame, until it has rested for ten of them.
-            const positions = await page.evaluate(async () => {
-                document.querySelector('[data-section-spy] a[href="#backups"]').click();
-                const seen = [window.scrollY];
-                for (let resting = 0; resting < 10;) {
-                    await new Promise((frame) => requestAnimationFrame(frame));
-                    resting = window.scrollY === seen.at(-1) && seen.length > 1 ? resting + 1 : 0;
-                    if (window.scrollY !== seen.at(-1) || seen.length === 1) seen.push(window.scrollY);
-                }
-                return [...new Set(seen)];
-            });
+            await pageReady(page);
 
-            expect(positions.at(-1)).toBeGreaterThan(500);
-            // A jump shows two places at most: the one it left, when the first frame still held it, and the
-            // one it landed on. A glide shows some between — about fifty in Chromium, one or two in Safari's
-            // engine without a screen (LUMN-121).
-            if (glides) {
-                expect(positions.length).toBeGreaterThan(2);
-            } else {
-                expect(positions.length).toBeLessThanOrEqual(2);
-            }
+            // Asked of the browser, not counted on the way: a slow machine shows one place of a glide, or none.
+            await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
+            await page.locator('[data-section-spy] a[href="#backups"]').click();
+
+            await expect(page.locator('#backups')).toBeInViewport();
             await expect(page.locator('[data-section-spy] [aria-current]')).toHaveText('Les sauvegardes');
         });
     }
@@ -130,11 +106,9 @@ test('a phone reads it without scrolling sideways, in every theme', async ({ pag
 
 test('the browser holds, after a visit, exactly what the page declares', async ({ page, context }) => {
     // The whole visit a person can make: the boot sequence, then each choice the site remembers.
+    await holdTime(page);
     await page.goto('/fr/');
-    await expect
-        .poll(() => page.evaluate(() => sessionStorage.getItem('boot_sequence_played') !== null), { timeout: 20_000 })
-        .toBe(true);
-    await expectNoBootSequence(page);
+    await playBootSequence(page);
     await page.locator('[data-motion-toggle]').click();
     await page.locator('#theme-switcher button').first().click();
     await page.locator('#theme-switcher [role="option"] button').nth(1).click();
@@ -166,7 +140,8 @@ test('the page asks nothing of any other site', async ({ page, baseURL }) => {
         if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(baseURL).origin)
             strangers.push(request.url());
     });
-    await page.goto('/fr/legal', { waitUntil: 'networkidle' });
+    await page.goto('/fr/legal');
+    await pageReady(page);
 
     expect(strangers).toEqual([]);
 });

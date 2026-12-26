@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
-import { expectNoBootSequence } from './helpers/boot.js';
+import { expectBootSequenceGone, expectNoBootSequence } from './helpers/boot.js';
+import { pageReady } from './helpers/ready.js';
 import { e2eMode } from './helpers/workers.js';
 
 /**
@@ -18,7 +19,7 @@ function scriptsOf(page) {
         if (file) names.push(file[1]);
     });
     return async () => {
-        await page.waitForLoadState('networkidle');
+        await pageReady(page);
         return [...names].sort();
     };
 }
@@ -65,24 +66,24 @@ test.describe('a file that does not come', () => {
 
     test('the boot sequence: the page is shown without it, its switches working', async ({ page }) => {
         await page.route(/\/BootSequence-[^/]+\.js$/, (route) => route.abort());
+        const lost = page.waitForEvent('requestfailed', (request) => /\/BootSequence-[^/]+\.js$/.test(request.url()));
         await page.goto('/fr/');
+        await lost;
 
         await motionToggle(page).click();
 
         await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
-        await expectNoBootSequence(page);
+        await expectBootSequenceGone(page);
     });
 
-    test('a sequence that comes late is still seen: saying it does not play waits for it', async ({ page }) => {
-        // expectNoBootSequence() itself, which five tests rely on: without its wait, it would look before a
-        // slow file came, and find nothing.
-        await page.route(/\/BootSequence-[^/]+\.js$/, async (route) => {
-            await new Promise((resolve) => setTimeout(resolve, 400));
-            await route.continue();
-        });
+    test('a sequence that has not come yet is known to be on its way', async ({ page }) => {
+        // expectNoBootSequence() itself, which four tests rely on: it must not mistake a file that takes its time
+        // for a sequence that does not play. This one never comes.
+        await page.route(/\/BootSequence-[^/]+\.js$/, () => {});
         await page.goto('/fr/');
 
-        await expect(expectNoBootSequence(page)).rejects.toThrow('.boot-overlay');
+        await expect(expectNoBootSequence(page)).rejects.toThrow('BootSequence');
+        await expectBootSequenceGone(page);
     });
 
     test("the language of the page: its islands speak French", async ({ page }) => {

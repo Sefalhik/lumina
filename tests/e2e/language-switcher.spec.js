@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { pageReady } from './helpers/ready.js';
 
 test.describe('LanguageSwitcher', () => {
     test.beforeEach(async ({ page }) => {
@@ -69,6 +70,7 @@ test.describe('LanguageSwitcher — cross-tab sync', () => {
 
         await page1.goto('/fr/');
         await page2.goto('/fr/');
+        await pageReady(page2);
 
         await page1.getByRole('button', { name: 'Changer de langue' }).click();
         await page1.getByRole('option', { name: /Deutsch/ }).locator('a').click();
@@ -85,6 +87,7 @@ test.describe('LanguageSwitcher — cross-tab sync', () => {
 
         await page1.goto('/fr/');
         await page2.goto('/fr/cv');
+        await pageReady(page2);
 
         await page1.getByRole('button', { name: 'Changer de langue' }).click();
         await page1.getByRole('option', { name: /English/ }).locator('a').click();

@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_CSP_SESSION } from './helpers/auth.js';
+import { pageReady } from './helpers/ready.js';
 
 /**
  * The content security policy is sent as Report-Only (LUMN-37): it blocks nothing, so "no page
@@ -58,7 +59,7 @@ async function violationsOn(page, url) {
     });
 
     const response = await page.goto(url);
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     expect(googleFontRequests, 'a page loads a font from Google').toEqual([]);
 
     // The check is only meaningful while the policy is actually sent.
@@ -117,7 +118,7 @@ test.describe('Content security policy — the check itself', () => {
         // pass while checking nothing.
         await collectViolations(page, 'sprawl');
         await page.goto('/fr');
-        await page.waitForLoadState('networkidle');
+        await pageReady(page);
 
         await page.evaluate(() => {
             const script = document.createElement('script');

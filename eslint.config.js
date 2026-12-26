@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import pluginVue from 'eslint-plugin-vue';
 import vueA11y from 'eslint-plugin-vuejs-accessibility';
+import playwright from 'eslint-plugin-playwright';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
@@ -72,6 +73,24 @@ export default [
         files: ['resources/js/utils/boot-origin.js'],
         rules: {
             'max-lines': 'off',
+        },
+    },
+    {
+        // The browser tests wait for an event, never for a duration or a silent network (LUMN-180): what Playwright
+        // advises against, refused. The rules about waiting only: the rest of the linting of tests/e2e is LUMN-109.
+        files: ['tests/e2e/**/*.js'],
+        plugins: { playwright },
+        languageOptions: {
+            globals: { ...globals.node, ...globals.browser },
+        },
+        rules: {
+            'playwright/missing-playwright-await': 'error',
+            'playwright/no-focused-test': 'error',
+            'playwright/no-networkidle': 'error',
+            'playwright/no-wait-for-navigation': 'error',
+            'playwright/no-wait-for-selector': 'error',
+            'playwright/no-wait-for-timeout': 'error',
+            'playwright/prefer-web-first-assertions': 'error',
         },
     },
     {

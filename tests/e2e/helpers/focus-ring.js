@@ -22,19 +22,20 @@ const SAME = 40 / 255;
  * In the order of the page: a menu shows its entries while the focus is on its button, or among them.
  *
  * @param {import('@playwright/test').Page} page
+ * @param {string} within  the part of the page to walk through: a screenshot each, and a slow machine counts them
  * @returns {Promise<{ seen: string[], faults: string[] }>} the elements measured, and what is wrong with their rings
  */
-export async function walkTheRings(page) {
-    const count = await page.evaluate(() => {
+export async function walkTheRings(page, within = 'body') {
+    const count = await page.evaluate((part) => {
         const kinds = new Set();
-        for (const element of document.querySelectorAll('a[href], button, input, select, textarea')) {
+        for (const element of document.querySelector(part).querySelectorAll('a[href], button, input, select, textarea')) {
             const kind = `${element.tagName} ${element.className}`;
             if (kinds.has(kind)) continue;
             element.dataset.focusKind = String(kinds.size);
             kinds.add(kind);
         }
         return kinds.size;
-    });
+    }, within);
 
     const seen = [];
     const faults = [];

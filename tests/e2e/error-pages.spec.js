@@ -20,6 +20,13 @@ async function open(page, theme, motion) {
         },
         { theme, ...(motion && { motion }) },
     );
+    // Held at its first instant: three seconds are soon over, and a page slow to load would be looked at once still —
+    // or found without effects for having finished them (LUMN-180).
+    await page.addInitScript(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('*, *::before, *::after { animation-play-state: paused !important; }');
+        document.adoptedStyleSheets = [sheet];
+    });
     await page.goto('/fr/lumina-no-such-page');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }

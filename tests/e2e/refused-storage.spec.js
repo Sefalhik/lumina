@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
-import { expectNoBootSequence } from './helpers/boot.js';
+import { expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
+import { holdTime } from './helpers/time.js';
 
 /**
  * A browser that refuses storage (LUMN-124): a private window, blocked site data, a full quota.
@@ -69,13 +70,12 @@ test.describe('storage that refuses to keep anything', () => {
         // the page stayed covered, and would not scroll, for good.
         await refuse(page, 'setItem');
         const errors = uncaught(page);
+        await holdTime(page);
         await page.goto('/fr/');
         await expect(page.locator('.boot-overlay')).toBeVisible();
 
-        await page.locator('.boot-overlay').click();
+        await skipBootSequence(page);
 
-        await expect(page.locator('.boot-overlay')).toHaveCount(0, { timeout: 3000 });
-        await expect(page.locator('body')).not.toHaveClass(/booting/);
         expect(errors).toEqual([]);
     });
 
@@ -84,9 +84,9 @@ test.describe('storage that refuses to keep anything', () => {
         // the page in one theme and the switcher naming another.
         await refuse(page, 'setItem');
         const errors = uncaught(page);
+        await holdTime(page);
         await page.goto('/fr/');
-        await page.locator('.boot-overlay').click();
-        await expect(page.locator('.boot-overlay')).toHaveCount(0, { timeout: 3000 });
+        await skipBootSequence(page);
 
         await themeButton(page).click();
         await themeList(page).getByRole('option').nth(2).getByRole('button').click();
@@ -99,9 +99,9 @@ test.describe('storage that refuses to keep anything', () => {
     test('the motion switch still stops the page', async ({ page }) => {
         await refuse(page, 'setItem');
         const errors = uncaught(page);
+        await holdTime(page);
         await page.goto('/fr/');
-        await page.locator('.boot-overlay').click();
-        await expect(page.locator('.boot-overlay')).toHaveCount(0, { timeout: 3000 });
+        await skipBootSequence(page);
 
         await motionToggle(page).click();
 
