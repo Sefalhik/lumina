@@ -288,10 +288,9 @@ class SecurityHeadersTest extends TestCase
         }
     }
 
-    public function test_the_inline_styles_of_an_error_page_carry_the_nonce(): void
+    public function test_the_inline_script_of_an_error_page_carries_the_nonce(): void
     {
-        // Error pages do not go through the site's layouts but through Laravel's minimal one,
-        // republished in resources/views/errors/ for this alone.
+        // An error page has a layout of its own, which restores the theme like the others (LUMN-105).
         Route::get('/lumina-test-boom', fn () => throw new RuntimeException('boom'));
         // What preprod and production serve: with debug on, a 500 renders the debug page instead.
         config(['app.debug' => false]);
@@ -303,12 +302,10 @@ class SecurityHeadersTest extends TestCase
 
         foreach ($pages as $page => $response) {
             preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy-Report-Only'), $match);
-            preg_match_all('/<style\b[^>]*>/i', (string) $response->getContent(), $styles);
+            preg_match_all('/<(?:script|style)\b[^>]*>/i', (string) $response->getContent(), $tags);
 
-            $this->assertCount(2, $styles[0], "The {$page} no longer renders Laravel's two inline styles.");
-            foreach ($styles[0] as $tag) {
-                $this->assertSame("<style nonce=\"{$match[1]}\">", $tag, "An inline style of the {$page} lacks the nonce.");
-            }
+            $this->assertSame(["<script nonce=\"{$match[1]}\">"], $tags[0], "An inline tag of the {$page} lacks the nonce, or one was added.");
+            $this->assertMetaCarriesTheNonce($response, $page);
         }
     }
 

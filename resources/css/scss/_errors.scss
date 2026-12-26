@@ -1,0 +1,146 @@
+@use 'effects' as *;
+
+// ============================================================
+// ERROR PAGES (LUMN-105) — layouts/error.blade.php
+// ============================================================
+
+// Three seconds of motion, then still, like a signal just lost. The page has no motion switch, which is an
+// island, and what moves for more than five seconds needs one (WCAG 2.2.2).
+// Effects of its own, drawn for three seconds. Those of _effects.scss are drawn for seven: run in one second,
+// each of their states lasted 10 to 30 ms, and nobody saw them. Here, none lasts less than 60 ms, and the
+// screen dims once a second: three flashes a second is the limit (WCAG 2.3.1).
+
+$arrival: 3s step-end 1;
+
+// The screen of Sprawl loses its supply.
+[data-theme='sprawl'] body.error-page {
+    animation: error-supply $arrival;
+}
+
+// The figures jump, and their colours come apart.
+:is([data-theme='sprawl'], [data-theme='neon-noir']) .error-code {
+    animation: error-jump $arrival;
+
+    &::before {
+        animation: error-red $arrival;
+    }
+
+    &::after {
+        animation: error-cyan $arrival;
+    }
+}
+
+// Néon's rain falls twice, then stops where it is, rather than going back up.
+[data-theme='neon-noir'] .error-page .rain-overlay {
+    animation: rain-fall 1.5s linear 2 forwards;
+}
+
+// Steampunk has no glitch: the figures light up like a lamp.
+[data-theme='steampunk'] .error-code {
+    animation: error-lamp 3s ease-out 1;
+}
+
+// The two colours are already stopped, with every .glitch of the site.
+@include when-motion-stopped {
+    body.error-page,
+    .error-page .rain-overlay,
+    .error-page .error-code {
+        animation: none;
+    }
+}
+
+@keyframes error-supply {
+    0%,
+    34%,
+    68% {
+        opacity: 0.55;
+    }
+
+    4%,
+    38%,
+    71% {
+        opacity: 1;
+    }
+}
+
+@keyframes error-jump {
+    0%,
+    34%,
+    68% {
+        transform: translateX(-6px) skewX(-8deg);
+    }
+
+    4%,
+    38% {
+        transform: translateX(5px);
+    }
+
+    8%,
+    42%,
+    71% {
+        transform: none;
+    }
+}
+
+@keyframes error-red {
+    0%,
+    34%,
+    68% {
+        clip-path: polygon(0 10%, 100% 10%, 100% 45%, 0 45%);
+        opacity: 0.85;
+        transform: translateX(-8px);
+    }
+
+    4%,
+    38% {
+        clip-path: polygon(0 60%, 100% 60%, 100% 90%, 0 90%);
+        transform: translateX(-12px);
+    }
+
+    8%,
+    42%,
+    71% {
+        opacity: 0;
+    }
+}
+
+@keyframes error-cyan {
+    0%,
+    34%,
+    68% {
+        clip-path: polygon(0 50%, 100% 50%, 100% 80%, 0 80%);
+        opacity: 0.85;
+        transform: translateX(8px);
+    }
+
+    4%,
+    38% {
+        clip-path: polygon(0 5%, 100% 5%, 100% 35%, 0 35%);
+        transform: translateX(12px);
+    }
+
+    8%,
+    42%,
+    71% {
+        opacity: 0;
+    }
+}
+
+@keyframes error-lamp {
+    from {
+        opacity: 0.25;
+    }
+}
+
+// One line of each theme's world. Written here, since the theme is known to the browser alone.
+[data-theme='sprawl'] .error-signal::before {
+    content: 'No carrier';
+}
+
+[data-theme='steampunk'] .error-signal::before {
+    content: 'Pressure lost';
+}
+
+[data-theme='neon-noir'] .error-signal::before {
+    content: 'Signal lost in the rain';
+}

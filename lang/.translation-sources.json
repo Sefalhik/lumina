@@ -185,6 +185,20 @@
         },
         "pending": {}
     },
+    "php:errors": {
+        "sources": {
+            "403": "f12f891ec3e4f609",
+            "404": "071cb2b66e774990",
+            "419": "ad91e7b8df70f240",
+            "429": "88458bcec2d7d0a3",
+            "4xx": "08eb87a4a88611ee",
+            "500": "edb05f5a30ccb50b",
+            "503": "d3bff6e083433aef",
+            "5xx": "b73a934216a8d1e1",
+            "home": "4601a9a93076589b"
+        },
+        "pending": {}
+    },
     "php:footer": {
         "sources": {
             "contact_label": "2b5c3d26721ae9c3",

@@ -12,7 +12,7 @@ import { ADMIN_CSP_SESSION } from './helpers/auth.js';
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 
-// The 404 page included: an error page renders through the same layout, and is easy to forget.
+// The 404 page included: an error page is easy to forget.
 const PUBLIC_PAGES = ['/fr', '/fr/cv', '/fr/projects', '/fr/blog', '/fr/login', '/fr/lumina-no-such-page'];
 
 const ADMIN_PAGES = [
@@ -82,6 +82,17 @@ test.describe('Content security policy — public pages', () => {
             await collectViolations(page, theme, { skipBoot: false });
 
             expect(await violationsOn(page, '/fr')).toEqual([]);
+        });
+    }
+});
+
+test.describe('Content security policy — error pages', () => {
+    // The 404 is scanned above, in the three themes. The others share its layout.
+    for (const status of [403, 419, 429, 500, 503]) {
+        test(`no violation on the ${status} page`, async ({ page }) => {
+            await collectViolations(page, 'sprawl');
+
+            expect(await violationsOn(page, `/e2e/error/${status}`)).toEqual([]);
         });
     }
 });
