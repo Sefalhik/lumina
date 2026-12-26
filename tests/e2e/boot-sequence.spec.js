@@ -1,6 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from './helpers/test.js';
-import { expectNoBootSequence } from './helpers/boot.js';
+import { expectBootSequenceGone, expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
+import { holdTime, playTime } from './helpers/time.js';
+
+/** Past the lines of the network, about five seconds in. */
+const NETWORK_LINES = 7000;
+
+/** Opens the page as a first visit, and plays the sequence up to its network lines, without waiting for them. */
+async function playToTheNetwork(page) {
+    await holdTime(page);
+    await page.goto('/');
+    await expect(page.locator('.boot-overlay')).toBeVisible();
+    await playTime(page, NETWORK_LINES);
+}
 
 test.describe('Boot sequence', () => {
     // Each test gets a fresh browser context (fresh sessionStorage) by default.
@@ -11,30 +23,31 @@ test.describe('Boot sequence', () => {
     });
 
     test('overlay dismisses on click', async ({ page }) => {
+        await holdTime(page);
         await page.goto('/');
         await expect(page.locator('.boot-overlay')).toBeVisible();
 
-        await page.locator('.boot-overlay').click();
-        await expect(page.locator('.boot-overlay')).not.toBeVisible({ timeout: 3000 });
+        await skipBootSequence(page);
     });
 
     test('overlay dismisses on any keypress', async ({ page }) => {
+        await holdTime(page);
         await page.goto('/');
         await expect(page.locator('.boot-overlay')).toBeVisible();
 
         // Click the body (not the overlay) to guarantee page focus without triggering dismiss,
-        // then fire the key event. Timeout accounts for the 700ms JS timer + 700ms CSS transition.
+        // then fire the key event.
         await page.locator('body').focus();
         await page.keyboard.press('Escape');
-        await expect(page.locator('.boot-overlay')).not.toBeVisible({ timeout: 3000 });
+        await playTime(page, 1000);
+        await expectBootSequenceGone(page);
     });
 
     test('overlay does not appear on second visit in the same session', async ({ page }) => {
+        await holdTime(page);
         await page.goto('/');
         await expect(page.locator('.boot-overlay')).toBeVisible();
-        await page.locator('.boot-overlay').click();
-        // 700ms JS timer (dismiss) + 700ms CSS transition = ~1400ms — align with test 3
-        await expect(page.locator('.boot-overlay')).not.toBeVisible({ timeout: 3000 });
+        await skipBootSequence(page);
 
         // Navigate away and back — same sessionStorage
         await page.goto('/');
@@ -47,10 +60,10 @@ test.describe('Boot sequence', () => {
         // request from the first is counted, so that one made at that moment cannot slip by.
         const requests = [];
         page.on('request', (request) => requests.push({ url: request.url(), type: request.resourceType() }));
-        await page.goto('/');
+        await playToTheNetwork(page);
 
         const origin = page.locator('.boot-line', { hasText: '[NET ] Origin' });
-        await expect(origin).toBeVisible({ timeout: 10000 });
+        await expect(origin).toBeVisible();
         // A place of Gibson's world: a zone, then a node.
         await expect(origin).toHaveText(/: \S.* \/ \S.*$/);
 
@@ -64,25 +77,24 @@ test.describe('Boot sequence', () => {
 
     test('[NET] the address shown is never the visitor\'s', async ({ page }) => {
         // Every test reaches the site from 127.0.0.1: an address of the table never starts that way.
-        await page.goto('/');
+        await playToTheNetwork(page);
 
         const source = page.locator('.boot-line', { hasText: '[NET ] Source IP' });
-        await expect(source).toBeVisible({ timeout: 10000 });
+        await expect(source).toBeVisible();
         await expect(source).toHaveText(/: \d{1,3}\.\d{1,3}\.███\.███$/);
         await expect(source).not.toContainText(': 127.');
     });
 
     test('[NET] two visits do not come from the same place every time', async ({ browser, baseURL }) => {
         // A drawn origin, not a fixed one: over a few fresh visits — fresh contexts, so the
-        // sequence plays each time — at least two differ. The line comes 4.5 s in.
-        test.setTimeout(60000);
+        // sequence plays each time — at least two differ.
         const seen = new Set();
         for (let visit = 0; visit < 6 && seen.size < 2; visit++) {
             const context = await browser.newContext({ baseURL });
             const page = await context.newPage();
-            await page.goto('/');
+            await playToTheNetwork(page);
             const source = page.locator('.boot-line', { hasText: '[NET ] Source IP' });
-            await expect(source).toBeVisible({ timeout: 10000 });
+            await expect(source).toBeVisible();
             seen.add(await source.textContent());
             await context.close();
         }

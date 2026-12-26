@@ -213,7 +213,9 @@ test.describe('Admin — SkillsEditor', () => {
         const stored = async () => (await page.request.get('/e2e/homepage-content')).json();
         const before = await stored();
         await page.route(/\/SkillsEditor[-.][^/]*$/, (route) => route.abort());
+        const lost = page.waitForEvent('requestfailed', (request) => /\/SkillsEditor[-.][^/]*\.js$/.test(request.url()));
         await page.goto('/fr/admin/homepage');
+        await lost;
         await fillRequiredFields(page);
         await expect(editor(page).locator('input')).toHaveCount(0);
 

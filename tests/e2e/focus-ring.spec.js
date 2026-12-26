@@ -84,7 +84,8 @@ test.describe('the administration', () => {
         await islands(page);
         await expect(page.locator('.drag-tech').first()).toBeVisible();
 
-        const { seen, faults } = await walkTheRings(page);
+        // The header is the public pages', measured on the homepage.
+        const { seen, faults } = await walkTheRings(page, 'main');
 
         expect(faults).toEqual([]);
         expect(seen).toEqual(expect.arrayContaining(['tagline[fr]', '⠿', 'Enregistrer']));

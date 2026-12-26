@@ -63,7 +63,7 @@ npm run test:unit:run           # Vitest unit suite (no coverage)
 npm run test:e2e                # Playwright end-to-end suite
 npm run check:full              # ESLint + Stylelint + Rector + Pint + PHPStan + PHPUnit + Vitest + Playwright (~50s)
 composer rector                 # Rector rewrites what PHP/Laravel deprecate — then Pint; rector:check only checks
-npm run lint:js                 # ESLint (lint:js:fix to fix) — resources/js/**/*.{js,vue}
+npm run lint:js                 # ESLint (lint:js:fix to fix) — resources/js, scripts, and how tests/e2e waits
 npm run lint:scss               # Stylelint (lint:fix to fix) — SCSS
 npm run format                  # Prettier — SCSS, Vue, JS
 npm run dev                     # Vite HMR dev server

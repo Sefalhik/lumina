@@ -10,9 +10,6 @@ import { test, expect } from './helpers/test.js';
 
 const INTRUSION = 'sprawl-intrusion';
 
-/** Long enough for a looping 200 ms burst to have started again twice. */
-const WAIT = 500;
-
 async function open(page, theme) {
     await page.addInitScript(
         ({ chosen, name }) => {
@@ -56,6 +53,19 @@ const recorded = (locator, type) =>
         type,
     );
 
+/** The intrusion the browser plays on the element, or still has to: what "never again" is read on, without waiting. */
+const playing = (locator) =>
+    locator.evaluate(
+        (element, name) => element.getAnimations().filter(({ animationName }) => animationName === name).length,
+        INTRUSION,
+    );
+
+/** Hovers, and makes sure the page knows: from then on, an effect that is not playing does not exist. */
+async function hovered(locator) {
+    await locator.hover();
+    await expect.poll(() => locator.evaluate((element) => element.matches(':hover'))).toBe(true);
+}
+
 /** Moves the pointer onto the page's margin, away from every control. */
 const leave = (page) => page.mouse.move(2, 600);
 
@@ -74,7 +84,7 @@ test('a link shudders once on hover, never loops, and again on the next approach
 
     // The pointer stays: the burst ends, and nothing starts again.
     await expect.poll(() => recorded(link, 'animationend')).toHaveLength(1);
-    await page.waitForTimeout(WAIT);
+    expect(await playing(link)).toBe(0);
     expect(await recorded(link, 'animationstart')).toHaveLength(1);
     expect(await recorded(link, 'animationiteration')).toEqual([]);
 
@@ -206,7 +216,8 @@ test('keyboard focus: the burst plays once, and the focus ring is drawn all thro
         expect(ring).toEqual(restingRing);
     }
 
-    await page.waitForTimeout(WAIT);
+    await expect.poll(() => recorded(button, 'animationend')).toHaveLength(1);
+    expect(await playing(button)).toBe(0);
     expect(await recorded(button, 'animationstart')).toHaveLength(1);
     expect(await recorded(button, 'animationiteration')).toEqual([]);
 });
@@ -237,8 +248,7 @@ for (const [name, options, stop] of STOPPED) {
                 .poll(() => link.evaluate((element) => getComputedStyle(element).textShadow))
                 .not.toBe(resting);
 
-            await page.waitForTimeout(WAIT);
-            expect(await recorded(link, 'animationstart')).toEqual([]);
+            expect(await playing(link)).toBe(0);
             expect(await link.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
         });
 
@@ -247,16 +257,15 @@ for (const [name, options, stop] of STOPPED) {
             await open(page, 'neon-noir');
             const link = page.locator('footer nav a').first();
 
-            await link.hover();
-            await page.waitForTimeout(WAIT);
+            await hovered(link);
 
-            const playing = await link.evaluate((element) =>
+            const labels = await link.evaluate((element) =>
                 element
                     .getAnimations({ subtree: true })
                     .filter((animation) => animation.playState === 'running')
                     .map((animation) => animation.animationName),
             );
-            expect(playing).toEqual([]);
+            expect(labels).toEqual([]);
         });
     });
 }
@@ -266,8 +275,7 @@ for (const theme of ['steampunk', 'neon-noir']) {
         await open(page, theme);
         const link = navLink(page);
 
-        await link.hover();
-        await page.waitForTimeout(WAIT);
-        expect(await recorded(link, 'animationstart')).toEqual([]);
+        await hovered(link);
+        expect(await playing(link)).toBe(0);
     });
 }

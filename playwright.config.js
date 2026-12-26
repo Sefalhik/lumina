@@ -22,7 +22,9 @@ export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
+    // Tried again for the trace it leaves, never to pass: green at the second attempt is a failure (LUMN-180).
     retries: process.env.CI ? 2 : 0,
+    failOnFlakyTests: !!process.env.CI,
     reporter: 'html',
 
     // One worker per server, never more: a worker without a server of its own would have no

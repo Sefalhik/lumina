@@ -1,4 +1,6 @@
 import { test, expect } from './helpers/test.js';
+import { pageReady } from './helpers/ready.js';
+import { readThrough } from './helpers/section-spy.js';
 
 /**
  * The CV page (LUMN-175), for what only a browser can tell: that nothing overlaps at any width, that a
@@ -22,7 +24,7 @@ const open = async (page, path = '/fr/cv', { theme = 'sprawl', motion = 'off' } 
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('main article')).toHaveCount(POSITIONS);
-    await page.evaluate(() => document.fonts.ready);
+    await pageReady(page);
 };
 
 const stops = (page) => page.locator('nav[data-section-spy]');
@@ -115,10 +117,11 @@ test('a station of the map leads to its position, which the header does not cove
     for (const slug of [slugs[1], slugs[5], slugs[6]]) {
         await page.locator(`[data-station="${slug}"] circle`).click();
         await expect(page).toHaveURL(new RegExp(`#${slug}$`));
+        await expect(page.locator(`#${slug} h3`)).toBeInViewport();
+        // Marked: the page has landed, and stands where it will stay.
+        await expect.poll(() => reading(page)).toEqual({ entries: [slug], positions: [slug] });
         const { y } = await page.locator(`#${slug}`).boundingBox();
         expect(y).toBeGreaterThanOrEqual(header.y + header.height);
-        await expect(page.locator(`#${slug} h3`)).toBeInViewport();
-        await expect.poll(() => reading(page)).toEqual({ entries: [slug], positions: [slug] });
 
         await page.evaluate(() => window.scrollTo(0, 0));
     }
@@ -130,18 +133,7 @@ test('the position being read lights up on the line and on itself, each in turn 
     expect(await reading(page)).toEqual({ entries: [], positions: [] });
 
     const order = await page.locator('main article').evaluateAll((positions) => positions.map(({ id }) => id));
-    const seen = [];
-    for (let step = 0; step < 300 && seen.at(-1) !== order.at(-1); step++) {
-        await page.evaluate(() => {
-            window.scrollBy({ top: 60, behavior: 'instant' });
-            return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        });
-        const { entries, positions } = await reading(page);
-        expect(entries).toEqual(positions);
-        expect(entries.length).toBeLessThanOrEqual(1);
-        if (entries.length === 1 && entries[0] !== seen.at(-1)) seen.push(entries[0]);
-    }
-    expect(seen).toEqual(order);
+    await readThrough(page, order, () => reading(page), (id) => ({ entries: [id], positions: [id] }));
 });
 
 test('it is told by more than a colour, on the line and on the position', async ({ page }) => {
