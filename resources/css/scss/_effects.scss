@@ -35,6 +35,13 @@
     scroll-behavior: smooth;
 }
 
+// Reaching an entry by keyboard, when it is below the screen, moves the page too: at once, never gliding
+// (LUMN-246). Chromium drops a jump asked for during a glide: Enter pressed on the way was lost, and the reader
+// stayed where they were. Choosing the entry still glides — the link has let the focus go by then.
+:root:has([data-section-spy] :focus-visible) {
+    scroll-behavior: auto;
+}
+
 @include when-motion-stopped {
     scroll-behavior: auto;
 }

@@ -226,6 +226,17 @@ jobs:
           E2E_BROWSER: ${{ matrix.browser }}
         run: npm run test:e2e -- ${{ matrix.options }}
 
+      # What a failed test did, step by step: without it, a test that wavers once has to be reproduced blind.
+      # Named by number, not by check: "Safari 1/3" holds a character GitHub refuses there. By attempt, so that
+      # running a job again keeps the trace of the failure.
+      - name: Keep the report of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.browser }}-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 14
+
   # ─── Security ─────────────────────────────────────────────────────────────
   dependency-review:
     name: Security — Dependency review

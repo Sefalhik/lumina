@@ -5,6 +5,23 @@ import { drawn } from './time.js';
 const INSIDE = 10;
 
 /**
+ * Reaches an entry of the contents as the keyboard does, then chooses it.
+ *
+ * A page that glided towards the entry would lose Enter, on a slow machine only (LUMN-246). So the rule itself is
+ * asked of the browser, never the race: once the entry has the focus, the page does not glide.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} entry  below the screen, or nothing would have moved
+ */
+export async function chooseByKeyboard(page, entry) {
+    await expect(entry).not.toBeInViewport();
+    await entry.focus();
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+    await expect(entry).toBeInViewport();
+    await entry.press('Enter');
+}
+
+/**
  * Scrolls through the sections, and checks at each stop that the one being read is marked, alone: where a section
  * begins, and just before it ends — the two places where the mark could be a neighbour's.
  *

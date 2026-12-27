@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { pageReady } from './helpers/ready.js';
-import { readThrough } from './helpers/section-spy.js';
+import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
 
 /**
  * The CV page (LUMN-175), for what only a browser can tell: that nothing overlaps at any width, that a
@@ -217,6 +217,21 @@ test('the keyboard goes through each position once, by the line and not by the m
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${order.at(-1)}$`));
     await expect(page.locator(order.at(-1))).toBeInViewport();
+});
+
+test('the keyboard leads to a position whose stop is below the screen', async ({ page }) => {
+    // Animations on: stopped, nothing glides and nothing could be lost.
+    await page.setViewportSize({ width: 390, height: 500 });
+    await open(page, '/fr/cv', { motion: 'on' });
+    const stop = stops(page).getByRole('link', { name: 'archives départementales du Nord' });
+    const position = page.getByRole('article', { name: 'Assistant Archivist' });
+
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+    await chooseByKeyboard(page, stop);
+
+    // That the header leaves it clear is proven by 'a station of the map leads to its position', which waits for the
+    // page to have landed: a glide comes from below, and is clear of the header all the way.
+    await expect(position).toBeInViewport();
 });
 
 test('on a low screen the line scrolls by itself, and keeps the position being read in sight', async ({ page }) => {

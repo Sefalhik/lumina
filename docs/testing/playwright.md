@@ -112,8 +112,13 @@ wrong, and the second is silent:
 **ESLint refuses** `waitForTimeout`, `networkidle`, `waitForSelector`, `waitForNavigation`, a Playwright assertion
 without `await`, and `expect(await locator.isVisible())`. It does not see a look taken through a function of ours.
 
-**Green at the second attempt is red.** CI tries a failed test again for the trace it leaves, and `failOnFlakyTests`
-fails the run all the same.
+**Green at the second attempt is red.** CI tries a failed test again to tell one that wavers from one that always
+fails, and `failOnFlakyTests` fails the run all the same.
+
+**A failure in CI leaves its report** on the page of the run, for fourteen days: `playwright-<browser>-…`, unzipped
+then opened with `npx playwright show-report <folder>`. It holds the trace of the attempt that failed: each gesture
+with its time, the console, the error. Neither the page nor the network, which would slow the whole suite: for those, run
+the test again here with `--trace on`.
 
 **To try the suite as a slow machine runs it**, tie it to two processors, or give Safari's container a processor and a
 half, one test at a time:

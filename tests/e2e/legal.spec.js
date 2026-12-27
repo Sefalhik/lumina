@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { playBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
-import { readThrough } from './helpers/section-spy.js';
+import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
 import { holdTime } from './helpers/time.js';
 
 /**
@@ -31,8 +31,9 @@ test('the keyboard goes from the contents to a section, which the sticky header 
     await skipBoot(page);
     await page.goto('/fr/legal');
 
-    await page.getByRole('navigation', { name: 'Sommaire' }).getByRole('link', { name: 'Vos droits' }).focus();
-    await page.keyboard.press('Enter');
+    const entry = page.getByRole('navigation', { name: 'Sommaire' }).getByRole('link', { name: 'Vos droits' });
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+    await chooseByKeyboard(page, entry);
 
     await expect(page).toHaveURL(/#rights$/);
     const heading = page.getByRole('heading', { name: 'Vos droits' });
@@ -77,6 +78,8 @@ test.describe('choosing an entry glides to its section, unless animations are st
             // Asked of the browser, not counted on the way: a slow machine shows one place of a glide, or none.
             await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
             await page.locator('[data-section-spy] a[href="#backups"]').click();
+            // The pointer never stops the glide: only an entry reached by keyboard does, until it is chosen.
+            await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
 
             await expect(page.locator('#backups')).toBeInViewport();
             await expect(page.locator('[data-section-spy] [aria-current]')).toHaveText('Les sauvegardes');

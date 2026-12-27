@@ -133,4 +133,26 @@ describe('ci.yml', () => {
         );
         expect(suite).not.toMatch(/continue-on-error|\|\| *true/);
     });
+
+    it('keeps the report of a failure, after the suite, under a name each job and each attempt has alone', () => {
+        const suite = block('e2e');
+        const step = /^ {6}- name: Keep the report of a failure\n(?:(?: {8}.*)?\n)+/m.exec(suite);
+
+        expect(step?.index).toBeGreaterThan(suite.indexOf('npm run test:e2e'));
+        // Without it, the step is passed over as soon as a test has failed: when it matters.
+        expect(step[0]).toContain('        if: failure()\n');
+        expect(step[0]).toMatch(/^ {8}uses: actions\/upload-artifact@/m);
+
+        const name = /^ {10}name: (.+)$/m.exec(step[0])?.[1];
+        for (const part of ['matrix.browser', 'strategy.job-index', 'github.run_attempt']) {
+            expect(name).toContain(`\${{ ${part} }}`);
+        }
+        // "E2E — Safari 1/3": GitHub refuses a slash in the name of an artifact.
+        expect(name).not.toMatch(/matrix\.check|\//);
+
+        // The folder of Playwright's `html` reporter, which holds the traces: e2e-waiting.test.js holds that side.
+        expect(step[0]).toMatch(
+            /^ {8}with:\n {10}name: .+\n {10}path: playwright-report\/\n {10}retention-days: 14\n/m,
+        );
+    });
 });
