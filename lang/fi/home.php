@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Etusivu',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Katso projektini',
     'cta_cv' => 'CV',
     'about_heading' => 'Tietoa',

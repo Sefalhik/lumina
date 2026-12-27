@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Αρχική',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Δείτε τα έργα μου',
     'cta_cv' => 'Το βιογραφικό μου',
     'about_heading' => 'Σχετικά',

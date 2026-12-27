@@ -34,7 +34,7 @@ the development server runs, and where the fonts come from.
 | `resources/prompts/translation/` | The translation prompts, as text: one per trade (`interface.md`, `prose.md`), one per file syntax (`formats/`), and the rules of every text (`rules.md`) — [Two trades, two prompts, two models](i18n/translation.md#two-trades-two-prompts-two-models) |
 | `app/Models/Contracts/TranslatableContent.php` | What a model of `config('i18n.cms_models')` implements; `HasTranslations` fulfils it |
 | `lang/.translation-sources.json` | The committed registry of where each translation of `lang/` and the islands comes from |
-| `app/Services/Seo/LocalizedUrlService.php` | Canonical + `hreflang` alternate URLs — no Request dependency |
+| `app/Services/Seo/` | `LocalizedUrlService`: canonical, `hreflang`. `ShareCardService`: a shared link's card |
 | `app/Services/Http/SecurityHeaders.php` | Decides the security headers from the configuration and two facts of the request — HTTPS or not, the nonce. Refuses any value that would add a directive to a header (LUMN-37) |
 | `app/Services/Database/` | Reports a relation loaded lazily — [Database](database.md) |
 | `app/Services/Smoke/` | `deploy:smoke` — probes a deployed environment from the outside; see `docs/smoke-tests/README.md` |

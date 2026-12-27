@@ -9,6 +9,7 @@ use App\Services\ErrorPageService;
 use App\Services\Http\SecurityHeaders;
 use App\Services\LocaleResolver;
 use App\Services\Seo\LocalizedUrlService;
+use App\Services\Seo\ShareCardService;
 use App\Services\SiteIdentityService;
 use App\Services\Smoke\Site\CertificateInspector;
 use App\Services\Smoke\Site\StreamCertificateInspector;
@@ -98,6 +99,11 @@ class AppServiceProvider extends ServiceProvider
             publicRoutes: config('seo.public_routes', []),
         ));
 
+        $this->app->bind(ShareCardService::class, fn () => new ShareCardService(
+            image: config('seo.share_image'),
+            locales: config('seo.share_locales'),
+        ));
+
         // Glue only: every decision — types, the development server — is made and unit-tested in
         // SecurityHeaders::fromConfiguration(). This reads the raw values and the hot file.
         $this->app->bind(SecurityHeaders::class, fn () => SecurityHeaders::fromConfiguration(
@@ -124,8 +130,8 @@ class AppServiceProvider extends ServiceProvider
             Vite::useHotFile(storage_path('framework/testing-never-uses-the-vite-dev-server/hot'));
         }
 
-        // Feed canonical/hreflang data to the main layout so no controller has
-        // to wire it. Glue only — the URL logic lives in LocalizedUrlService.
+        // Feed canonical/hreflang data and the card of a shared link to the main layout so no controller
+        // has to wire it. Glue only — the logic lives in LocalizedUrlService and ShareCardService.
         ViewFacade::composer('layouts.app', function (View $view): void {
             $route = Route::current();
             $routeName = $route?->getName();
@@ -139,10 +145,12 @@ class AppServiceProvider extends ServiceProvider
             $service = app(LocalizedUrlService::class);
             $parameters = $route->parameters();
             $locale = app()->getLocale();
+            $canonical = $service->canonical($routeName, $parameters, $locale);
 
             $view->with([
-                'seoCanonical' => $service->canonical($routeName, $parameters, $locale),
+                'seoCanonical' => $canonical,
                 'seoAlternates' => $service->alternates($routeName, $parameters, $locale),
+                'seoShareCard' => app(ShareCardService::class)->card($canonical, $locale),
             ]);
         });
 

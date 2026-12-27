@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Forside',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Se mine projekter',
     'cta_cv' => 'Mit CV',
     'about_heading' => 'Om mig',

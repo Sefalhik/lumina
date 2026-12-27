@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'CV — Laurent Bernard-Cardascia',
+    'title' => 'Životopis',
     'meta_description' => 'Profesionálna kariéra Laurenta Bernard-Cardasciu, Tech Lead: skúsenosti, technológie a úspechy.',
     'heading' => 'Kariéra',
     'subtitle' => 'Životopis',

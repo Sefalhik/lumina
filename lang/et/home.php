@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Avaleht',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Vaata minu projekte',
     'cta_cv' => 'Minu CV',
     'about_heading' => 'Minust',

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'CV — Laurent Bernard-Cardascia',
+    'title' => 'CV',
     'meta_description' => 'Професионален път на Laurent Bernard-Cardascia, Tech Lead: опит, технологии и постижения.',
     'heading' => 'Път',
     'subtitle' => 'Автобиография',

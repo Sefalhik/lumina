@@ -181,7 +181,7 @@
             "side_line": "768dfc25af7b9c8b",
             "stops_label": "1467db64d9d330b7",
             "subtitle": "3b26cf056d10157c",
-            "title": "9dad113c3161902a"
+            "title": "0f5fed1791e0ff94"
         },
         "pending": {}
     },
@@ -228,7 +228,7 @@
             "fallback_subtitle": "6fc7241d40a14f16",
             "fallback_tagline": "51f46031a333f4d6",
             "skills_heading": "f0cc79d8daf429b3",
-            "title": "533161735639c51a"
+            "title": "a1c3628c8340e268"
         },
         "pending": {}
     },
@@ -320,6 +320,12 @@
             "main_label": "4ea15f9a0d372b3e",
             "menu": "99af6606ff9d6cd5",
             "projects": "0dad61b6318ac60d"
+        },
+        "pending": {}
+    },
+    "php:seo": {
+        "sources": {
+            "share_image_alt": "7c8cec2bc2b756ef"
         },
         "pending": {}
     },

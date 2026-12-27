@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Baile',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Féach ar mo thionscadail',
     'cta_cv' => 'Mo CV',
     'about_heading' => 'Faoi',
