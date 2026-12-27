@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_A11Y_SESSION } from './helpers/auth.js';
+import { pageReady } from './helpers/ready.js';
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 
@@ -44,43 +45,50 @@ test.describe('Accessibility — home page', () => {
     }
 });
 
-test('Sprawl — axe gives a contrast verdict on every text of the page, snow behind it', async ({ page }) => {
-    // LUMN-103, criterion 3. A background drawn behind text can turn axe's contrast check from a
-    // verdict into "incomplete", which silently removes the check instead of failing it. Measured
-    // on 2026-11-12: the snow's canvas leaves the verdicts as they were. This keeps it so.
-    await page.addInitScript(() => {
-        sessionStorage.setItem('boot_sequence_played', '1');
-        localStorage.setItem('theme', 'sprawl');
+// Sprawl for the snow behind its text, Neon Noir because it is what a first visit shows (LUMN-243).
+for (const theme of ['sprawl', 'neon-noir']) {
+    test(`${theme} — axe gives a contrast verdict on every text of the page`, async ({ page }) => {
+        // LUMN-103, criterion 3. A background drawn behind text can turn axe's contrast check from a
+        // verdict into "incomplete", which silently removes the check instead of failing it. Measured
+        // on 2026-11-12: the snow's canvas leaves the verdicts as they were. This keeps it so.
+        await page.addInitScript((chosen) => {
+            sessionStorage.setItem('boot_sequence_played', '1');
+            localStorage.setItem('theme', chosen);
+        }, theme);
+        await page.goto('/fr/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await pageReady(page);
+        if (theme === 'sprawl') {
+            await expect
+                .poll(async () => Number(await page.locator('canvas.dead-channel').getAttribute('data-frames')))
+                .toBeGreaterThan(0);
+        }
+
+        const results = await new AxeBuilder({ page })
+            .withRules(['color-contrast'])
+            .exclude('[data-a11y-role="decorative"]')
+            .analyze();
+        const targets = (list) => list.flatMap((rule) => rule.nodes.map((node) => node.target.join(' ')));
+
+        expect(targets(results.violations)).toEqual([]);
+        // No contrast left undecided anywhere on the page. Before LUMN-103 the hero's primary button was
+        // "incomplete": DaisyUI's invisible grain image hid its background from axe.
+        expect(targets(results.incomplete)).toEqual([]);
+
+        // The hero's texts are among those judged. axe names elements its own way, so each target is
+        // resolved in the page and compared with the elements themselves, never as a string.
+        const unjudged = await page.evaluate(
+            ({ passed, wanted }) => {
+                const judged = new Set(passed.flatMap((selector) => [...document.querySelectorAll(selector)]));
+                return wanted.flatMap((selector) =>
+                    [...document.querySelectorAll(selector)].filter((element) => !judged.has(element)).map(() => selector),
+                );
+            },
+            { passed: targets(results.passes), wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-profiles > a'] },
+        );
+        expect(unjudged).toEqual([]);
     });
-    await page.goto('/fr/');
-    await expect
-        .poll(async () => Number(await page.locator('canvas.dead-channel').getAttribute('data-frames')))
-        .toBeGreaterThan(0);
-
-    const results = await new AxeBuilder({ page })
-        .withRules(['color-contrast'])
-        .exclude('[data-a11y-role="decorative"]')
-        .analyze();
-    const targets = (list) => list.flatMap((rule) => rule.nodes.map((node) => node.target.join(' ')));
-
-    expect(targets(results.violations)).toEqual([]);
-    // No contrast left undecided anywhere on the page. Before LUMN-103 the hero's primary button was
-    // "incomplete": DaisyUI's invisible grain image hid its background from axe.
-    expect(targets(results.incomplete)).toEqual([]);
-
-    // The hero's texts are among those judged. axe names elements its own way, so each target is
-    // resolved in the page and compared with the elements themselves, never as a string.
-    const unjudged = await page.evaluate(
-        ({ passed, wanted }) => {
-            const judged = new Set(passed.flatMap((selector) => [...document.querySelectorAll(selector)]));
-            return wanted.flatMap((selector) =>
-                [...document.querySelectorAll(selector)].filter((element) => !judged.has(element)).map(() => selector),
-            );
-        },
-        { passed: targets(results.passes), wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-profiles > a'] },
-    );
-    expect(unjudged).toEqual([]);
-});
+}
 
 test.describe('Sprawl — a hovered or focused control keeps its contrast', () => {
     // Every other scan sees the page at rest. Under a reduced-motion preference, the intrusion's

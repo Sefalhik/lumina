@@ -39,7 +39,7 @@ test.describe('storage that cannot be read', () => {
 
         await page.goto('/fr/');
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
         await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.*/);
         // A mark that cannot be read counts as seen: otherwise the sequence would play on every page.
         await expect(motionToggle(page)).toBeVisible();
@@ -56,7 +56,7 @@ test.describe('storage that cannot be read', () => {
         await expect(motionToggle(page)).toHaveAttribute('aria-pressed', 'false');
 
         await themeButton(page).click();
-        await themeList(page).getByRole('option').nth(1).getByRole('button').click();
+        await themeList(page).getByRole('option', { name: /steam/i }).getByRole('button').click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'steampunk');
         await expect(themeList(page)).toHaveAccessibleName('Thème actuel : steampunk');
 
@@ -89,10 +89,10 @@ test.describe('storage that refuses to keep anything', () => {
         await skipBootSequence(page);
 
         await themeButton(page).click();
-        await themeList(page).getByRole('option').nth(2).getByRole('button').click();
+        await themeList(page).getByRole('option', { name: /sprawl/i }).getByRole('button').click();
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
-        await expect(themeList(page)).toHaveAccessibleName('Thème actuel : neon-noir');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(themeList(page)).toHaveAccessibleName('Thème actuel : sprawl');
         expect(errors).toEqual([]);
     });
 

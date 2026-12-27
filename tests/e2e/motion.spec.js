@@ -190,7 +190,10 @@ test.describe('under a reduced-motion preference, without a choice', () => {
     test('the visitor can turn animations back on, and the choice wins over the preference', async ({ page }) => {
         // What "on" looks like: the same page, without the preference and without a choice.
         const reference = await page.context().newPage();
-        await reference.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await reference.addInitScript(() => {
+            sessionStorage.setItem('boot_sequence_played', '1');
+            localStorage.setItem('theme', 'sprawl');
+        });
         await reference.emulateMedia({ reducedMotion: 'no-preference' });
         await reference.goto('/fr/');
         await pageReady(reference);
@@ -418,7 +421,7 @@ test.describe('without JavaScript', () => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await page.goto('/fr/');
 
-        expect(await loops(page)).toEqual(expect.arrayContaining(['crt-flicker', 'neon-pulse', 'glitch-red']));
+        expect(await loops(page)).toEqual(expect.arrayContaining(['rain-fall', 'neon-pulse', 'glitch-red']));
     });
 });
 
@@ -436,7 +439,10 @@ test.describe('a stored value that is no choice', () => {
 
     test('lets everything run without the preference, and the switch says so', async ({ page }) => {
         const reference = await page.context().newPage();
-        await reference.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await reference.addInitScript(() => {
+            sessionStorage.setItem('boot_sequence_played', '1');
+            localStorage.setItem('theme', 'sprawl');
+        });
         await reference.goto('/fr/');
         await pageReady(reference);
         const all = await sortedLoops(reference);

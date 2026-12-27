@@ -6,6 +6,12 @@ import { contrast, luminance, oklchToSrgb, over, themeColours, toHex } from '../
 
 const THEMES = readFileSync(fileURLToPath(new URL('../../resources/css/scss/_themes.scss', import.meta.url)), 'utf8');
 
+const THEME_LIST = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../../resources/js/themes.json', import.meta.url)), 'utf8'),
+);
+/** WCAG 1.4.3, for a text of any size. */
+const AA = 4.5;
+
 const WHITE = [1, 1, 1];
 const BLACK = [0, 0, 0];
 
@@ -83,7 +89,6 @@ describe('themeColours()', () => {
 describe('Sprawl keeps the promises of its palette', () => {
     const tokens = themeColours(THEMES, 'sprawl');
     const rgb = Object.fromEntries(Object.entries(tokens).map(([token, value]) => [token, oklchToSrgb(value)]));
-    const AA = 4.5;
 
     it.each([
         ['base-100', '#1e2226'],
@@ -122,9 +127,16 @@ describe('Sprawl keeps the promises of its palette', () => {
         expect(Math.abs(actual - ratio)).toBeLessThan(0.05);
         expect(actual).toBeGreaterThanOrEqual(AA);
     });
+});
 
-    // Every colour that may carry text, on every background a text sits on — including the ones no
-    // scanned page renders yet, which axe will never judge.
+/**
+ * Every colour that may carry text, on every background a text sits on — including the ones no scanned page
+ * renders yet, which axe will never judge. In every theme: Neon Noir is what a first visit shows (LUMN-243).
+ */
+describe.each(THEME_LIST.map(({ id }) => id))('%s — every text of the palette can be read', (theme) => {
+    const rgb = Object.fromEntries(
+        Object.entries(themeColours(THEMES, theme)).map(([token, value]) => [token, oklchToSrgb(value)]),
+    );
     const TEXT = [
         'base-content',
         'primary',
@@ -144,6 +156,15 @@ describe('Sprawl keeps the promises of its palette', () => {
             expect(contrast(rgb[text], rgb[background])).toBeGreaterThanOrEqual(AA);
         },
     );
+
+    // The muted texts docs/accessibility.md allows. Not `/60` on base-300: Sprawl's is 4.46.
+    const MUTED = [[0.6, 'base-100'], [0.6, 'base-200'], ...BACKGROUNDS.map((background) => [0.7, background])];
+
+    it.each(MUTED)('base-content at %s reaches AA on %s', (opacity, background) => {
+        const muted = over(rgb['base-content'], rgb[background], opacity);
+
+        expect(contrast(muted, rgb[background])).toBeGreaterThanOrEqual(AA);
+    });
 
     it.each([['primary'], ['secondary'], ['accent'], ['neutral']])('text on a %s surface reaches AA', (surface) => {
         expect(contrast(rgb[`${surface}-content`], rgb[surface])).toBeGreaterThanOrEqual(AA);

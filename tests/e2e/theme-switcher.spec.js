@@ -9,9 +9,22 @@ test.describe('ThemeSwitcher', () => {
         await page.reload();
     });
 
-    test('default theme is sprawl', async ({ page }) => {
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+    test('a visitor who has chosen nothing is served Neon Noir', async ({ page }) => {
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(page.locator('#favicon')).toHaveAttribute('href', /favicon-neon-noir\.svg$/);
     });
+
+    // LUMN-243: the default changed on a site some had already visited. Their choice is theirs.
+    for (const theme of ['sprawl', 'steampunk']) {
+        test(`a visitor who had chosen ${theme} keeps it`, async ({ page }) => {
+            await page.evaluate((chosen) => localStorage.setItem('theme', chosen), theme);
+            await page.reload();
+            await pageReady(page);
+
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await expect(page.locator('#favicon')).toHaveAttribute('href', new RegExp(`favicon-${theme}\\.svg$`));
+        });
+    }
 
     test('switches to steampunk and updates data-theme', async ({ page }) => {
         await page.getByRole('button', { name: 'Changer de thème' }).click();
@@ -20,20 +33,20 @@ test.describe('ThemeSwitcher', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'steampunk');
     });
 
-    test('switches to neon-noir and updates favicon href', async ({ page }) => {
+    test('switches to sprawl and updates favicon href', async ({ page }) => {
         await page.getByRole('button', { name: 'Changer de thème' }).click();
-        await page.getByRole('option', { name: /neon/i }).locator('button').click();
+        await page.getByRole('option', { name: /sprawl/i }).locator('button').click();
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
-        await expect(page.locator('#favicon')).toHaveAttribute('href', /favicon-neon-noir\.svg$/);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(page.locator('#favicon')).toHaveAttribute('href', /favicon-sprawl\.svg$/);
     });
 
     test('persists theme across page reload', async ({ page }) => {
         await page.getByRole('button', { name: 'Changer de thème' }).click();
-        await page.getByRole('option', { name: /neon/i }).locator('button').click();
+        await page.getByRole('option', { name: /steam/i }).locator('button').click();
         await page.reload();
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'steampunk');
     });
 });
 
@@ -50,15 +63,15 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
         await page1.reload();
         await page2.goto('/fr/');
 
-        await expect(page1.locator('html')).toHaveAttribute('data-theme', 'sprawl');
-        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(page1.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
         await pageReady(page2);
 
         await page1.getByRole('button', { name: 'Changer de thème' }).click();
-        await page1.getByRole('option', { name: /neon/i }).locator('button').click();
+        await page1.getByRole('option', { name: /sprawl/i }).locator('button').click();
 
-        await expect(page1.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
-        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(page1.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'sprawl');
     });
 
     test('a storage cleared in another tab brings this one back to the default theme', async ({ context }) => {
@@ -77,11 +90,11 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
 
         await page1.evaluate(() => localStorage.clear());
 
-        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(page2.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
         // The switcher's list is closed, out of the accessibility tree: its label is read as written.
         await expect(page2.locator('#theme-switcher [role="listbox"]')).toHaveAttribute(
             'aria-label',
-            'Thème actuel : sprawl',
+            'Thème actuel : neon-noir',
         );
     });
 

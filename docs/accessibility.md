@@ -12,10 +12,11 @@ Dark-themed UIs with near-black backgrounds require higher opacity than typical 
 | 10px | `/60` | ✅ passes (~4.8:1) for light base colors |
 | 12–14px (`text-xs`, `text-sm`) | `/50` | ❌ fails (~3.5–4.1:1) |
 | 12–14px | `/70` | ✅ passes (~5:1) for light base colors |
-| Any | `text-secondary/50` | ❌ fails — `text-secondary` is a dark mid-tone in these themes |
-| Any | `text-secondary` (full opacity) | ❌ still fails in some themes (e.g., neon-noir: ~2.5:1) |
+| Any, on `base-300` | `/60` | ❌ fails in Sprawl (4.46:1): take `/70` |
+| Any | `text-secondary/50` | ❌ fails |
+| Any | `text-secondary` (full opacity) | ✅ passes: 5.3:1 at the least, in the three themes |
 
-When in doubt, prefer higher opacity — the design intent of "muted" labels is preserved at `/60`–`/70`. Never assume `text-secondary` at any opacity will pass for small text against near-black backgrounds.
+When in doubt, prefer higher opacity — the design intent of "muted" labels is preserved at `/60`–`/70`. Give `text-secondary` no opacity at all: it has little to spare.
 
 ## The focus ring — where the keyboard is
 
@@ -41,15 +42,15 @@ pixels drawn**, its two neighbours included: the styles were right all along, an
 
 The axe scan judges what the scanned pages render, and nothing else. A colour no scanned page shows
 — an error message appears only after a refused form, a warning badge nowhere yet — can drift below
-AA with every test green. Sprawl's palette is therefore checked at the level where it is decided
+AA with every test green. The palettes are therefore checked at the level where they are decided
 (LUMN-103): `scripts/__tests__/palette-contrast.test.js` reads the OKLCH values of
 `resources/css/scss/_themes.scss`, converts them with `scripts/palette-contrast.js`, and checks
-every pair the theme promises — the ticket's table to ±0.05, and every text colour on every
-background at 4.5:1 or more, `/60` and `/70` opacities included.
+every text colour on every background at 4.5:1 or more, with the opacities
+[the thresholds](#color-contrast--safe-opacity-thresholds) allow — and, for Sprawl, its ticket's table to ±0.05.
 
 **Change a token, run that test.** A value that is not a plain `oklch(L% C Hdeg)` is refused rather
-than skipped. Steampunk and Neon Noir are not covered yet: some of their pairs already fail (see the
-table above), and they get the same test with their own theme tickets.
+than skipped. **Every theme is held to 4.5:1**, on every text colour and background (LUMN-243); Sprawl's exact
+ratios are checked besides, because its ticket promised them.
 
 ## Motion — every visitor can stop it
 
@@ -124,8 +125,9 @@ text on `base-100`; the grain's ceiling covers the rest.
 image under every button (`background-image: none, var(--fx-noise)`, even with `--noise: 0`), and
 axe answered "incomplete" for the hero's primary button: its contrast had never been judged. Sprawl
 sets `background-image: none` on its buttons — one `none`: axe reads `none, none` as an image still.
-`tests/e2e/accessibility.spec.js` now requires **no "incomplete" contrast at all** on Sprawl's
-homepage, and every text of the hero among the judged ones.
+Neon Noir's was not either until LUMN-243 made it the default: same cause, same fix.
+`tests/e2e/accessibility.spec.js` requires **no "incomplete" contrast at all** on the homepage of both
+themes, and every text of the hero among the judged ones.
 
 **The text sits on screens, not on the snow.** On the homepage, the hero, the about section and the
 skills are `.console-panel`s: in Sprawl, opaque `base-100` with a thin phosphor border, the grain
