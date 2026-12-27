@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Home',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Bekijk mijn projecten',
     'cta_cv' => 'Mijn cv',
     'about_heading' => 'Over mij',

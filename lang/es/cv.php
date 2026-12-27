@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'CV — Laurent Bernard-Cardascia',
+    'title' => 'CV',
     'meta_description' => 'Trayectoria profesional de Laurent Bernard-Cardascia, Tech Lead: experiencia, tecnologías y logros.',
     'heading' => 'Trayectoria',
     'subtitle' => 'Currículum vítae',

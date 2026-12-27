@@ -1,7 +1,7 @@
 # SEO — conventions
 
-Reference for canonical and `hreflang` handling on cardascia-it.org, and for whether the site may be
-indexed at all.
+Reference for canonical and `hreflang` handling on cardascia-it.org, for the card of a shared link, and for
+whether the site may be indexed at all.
 
 ## Two locale lists, two different questions
 
@@ -79,6 +79,26 @@ Resulting behaviour:
 `Accept-Language` header — exactly `x-default` semantics: what to serve when no declared locale
 fits the visitor.
 
+## The card of a shared link
+
+A link shared on LinkedIn, Mastodon or a messaging app shows a card: a title, a description, an image. They
+come from the Open Graph tags of the page (LUMN-101), and three rules hold them:
+
+- **Public routes only**, by [the same allowlist](#public-routes-are-an-allowlist). The card is built from the
+  canonical: no canonical, no card. `og:url` is that canonical, never a second computation.
+- **The title and the description are the page's own**, read once by the layout and written for both. The
+  layout adds the owner's name to every title: a page that writes it too shows it twice on the card.
+- **One image for every page and every language**, so nothing on it needs translating; its description does
+  (`lang/fr/seo.php`). `config/seo.php` → `share_image` is the one place that names it.
+
+**A new image takes a new file name.** Networks keep the one they fetched under its address. It measures
+1200×630 and stays under 300 KB: past a few hundred, some messaging apps show the card without it, and say
+nothing. `ShareCardTest` checks both, on the file.
+
+Networks fetch the page themselves: **a page behind a password shows no card**. Preprod cannot be checked with
+their inspection tools, only the open domain can. `X-Robots-Tag: noindex` is written for search engines; that no
+network takes it for itself is checked there too, on the day the domain opens.
+
 ## Indexing is decided by one variable
 
 `SITE_INDEXABLE` says whether search engines may index the site. When it is not `true`, every
@@ -109,10 +129,11 @@ deserves one — the decision recorded in LUMN-35.
 | Path | Role |
 |------|------|
 | `app/Services/Seo/LocalizedUrlService.php` | Builds canonical + alternates. No Request dependency, unit-tested. |
-| `app/Providers/AppServiceProvider.php` | Binds the service, and a `layouts.app` view composer feeds `$seoCanonical` / `$seoAlternates`. Glue only. |
+| `app/Services/Seo/ShareCardService.php` | Builds the card of a shared link from the canonical it is given. |
+| `app/Providers/AppServiceProvider.php` | Binds the services, and a `layouts.app` view composer feeds `$seoCanonical`, `$seoAlternates` and `$seoShareCard`. Glue only. |
 | `resources/views/layouts/app.blade.php` | Renders the tags. No logic. |
 | `config/i18n.php` | `indexable_locales` |
-| `config/seo.php` | `public_routes`, and `indexable` from `SITE_INDEXABLE` |
+| `config/seo.php` | `public_routes`, `share_image`, `share_locales`, and `indexable` from `SITE_INDEXABLE` |
 | `app/Services/Http/SecurityHeaders.php` | Adds `X-Robots-Tag` when the site is not indexable, among the other security headers |
 
 The view composer means no controller wires anything: a new public page gets its tags by being
@@ -126,8 +147,10 @@ alternates must keep it. Only the `lang` parameter is substituted, overriding th
 
 | Suite | File |
 |-------|------|
-| Unit | `tests/Unit/Services/Seo/LocalizedUrlServiceTest.php` |
+| Unit | `tests/Unit/Services/Seo/LocalizedUrlServiceTest.php`, `ShareCardServiceTest.php` |
 | Feature | `tests/Feature/Seo/HreflangTest.php` |
+| Feature | `tests/Feature/Seo/ShareCardTest.php` — the card, page by page, and the image's file |
+| E2E | `tests/e2e/share-card.spec.js` — the announced image is served, at the announced size |
 | Feature | `tests/Feature/Seo/IndexabilityTest.php` — how the variable is read, `robots.txt`, `.env.example` |
 | Feature | `tests/Feature/Http/SecurityHeadersTest.php` — the header on every kind of response |
 

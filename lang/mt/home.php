@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Il-Bidu',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Ara l-proġetti tiegħi',
     'cta_cv' => 'Is-CV tiegħi',
     'about_heading' => 'Dwar',

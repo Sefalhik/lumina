@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Főoldal',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Projektjeim megtekintése',
     'cta_cv' => 'Önéletrajzom',
     'about_heading' => 'Rólam',

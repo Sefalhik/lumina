@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'CV — Laurent Bernard-Cardascia',
+    'title' => 'Življenjepis',
     'meta_description' => 'Poklicna pot Laurenta Bernarda-Cardascie, Tech Lead: izkušnje, tehnologije in dosežki.',
     'heading' => 'Pot',
     'subtitle' => 'Življenjepis',

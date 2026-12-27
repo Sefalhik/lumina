@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Önéletrajz — Laurent Bernard-Cardascia',
+    'title' => 'Önéletrajz',
     'meta_description' => 'Laurent Bernard-Cardascia, Tech Lead szakmai pályafutása: munkahelyek, technológiák és eredmények.',
     'heading' => 'Pályafutás',
     'subtitle' => 'Önéletrajz',

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Начало',
+    'title' => 'Tech Lead',
     'cta_projects' => 'Вижте проектите ми',
     'cta_cv' => 'Моето CV',
     'about_heading' => 'За мен',

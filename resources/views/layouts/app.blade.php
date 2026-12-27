@@ -3,8 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('meta_description', 'Laurent Bernard-Cardascia — Lead Developer')">
-    <title>@yield('title', 'cardascia-it') | Laurent Bernard-Cardascia</title>
+    {{-- Read once, written twice: for the page and for the card of a shared link. yieldContent() is what
+         @yield calls, and returns them already escaped. --}}
+    @php
+        $pageTitle = $__env->yieldContent('title', 'cardascia-it').' | Laurent Bernard-Cardascia';
+        $pageDescription = $__env->yieldContent('meta_description') ?: 'Laurent Bernard-Cardascia — Tech Lead';
+    @endphp
+    <meta name="description" content="{!! $pageDescription !!}">
+    <title>{!! $pageTitle !!}</title>
 
     {{-- SEO: canonical + hreflang. Populated by the layouts.app view composer;
          both are empty on non-public routes. See docs/seo-conventions.md --}}
@@ -14,6 +20,21 @@
     @foreach ($seoAlternates ?? [] as $seoHreflang => $seoAlternateUrl)
         <link rel="alternate" hreflang="{{ $seoHreflang }}" href="{{ $seoAlternateUrl }}">
     @endforeach
+
+    {{-- The card of a shared link (LUMN-101), read by networks and messaging apps. Public routes only. --}}
+    @isset($seoShareCard)
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="{!! $pageTitle !!}">
+        <meta property="og:description" content="{!! $pageDescription !!}">
+        <meta property="og:url" content="{{ $seoShareCard['url'] }}">
+        <meta property="og:locale" content="{{ $seoShareCard['locale'] }}">
+        <meta property="og:image" content="{{ $seoShareCard['image'] }}">
+        <meta property="og:image:type" content="{{ $seoShareCard['type'] }}">
+        <meta property="og:image:width" content="{{ $seoShareCard['width'] }}">
+        <meta property="og:image:height" content="{{ $seoShareCard['height'] }}">
+        <meta property="og:image:alt" content="{{ $seoShareCard['alt'] }}">
+        <meta name="twitter:card" content="summary_large_image">
+    @endisset
 
     <link rel="icon" id="favicon" type="image/svg+xml" href="{{ config('themes.default_favicon') }}">
 
