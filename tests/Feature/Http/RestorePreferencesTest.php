@@ -63,8 +63,8 @@ class RestorePreferencesTest extends TestCase
     {
         $themes = $this->themesOfTheIslands();
 
-        $this->assertSame(['sprawl', 'steampunk', 'neon-noir'], array_column($themes, 'id'));
-        $this->assertSame('sprawl', config('themes.default'));
+        $this->assertSame(['neon-noir', 'sprawl', 'steampunk'], array_column($themes, 'id'));
+        $this->assertSame('neon-noir', config('themes.default'));
         $this->assertSame($themes[0]['favicon'], config('themes.default_favicon'));
         $this->assertSame(array_column($themes, 'favicon', 'id'), config('themes.favicons'));
     }
@@ -76,6 +76,15 @@ class RestorePreferencesTest extends TestCase
             'data-theme="'.$this->themesOfTheIslands()[0]['id'].'"',
             $this->page($path, $asAdmin),
         );
+    }
+
+    /** An error can be the first page of a visit, and may be the last: it has the same face as the others. */
+    public function test_an_error_page_is_served_in_the_default_theme_with_its_favicon(): void
+    {
+        $this->get('/fr/no-such-page')
+            ->assertNotFound()
+            ->assertSeeHtml('data-theme="neon-noir"')
+            ->assertSeeHtml('id="favicon" type="image/svg+xml" href="/favicons/favicon-neon-noir.svg"');
     }
 
     #[DataProvider('layouts')]

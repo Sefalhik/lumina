@@ -39,7 +39,10 @@ onUnmounted(() => stopWatching?.());
             :aria-label="t('theme_switcher.aria_label')"
             aria-haspopup="listbox"
         >
-            <span class="text-primary">{{ themeIds.find((t) => t.id === current)?.icon }}</span>
+            <!-- A drawing, not a letter: axe has no contrast for it, and the button says its name. -->
+            <span class="text-primary" aria-hidden="true" data-a11y-role="decorative">{{
+                themeIds.find((t) => t.id === current)?.icon
+            }}</span>
             <span class="text-base-content/70">Theme</span>
             <svg class="w-3 h-3 opacity-50" fill="currentColor" viewBox="0 0 20 20">
                 <path

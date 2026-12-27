@@ -96,7 +96,7 @@ const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '../../../../public
 
 describe('the list of themes', () => {
     it('makes the first theme the default: the one every layout is served in', () => {
-        expect(DEFAULT_THEME).toBe('sprawl');
+        expect(DEFAULT_THEME).toBe('neon-noir');
         expect(DEFAULT_THEME).toBe(THEMES[0].id);
     });
 

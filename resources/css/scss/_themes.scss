@@ -37,8 +37,10 @@
 // even with its grain switched off (--noise: 0). Invisible, but axe cannot compute a contrast
 // through an image, and answered "incomplete" for the hero's primary button: its contrast had never
 // been judged (found on LUMN-103). Emptying --fx-noise is not enough — axe reads `none, none` as an
-// image still. Sprawl has its own grain, the dead channel's snow; DaisyUI's goes, as one `none`.
-[data-theme='sprawl'] .btn {
+// image still. Sprawl has its own grain, the dead channel's snow; DaisyUI's goes, as one `none`. In Neon
+// Noir too, since a first visit is served in it (LUMN-243): same button, same silence of axe.
+[data-theme='sprawl'] .btn,
+[data-theme='neon-noir'] .btn {
     background-image: none;
 }
 

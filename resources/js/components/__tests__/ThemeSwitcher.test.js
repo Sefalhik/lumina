@@ -28,15 +28,15 @@ describe('ThemeSwitcher', () => {
         favicon.remove();
     });
 
-    it('defaults to sprawl theme', () => {
+    it('defaults to Neon Noir', () => {
         const wrapper = mountWithI18n();
-        expect(wrapper.vm.current).toBe('sprawl');
+        expect(wrapper.vm.current).toBe('neon-noir');
     });
 
     it('applies theme, updates data-theme attribute, localStorage and favicon on click', async () => {
         const wrapper = mountWithI18n();
 
-        await wrapper.findAll('[role="option"] button')[1].trigger('click'); // steampunk
+        await wrapper.findAll('[role="option"] button')[2].trigger('click'); // steampunk
 
         expect(wrapper.vm.current).toBe('steampunk');
         expect(document.documentElement.getAttribute('data-theme')).toBe('steampunk');
@@ -48,7 +48,7 @@ describe('ThemeSwitcher', () => {
         const wrapper = mountWithI18n();
         const buttons = wrapper.findAll('[role="option"] button');
 
-        for (const [index, id] of ['sprawl', 'steampunk', 'neon-noir'].entries()) {
+        for (const [index, id] of ['neon-noir', 'sprawl', 'steampunk'].entries()) {
             await buttons[index].trigger('click');
             expect(wrapper.vm.current).toBe(id);
             expect(document.documentElement.getAttribute('data-theme')).toBe(id);
@@ -67,7 +67,7 @@ describe('ThemeSwitcher', () => {
         document.documentElement.setAttribute('data-theme', 'invalid-theme');
         const wrapper = mountWithI18n();
         await flushPromises();
-        expect(wrapper.vm.current).toBe('sprawl');
+        expect(wrapper.vm.current).toBe('neon-noir');
     });
 
     it('follows a theme chosen in another tab, until it goes away', async () => {
