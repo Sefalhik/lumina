@@ -22,7 +22,8 @@ export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
-    // Tried again for the trace it leaves, never to pass: green at the second attempt is a failure (LUMN-180).
+    // Tried again to tell a test that wavers from one that always fails, never to pass: green at the second attempt
+    // is a failure (LUMN-180).
     retries: process.env.CI ? 2 : 0,
     failOnFlakyTests: !!process.env.CI,
     reporter: 'html',
@@ -50,7 +51,10 @@ export default defineConfig({
     // No baseURL here: tests/e2e/helpers/test.js gives each test its slot's, and auth.setup.js
     // names the server of each slot it prepares.
     use: {
-        trace: 'on-first-retry',
+        // The attempt that failed, not the next one: of a test that wavers, 'on-first-retry' keeps the attempt that
+        // passed. Every test is recorded for it, so lightly: each gesture with its time, the console and
+        // the error. With pictures of the page and the network, the suite takes a fifth longer (2026-12-28).
+        trace: { mode: 'retain-on-first-failure', screenshots: false, snapshots: false, sources: false },
     },
 
     projects: [

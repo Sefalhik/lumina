@@ -33,12 +33,20 @@ describe('a test that only passes at the second attempt', () => {
         return (await import('../../playwright.config.js')).default;
     };
 
-    it('fails the CI, where it is tried again for the trace it leaves', async () => {
-        const { retries, failOnFlakyTests, use } = await configured('true');
+    it('fails the CI, which keeps the trace of the attempt that failed', async () => {
+        const { retries, failOnFlakyTests, use, reporter } = await configured('true');
 
         expect(retries).toBeGreaterThan(0);
         expect(failOnFlakyTests).toBe(true);
-        expect(use.trace).toBe('on-first-retry');
+        // 'on-first-retry' would keep the attempt that passed. Pictures of the page would slow every test down.
+        expect(use.trace).toEqual({
+            mode: 'retain-on-first-failure',
+            screenshots: false,
+            snapshots: false,
+            sources: false,
+        });
+        // The report ci.yml keeps when a job fails.
+        expect(reporter).toBe('html');
     });
 
     it('is not tried again on a developer machine', async () => {
