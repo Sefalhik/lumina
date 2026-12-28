@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BROWSERS } from '../../tests/e2e/helpers/workers.js';
 import { e2eJobs, ENGINE_SPECS } from '../e2e-jobs.js';
-import { read, workflows } from './support/repository.js';
+import { eventsOf, jobOf, read, workflows } from './support/repository.js';
 
 /**
  * Which browser jobs CI runs, and when (LUMN-121). Too few, and tests nobody runs look green; too many, and
@@ -98,17 +98,13 @@ describe('the command', () => {
 
 describe('ci.yml', () => {
     const workflow = read('.github/workflows/ci.yml');
-    const block = (job) => new RegExp(`^ {2}${job}:\\n(?:(?: {4}.*)?\\n)+`, 'm').exec(workflow)?.[0] ?? '';
 
     it('is started by the events the script decides for, and no other', () => {
-        const triggers = /^on:\n((?:(?: {2}.*)?\n)+)/m.exec(workflow)[1];
-        const events = [...triggers.matchAll(/^ {2}(\w+):$/gm)].map(([, event]) => event);
-
-        expect(events.sort()).toEqual(['pull_request', 'push', 'workflow_dispatch']);
+        expect(eventsOf(workflow).sort()).toEqual(['pull_request', 'push', 'workflow_dispatch']);
     });
 
     it('asks the script, and hands its answer to the browser jobs', () => {
-        const plan = block('e2e-jobs');
+        const plan = jobOf(workflow, 'e2e-jobs');
 
         expect(plan).toContain('    outputs:\n      jobs: ${{ steps.jobs.outputs.jobs }}\n');
         expect(plan).toContain(
@@ -117,7 +113,7 @@ describe('ci.yml', () => {
     });
 
     it('runs each of them to its end, with the browser and the options it was given', () => {
-        const suite = block('e2e');
+        const suite = jobOf(workflow, 'e2e');
 
         expect(suite).toContain('    name: ${{ matrix.check }}\n');
         // Not after the PHP tests: a pull request would wait for both, one after the other.
@@ -135,7 +131,7 @@ describe('ci.yml', () => {
     });
 
     it('asks the servers of Ubuntu for nothing but what WebKit lacks, and gives them a second chance', () => {
-        const suite = block('e2e');
+        const suite = jobOf(workflow, 'e2e');
 
         expect(suite).toMatch(
             /^ {6}- name: .+\n {8}if: matrix\.browser == 'webkit'\n {8}timeout-minutes: 7\n {8}run: bash scripts\/install-browser-packages\.sh webkit\n/m,
@@ -147,7 +143,7 @@ describe('ci.yml', () => {
     });
 
     it('keeps the report of a failure, after the suite, under a name each job and each attempt has alone', () => {
-        const suite = block('e2e');
+        const suite = jobOf(workflow, 'e2e');
         const step = /^ {6}- name: Keep the report of a failure\n(?:(?: {8}.*)?\n)+/m.exec(suite);
 
         expect(step?.index).toBeGreaterThan(suite.indexOf('npm run test:e2e'));

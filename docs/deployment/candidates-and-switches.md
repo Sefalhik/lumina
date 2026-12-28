@@ -25,7 +25,7 @@ bash current/scripts/release.sh FETCH_HEAD
 ```
 
 **Step 3 is not optional.** A server left on a candidate serves code that is not `main` until
-something deploys over it — and until LUMN-53, nothing does so by itself. The pipeline can do
+something deploys over it, and nothing does so by itself. The pipeline can do
 step 3 as well: the merged commit is not older than the candidate, so the gate accepts it.
 
 This is safe here because preprod sits behind HTTP Basic authentication: a candidate

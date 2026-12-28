@@ -2,14 +2,16 @@ name: Deploy
 
 # Asks the preproduction server to do one of the three things its gate accepts (LUMN-50, LUMN-51):
 # report its PHP version, deploy the commit this workflow runs from, or undo the deployment of that
-# commit while the gate still allows it. Started by hand only, for now: the deployment on every
-# merge is LUMN-53.
+# commit while the gate still allows it. Started by hand only, for now.
 #
-# What keeps this safe is written in docs/deployment/README.md, "What the pipeline's key can do". In short:
+# A deployment is then followed to its end (LUMN-53): the site is probed from the outside; green, the JIRA
+# issues it delivers move; anything else, and it is undone. See docs/deployment/continuous.md.
 #
-# - No action is used here, not even one of GitHub's. `ssh` is already on the runner, so no
-#   third-party code ever runs next to the key — and renovate.json5 may go on merging action
-#   updates without approval, which assumes every action is exercised by a pull request.
+# What keeps this safe is written in docs/deployment/pipeline.md, "What the pipeline's key can do". In short:
+#
+# - No action is used in a job that holds the key, not even one of GitHub's. `ssh` is already on the
+#   runner, so no third-party code ever runs next to it. The probes do need actions: they run in a job
+#   of their own, whose environment does not hold the key.
 # - The key and the address of the server live in the `preprod` environment, which only `main` may
 #   deploy to: the workflow that reads them is always the reviewed one.
 # - Nothing a caller supplies reaches a script as text. The one input is a closed list, read
@@ -30,7 +32,7 @@ on:
           - rollback
         default: php-version
 
-# No token permission at all: this workflow reads no code and writes nothing to GitHub.
+# No token permission at all, but what a job asks for itself.
 permissions: {}
 
 # One deployment at a time, and never a cancelled one: a sequence stopped halfway leaves an
@@ -45,11 +47,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: preprod
     timeout-minutes: 15
+    env:
+      REQUEST: ${{ inputs.request }}
 
-    steps:
+    # Written once, for the two jobs that ask the server something: `undo` runs the very same step.
+    steps: &ask-the-server
       - name: Ask the server
         env:
-          REQUEST: ${{ inputs.request }}
           RELEASE_SHA: ${{ github.sha }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}
@@ -121,3 +125,89 @@ jobs:
             echo "::error title=Deploy — preprod::\"${REQUEST}\" was ${outcome} (exit status ${status}). What the server said is in the log of this step; what it did is in shared/storage/logs/ on the server."
             exit "$status"
           fi
+
+  # The view from the outside, on the commit just deployed. Actions run here: neither the key nor the
+  # address of the server is within their reach.
+  probe:
+    name: Probe — preprod
+    runs-on: ubuntu-latest
+    needs: [preprod]
+    if: inputs.request == 'deploy'
+    environment:
+      name: preprod-probes
+      deployment: false
+    # With `undo` after it, well inside the half hour the server gives to change one's mind.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP (version from .php-version)
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version-file: .php-version
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Probe the site
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          SMOKE_BASIC_USER: ${{ secrets.SMOKE_BASIC_USER }}
+          SMOKE_BASIC_PASSWORD: ${{ secrets.SMOKE_BASIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          status=0
+          php artisan deploy:smoke --url=https://preprod.cardascia-it.org --expect-release="$RELEASE_SHA" |
+            tee "${RUNNER_TEMP}/probes.txt" || status=$?
+          {
+            echo '### Probes — preprod'
+            echo
+            echo '```text'
+            cat "${RUNNER_TEMP}/probes.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  # Whatever was deployed and not seen to work does not stay: red probes, and probes that could not run or
+  # were stopped, all the same. The run is red already.
+  undo:
+    name: Undo — preprod
+    runs-on: ubuntu-latest
+    needs: [preprod, probe]
+    if: always() && inputs.request == 'deploy' && needs.preprod.result == 'success' && needs.probe.result != 'success'
+    environment: preprod
+    timeout-minutes: 5
+    env:
+      REQUEST: rollback
+    steps: *ask-the-server
+
+  # Last, and apart: a JIRA that refuses turns this job red, and leaves in service what was seen to work.
+  issues:
+    name: JIRA — preprod
+    runs-on: ubuntu-latest
+    needs: [probe]
+    if: inputs.request == 'deploy'
+    timeout-minutes: 10
+    # Writes one reference, refs/deploy/preprod-verified: up to where the issues have moved.
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Which commits a deployment delivers is a question to the whole history.
+          fetch-depth: 0
+
+      - name: Move the issues this deployment delivers
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}
+        run: bash scripts/deployed-issues.sh "$RELEASE_SHA"

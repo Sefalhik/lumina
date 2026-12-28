@@ -8,11 +8,12 @@
 # This reads before it acts:
 #   1. the issue is already in the status the transition leads to → nothing to do, exit 0
 #   2. the transition is available from where it stands            → applied; 204 or exit 1
-#   3. it is not                                                   → exit 1, naming the status read
-# Every other answer — 401, 403, 404, 5xx, no answer, an answer it cannot read — is exit 1, said on
-# stderr. Nothing here supposes where the issue was: only what JIRA said is reported.
+#   3. it is not                                                   → exit 2, naming the status read
+# Every other answer — 401, 403, 5xx, no answer, an answer it cannot read — is exit 1, said on stderr;
+# 404 is exit 2. The two tell JIRA from the issue: after a 1 nothing can be asked, after a 2 the next
+# issue can (LUMN-53). Nothing here supposes where the issue was: only what JIRA said is reported.
 #
-# It knows nothing of pull requests: LUMN-53 moves the issues of a deployment with it.
+# It knows nothing of pull requests: scripts/deployed-issues.sh moves the issues of a deployment with it.
 # Transition and status ids: docs/jira-workflow-reference.md.
 
 set -euo pipefail
@@ -50,6 +51,7 @@ ISSUE_URL="${API}/issue/${KEY}"
 
 # ── 1. Where it stands ──────────────────────────────────────────────────────────
 request GET "${ISSUE_URL}?fields=status"
+[[ "$CODE" != 404 ]] || FAILURE=2
 [[ "$CODE" == 200 ]] || refuse_answer
 STATUS_ID=$(read_body '.fields.status.id | strings' 'status')
 STATUS_NAME=$(read_body '.fields.status.name | strings' 'status name')
@@ -68,8 +70,9 @@ OFFERED=$(jq -er --arg id "$TRANSITION" \
      [.transitions[] | select(.id == $id)] | first | if . == null then "" else (.to.id // "") end
    end' "$BODY" 2>/dev/null) || fail "JIRA's answer for ${KEY} carries no list of transitions this script reads."
 if [[ -z "$OFFERED" ]]; then
+  FAILURE=2
   fail "${KEY} is in ${STATUS_NAME}: transition ${TRANSITION} is not available from there." \
-    "JIRA and this pull request disagree on where the issue stands: set one of them right by hand."
+    "JIRA and GitHub disagree on where the issue stands: set it right by hand."
 fi
 if [[ "$OFFERED" != "$TARGET" ]]; then
   fail "transition ${TRANSITION} leads ${KEY} to status ${OFFERED}, not to ${TARGET}." \
