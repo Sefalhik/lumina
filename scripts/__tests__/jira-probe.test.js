@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 import { read } from './support/repository.js';
 
 // The real script is run, with the real jira-transition.sh it calls, on a PATH whose curl plays JIRA and
@@ -15,18 +15,7 @@ const BACKLOG = { id: '10038', name: 'Backlog' };
 const CANCELLED = { id: '10077', name: 'Annulé' };
 
 const CURL = `${JOURNAL}
-out=""; method=GET; url=""; data=""
-while (( $# )); do
-  case "$1" in
-    -o) out="$2"; shift ;;
-    -X) method="$2"; shift ;;
-    --data) data="$2"; shift ;;
-    -w|-u|-H|--max-time) shift ;;
-    -*) ;;
-    *) url="$1" ;;
-  esac
-  shift
-done
+${CURL_REQUEST}
 state="$STUB_DIR/state.json"
 # Usage: answer <code> <jq filter> — what is read from the state.
 answer() { jq "$2" "$state" > "$out"; code=$1; }

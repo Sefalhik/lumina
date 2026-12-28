@@ -4,24 +4,26 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { actionPins } from '../pinned-actions.js';
+import { eventsOf, jobLimits, jobOf } from './support/repository.js';
 import { JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
 
 // .github/workflows/deploy.yml holds the one credential that reaches a server. Two kinds of test:
 // what the file declares, read as text; and what its step does, by running the very script the
-// file contains against a stand-in for ssh. See LUMN-50.
+// file contains against a stand-in for ssh. See LUMN-50, and LUMN-53 for what follows a deployment.
 const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const WORKFLOWS = '.github/workflows';
 const WORKFLOW = readFileSync(inRepository(`${WORKFLOWS}/deploy.yml`), 'utf8');
 
-// The script of the step, as the runner would receive it: the block under `run: |`, unindented.
-function stepScript() {
+const job = (name) => jobOf(WORKFLOW, name);
+
+// The script of a step, as the runner would receive it: the block under its `run: |`, unindented.
+function stepScript(step = 'Ask the server') {
     const lines = WORKFLOW.split('\n');
-    const start = lines.findIndex((line) => /^\s*run: \|$/.test(line));
-    expect(start, 'deploy.yml no longer has a `run: |` step').toBeGreaterThan(-1);
-    expect(
-        lines.filter((line) => /^\s*run:/.test(line)),
-        'deploy.yml is expected to hold one script',
-    ).toHaveLength(1);
+    const named = lines.flatMap((line, index) => (line === `      - name: ${step}` ? [index] : []));
+    expect(named, `deploy.yml is expected to hold one step "${step}"`).toHaveLength(1);
+    const start = lines.findIndex((line, index) => index > named[0] && /^\s*(run: \||- .*)$/.test(line));
+    expect(lines[start], `"${step}" no longer has a \`run: |\``).toMatch(/run: \|$/);
 
     const indent = lines[start].match(/^\s*/)[0].length + 2;
     const body = [];
@@ -33,12 +35,6 @@ function stepScript() {
     }
     return body.join('\n');
 }
-
-// What `on:` declares, at the first level.
-const triggers = () => {
-    const block = WORKFLOW.match(/^on:\n((?: {2}.*\n|\n)+)/m);
-    return block ? [...block[1].matchAll(/^ {2}(\w+):/gm)].map((match) => match[1]) : [];
-};
 
 const KEY = '-----BEGIN OPENSSH PRIVATE KEY-----\nNOT-A-REAL-KEY\n-----END OPENSSH PRIVATE KEY-----';
 const KNOWN_HOSTS = 'ssh-example.alwaysdata.net ssh-ed25519 AAAANOTAREALHOSTKEY';
@@ -131,13 +127,16 @@ function expectNothingSent(result) {
     expect(result.output).not.toContain('NOT-A-REAL-KEY');
 }
 
-// Every key of the file down to the script, with its indentation.
+// Every key of the file with its indentation, the scripts aside.
 const outline = () => {
-    const lines = WORKFLOW.split('\n');
-    return lines
-        .slice(0, lines.findIndex((line) => /^\s*run: \|$/.test(line)) + 1)
-        .filter((line) => /^\s*(?:- )?[\w-]+:/.test(line))
-        .map((line) => line.match(/^(\s*(?:- )?[\w-]+):/)[1]);
+    let script = null;
+    return WORKFLOW.split('\n').flatMap((line) => {
+        const indent = line.match(/^\s*/)[0].length;
+        if (script !== null && (line.trim() === '' || indent > script)) return [];
+        script = /^\s*run: \|$/.test(line) ? indent : null;
+        const key = line.match(/^(\s*(?:- )?[\w-]+):/);
+        return key ? [key[1]] : [];
+    });
 };
 
 // What GitHub runs from that directory: the YAML files, and nothing else. A copy left beside one
@@ -149,45 +148,76 @@ describe('deploy.yml — what it declares', () => {
         // They read the file as text, by its indentation. A line that moves or disappears —
         // `env:`, `steps:`, `jobs:` — can leave each of them green in front of a file GitHub would
         // refuse, or run differently. This one cannot stay green.
+        const nested = (indent, ...keys) => keys.map((key) => `${' '.repeat(indent)}${key}`);
+
         expect(outline()).toEqual([
             'name',
             'on',
             '  workflow_dispatch',
             '    inputs',
             '      request',
-            '        description',
-            '        type',
-            '        options',
-            '        default',
+            ...nested(8, 'description', 'type', 'options', 'default'),
             'permissions',
             'concurrency',
-            '  group',
-            '  cancel-in-progress',
+            ...nested(2, 'group', 'cancel-in-progress'),
             'jobs',
             '  preprod',
-            '    name',
-            '    runs-on',
-            '    environment',
-            '    timeout-minutes',
+            ...nested(4, 'name', 'runs-on', 'environment', 'timeout-minutes', 'env'),
+            '      REQUEST',
             '    steps',
             '      - name',
             '        env',
-            '          REQUEST',
-            '          RELEASE_SHA',
-            '          DEPLOY_SSH_KEY',
-            '          DEPLOY_SSH_KNOWN_HOSTS',
-            '          DEPLOY_SSH_HOST',
-            '          DEPLOY_SSH_USER',
+            ...nested(
+                10,
+                'RELEASE_SHA',
+                'DEPLOY_SSH_KEY',
+                'DEPLOY_SSH_KNOWN_HOSTS',
+                'DEPLOY_SSH_HOST',
+                'DEPLOY_SSH_USER',
+            ),
+            '        run',
+            '  probe',
+            ...nested(4, 'name', 'runs-on', 'needs', 'if', 'environment'),
+            ...nested(6, 'name', 'deployment'),
+            '    timeout-minutes',
+            '    permissions',
+            '      contents',
+            '    steps',
+            '      - uses',
+            '        with',
+            '          persist-credentials',
+            '      - name',
+            ...nested(8, 'uses', 'with'),
+            ...nested(10, 'php-version-file', 'coverage'),
+            '      - name',
+            '        run',
+            '      - name',
+            '        env',
+            ...nested(10, 'RELEASE_SHA', 'SMOKE_BASIC_USER', 'SMOKE_BASIC_PASSWORD'),
+            '        run',
+            '  undo',
+            ...nested(4, 'name', 'runs-on', 'needs', 'if', 'environment', 'timeout-minutes', 'env'),
+            '      REQUEST',
+            '    steps',
+            '  issues',
+            ...nested(4, 'name', 'runs-on', 'needs', 'if', 'timeout-minutes', 'permissions'),
+            '      contents',
+            '    steps',
+            '      - uses',
+            '        with',
+            '          fetch-depth',
+            '      - name',
+            '        env',
+            ...nested(10, 'RELEASE_SHA', 'JIRA_EMAIL', 'JIRA_API_TOKEN'),
             '        run',
         ]);
-        // And nothing follows the script: no second step, no second job.
-        expect(WORKFLOW.trimEnd().endsWith(stepScript().trimEnd().split('\n').at(-1).trim())).toBe(true);
     });
 
     it('runs on a machine GitHub provides, in the shell GitHub chooses', () => {
         // A self-hosted runner would hold the key on a machine this project does not control, and
         // a `shell:` line can be `bash -x`, which prints every command — the key with them.
-        expect(WORKFLOW).toMatch(/^ {4}runs-on: ubuntu-latest$/m);
+        const machines = WORKFLOW.match(/^\s*runs-on:.*$/gm);
+        expect(machines).toEqual(Array(4).fill('    runs-on: ubuntu-latest'));
         expect(WORKFLOW).not.toMatch(/^\s*shell:/m);
     });
 
@@ -198,7 +228,7 @@ describe('deploy.yml — what it declares', () => {
     it('starts by hand, and from nothing a stranger can cause', () => {
         // The repository is public. pull_request_target and workflow_run are how a pull request
         // from a fork reaches secrets; a push or a schedule would deploy without anyone asking.
-        expect(triggers()).toEqual(['workflow_dispatch']);
+        expect(eventsOf(WORKFLOW)).toEqual(['workflow_dispatch']);
     });
 
     it('offers three requests, as a closed list', () => {
@@ -215,25 +245,43 @@ describe('deploy.yml — what it declares', () => {
         expect(WORKFLOW.match(/^ {6}\w+:$/gm)).toEqual(['      request:']);
     });
 
-    it('uses no action at all', () => {
-        // Not even a pinned one. renovate.json5 merges action updates without approval because every
-        // action is exercised by a pull request first; one used here alone never would be, and it
-        // would run next to the key.
-        expect(WORKFLOW).not.toMatch(/^\s*(?:- )?uses:/m);
+    it.each(['preprod', 'undo'])('uses no action next to the key, in the job %s', (name) => {
+        // Not even a pinned one: whatever runs in a job can reach every secret of its environment.
+        expect(job(name)).toMatch(/^ {4}environment: preprod$/m);
+        expect(job(name)).not.toMatch(/uses:/);
     });
 
-    it('asks for no permission on the repository', () => {
+    it('keeps the key, and the environment that holds it, out of the jobs that run actions', () => {
+        ['probe', 'issues'].forEach((name) => {
+            expect(job(name), name).toMatch(/uses:/);
+            expect(job(name), name).not.toContain('DEPLOY_SSH');
+            expect(job(name), name).not.toMatch(/environment: preprod$|name: preprod$/m);
+        });
+        // The probes have an environment of their own, which is no deployment; the issues have none.
+        expect(job('probe')).toMatch(/^ {4}environment:\n {6}name: preprod-probes\n {6}deployment: false$/m);
+        expect(job('issues')).not.toMatch(/environment:/);
+    });
+
+    it('uses the very actions CI does', () => {
+        // renovate.json5 merges the updates of actions without approval, because a pull request runs every
+        // one of them first. No pull request runs this workflow.
+        const exercised = actionPins(readFileSync(inRepository(`${WORKFLOWS}/ci.yml`), 'utf8'));
+        const used = actionPins(WORKFLOW);
+
+        expect(used).toHaveLength(3);
+        used.forEach((pin) => expect(exercised).toContainEqual(pin));
+    });
+
+    it('gives each job the permission it needs, and no more', () => {
+        // Reading the code for the probes; writing one reference for the issues; nothing for the key.
         expect(WORKFLOW).toMatch(/^permissions: \{\}$/m);
-        expect(WORKFLOW.match(/^\s*permissions:/gm)).toHaveLength(1);
-    });
-
-    it('reads its secrets from the preprod environment', () => {
-        expect(WORKFLOW).toMatch(/^ {4}environment: preprod$/m);
-        expect(WORKFLOW.match(/^\s*environment:/gm)).toHaveLength(1);
+        expect(WORKFLOW.match(/^\s*permissions:/gm)).toHaveLength(3);
+        expect(job('probe')).toMatch(/^ {4}permissions:\n {6}contents: read$/m);
+        expect(job('issues')).toMatch(/^ {4}permissions:\n {6}contents: write$/m);
     });
 
     it('is bounded in time, and never runs twice at once or gets cancelled halfway', () => {
-        expect(WORKFLOW).toMatch(/^ {4}timeout-minutes: \d+$/m);
+        expect(jobLimits(WORKFLOW).map(({ minutes }) => minutes)).toEqual([15, 10, 5, 10]);
         expect(WORKFLOW).toMatch(/^concurrency:\n {2}group: deploy-preprod\n {2}cancel-in-progress: false$/m);
     });
 
@@ -246,7 +294,7 @@ describe('deploy.yml — what it declares', () => {
         // `${{ … }}` is substituted before the shell starts: inside a script, a value becomes code.
         const expressions = WORKFLOW.split('\n').filter((line) => line.includes('${{'));
 
-        expect(stepScript()).not.toContain('${{');
+        ['Ask the server', 'Probe the site'].forEach((step) => expect(stepScript(step)).not.toContain('${{'));
         expect(expressions.map((line) => line.trim())).toEqual([
             'REQUEST: ${{ inputs.request }}',
             'RELEASE_SHA: ${{ github.sha }}',
@@ -254,6 +302,12 @@ describe('deploy.yml — what it declares', () => {
             'DEPLOY_SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}',
             'DEPLOY_SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}',
             'DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}',
+            'RELEASE_SHA: ${{ github.sha }}',
+            'SMOKE_BASIC_USER: ${{ secrets.SMOKE_BASIC_USER }}',
+            'SMOKE_BASIC_PASSWORD: ${{ secrets.SMOKE_BASIC_PASSWORD }}',
+            'RELEASE_SHA: ${{ github.sha }}',
+            'JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}',
+            'JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}',
         ]);
     });
 
@@ -283,6 +337,142 @@ describe('deploy.yml — what it declares', () => {
             );
         });
     });
+});
+
+describe('deploy.yml — what follows a deployment', () => {
+    // The condition of a job, and the jobs it waits for.
+    const condition = (name) => job(name).match(/^ {4}if: (.*)$/m)?.[1];
+    const needs = (name) => job(name).match(/^ {4}needs: \[(.*)\]$/m)?.[1];
+
+    // What GitHub would answer. Without a status function, a condition only counts once every job it waits for
+    // has succeeded: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+    const starts = (name, request, results) => {
+        const expression = condition(name);
+        if (
+            !expression.includes('always()') &&
+            needs(name)
+                .split(', ')
+                .some((job) => results[job] !== 'success')
+        ) {
+            return false;
+        }
+        const value = expression
+            .replaceAll('always()', 'true')
+            .replaceAll('inputs.request', JSON.stringify(request))
+            .replace(/needs\.(\w+)\.result/g, (_, name) => JSON.stringify(results[name]));
+        expect(value).toMatch(/^(?:true|'\w+'|"[\w-]+"| (?:&&|==|!=) )+$/);
+        return new Function(`return ${value};`)();
+    };
+
+    it('starts the server first, waiting for nothing', () => {
+        expect(condition('preprod')).toBeUndefined();
+        expect(needs('preprod')).toBeUndefined();
+    });
+
+    it.each([
+        ['a deployment', 'deploy', 'success', true],
+        ['a deployment that failed: nothing was put in service', 'deploy', 'failure', false],
+        ['a deployment that was stopped', 'deploy', 'cancelled', false],
+        ['a rollback asked by hand', 'rollback', 'success', false],
+        ['the PHP version', 'php-version', 'success', false],
+    ])('probes the site after a deployment, and nothing else: %s', (_, request, preprod, expected) => {
+        expect(starts('probe', request, { preprod })).toBe(expected);
+    });
+
+    it.each([
+        ['the probes are green', 'deploy', 'success', 'success', false],
+        ['the probes are red', 'deploy', 'success', 'failure', true],
+        ['the probes were stopped', 'deploy', 'success', 'cancelled', true],
+        ['the probes never ran', 'deploy', 'success', 'skipped', true],
+        ['the deployment itself failed', 'deploy', 'failure', 'skipped', false],
+        ['a rollback was asked by hand', 'rollback', 'success', 'skipped', false],
+        ['the PHP version was asked', 'php-version', 'success', 'skipped', false],
+    ])('undoes what was not seen to work, and only that: %s', (_, request, preprod, probe, expected) => {
+        expect(starts('undo', request, { preprod, probe })).toBe(expected);
+    });
+
+    it.each([
+        ['the probes are green', 'deploy', 'success', true],
+        ['the probes are red', 'deploy', 'failure', false],
+        ['the probes were stopped', 'deploy', 'cancelled', false],
+        ['nothing was deployed', 'php-version', 'skipped', false],
+    ])('moves the issues once the probes are green, and only then: %s', (_, request, probe, expected) => {
+        expect(starts('issues', request, { probe })).toBe(expected);
+    });
+
+    it('undoes with the very step that deploys', () => {
+        expect(job('preprod')).toMatch(/^ {4}steps: &ask-the-server$/m);
+        expect(job('undo')).toMatch(/^ {4}env:\n {6}REQUEST: rollback\n {4}steps: \*ask-the-server$/m);
+    });
+
+    it('leaves the time to undo before the server refuses to', () => {
+        const window = Number(
+            /^UNDO_WINDOW=(\d+)$/m.exec(readFileSync(inRepository('scripts/deploy-gate.sh'), 'utf8'))[1],
+        );
+        const minutes = Object.fromEntries(jobLimits(WORKFLOW).map(({ job, minutes }) => [job, minutes]));
+
+        // The rest is what GitHub may take to find a machine, twice.
+        expect((minutes.probe + minutes.undo) * 60).toBeLessThanOrEqual(window / 2);
+    });
+
+    it('hands the whole history, and the commit deployed, to the script that moves the issues', () => {
+        expect(job('issues')).toMatch(/^ {10}fetch-depth: 0$/m);
+        expect(job('issues')).toMatch(/^ {8}run: bash scripts\/deployed-issues\.sh "\$RELEASE_SHA"$/m);
+    });
+
+    it('installs what the probes need, without the tools of development', () => {
+        expect(job('probe')).toMatch(/^ {8}run: composer install --no-dev --no-interaction --prefer-dist$/m);
+    });
+});
+
+describe('deploy.yml — the probes', () => {
+    /** Runs the step the way the runner does, with `php` replaced. */
+    function probe(exit) {
+        const root = mkdtempSync(join(tmpdir(), 'deploy-probe-'));
+        sandboxes.push(root);
+        const bin = join(root, 'bin');
+        const php = `${JOURNAL}\nprintf 'Smoke test\\n  %s The site answers\\n' "$STUB_EXIT"\nexit "$STUB_EXIT"\n`;
+        fillPath(bin, { real: ['bash', 'cat', 'tee'], standins: { php } });
+        writeFileSync(join(root, 'step.sh'), stepScript('Probe the site'));
+        const result = runSandboxed(join(bin, 'bash'), ['-e', join(root, 'step.sh')], {
+            cwd: root,
+            encoding: 'utf8',
+            env: {
+                PATH: bin,
+                RUNNER_TEMP: root,
+                GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
+                STUB_LOG: join(root, 'calls.log'),
+                STUB_EXIT: String(exit),
+                RELEASE_SHA: SHA,
+            },
+        });
+        return {
+            ...result,
+            summary: readFileSync(join(root, 'summary.md'), 'utf8'),
+            calls: callsIn(join(root, 'calls.log')),
+        };
+    }
+
+    it('look at preprod, and expect the commit just deployed', () => {
+        expect(probe(0).calls).toEqual([
+            ['php', 'artisan', 'deploy:smoke', '--url=https://preprod.cardascia-it.org', `--expect-release=${SHA}`],
+        ]);
+    });
+
+    it.each([0, 1, 2])(
+        'end the job with their own verdict, and leave the report on the page of the run: %i',
+        (exit) => {
+            const result = probe(exit);
+
+            expect(result.status).toBe(exit);
+            expect(result.stdout).toBe(`Smoke test\n  ${exit} The site answers\n`);
+            expect(result.summary).toBe(
+                ['### Probes — preprod', '', '```text', 'Smoke test', `  ${exit} The site answers`, '```', ''].join(
+                    '\n',
+                ),
+            );
+        },
+    );
 });
 
 describe('deploy.yml — what its step does', () => {

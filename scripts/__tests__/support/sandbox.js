@@ -164,6 +164,20 @@ function signalGroup(pgid, signal) {
 export const JOURNAL = `#!${BASH}
 { printf '%s' "\${0##*/}"; printf '\\x1f%s' "$@"; printf '\\n'; } >> "$STUB_LOG"`;
 
+// What a stand-in for curl was asked, the way the scripts ask it: where the answer goes, the method, the address
+// and the body, in $out, $method, $url and $data. To follow JOURNAL. The address comes last, after options this
+// passes over.
+export const CURL_REQUEST = `out=""; method=GET; url=""; data=""
+while (( $# )); do
+  case "$1" in
+    -o) out="$2"; shift ;;
+    -X) method="$2"; shift ;;
+    --data) data="$2"; shift ;;
+    *) url="$1" ;;
+  esac
+  shift
+done`;
+
 /**
  * Fills a directory meant to be the whole PATH of a script under test.
  *

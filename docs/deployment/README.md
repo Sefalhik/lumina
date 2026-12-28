@@ -16,14 +16,15 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
 | [deploying.md](deploying.md) | Deploying |
 | [candidates-and-switches.md](candidates-and-switches.md) | Candidates and switches |
 | [pipeline.md](pipeline.md) | The pipeline's access to the server |
+| [continuous.md](continuous.md) | From a request to the issues: deploy, probe, undo, move the issues |
 | [postgresql-version.md](postgresql-version.md) | The PostgreSQL version: production is the reference, and how a major changes |
 | [history.md](history.md) | What the first deployments taught |
 
 
 ## Not done yet
 
-- **No deployment on merge.** The pipeline can release a commit and undo it on request (LUMN-50,
-  LUMN-51), but someone still has to ask. Deploying every merge is LUMN-53.
+- **No deployment on merge.** One request deploys, probes, and undoes or moves the issues (LUMN-53), but
+  someone still has to ask: on purpose, until the site is open.
 - **Nameserver delegation to alwaysdata** is not done (LUMN-96); `cardascia-it.org` still
   resolves through one.com, which redirects to the previous site, untouched. It no longer waits for
   the mail, which moved first — see [The domain and its mail](environments.md#the-domain-and-its-mail).

@@ -129,9 +129,9 @@ SMOKE_BASIC_USER=… SMOKE_BASIC_PASSWORD=… \
 ```
 
 Nineteen probes, under a minute, read-only: it replays what the first deployment checked by
-hand in `docs/smoke-tests/README.md`. Exit code 1 means the release must not be promoted. Until the
-pipeline runs it (LUMN-53), running it by hand is the last step of a deployment, not an
-optional extra.
+hand in `docs/smoke-tests/README.md`. Exit code 1 means the release must not be promoted. The
+pipeline runs it by itself ([From a request to the issues](continuous.md#what-a-deployment-goes-through)); after a
+deployment made by hand it is the last step, not an optional extra.
 
 `npm ci` and `npm run build` run **on the server**: `/public/build` is gitignored, so the
 assets exist nowhere else. Measured: 6 seconds, on a host with 32 GB of memory and 2 TB

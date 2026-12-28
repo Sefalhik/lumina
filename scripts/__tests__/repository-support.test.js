@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { read, renovateConfig, workflows, yamlUnder } from './support/repository.js';
+import { eventsOf, jobOf, read, renovateConfig, workflows, yamlUnder } from './support/repository.js';
 
 // A file this helper did not see would leave every suite built on it green, over nothing.
 describe('yamlUnder', () => {
@@ -38,6 +38,56 @@ describe('yamlUnder', () => {
 
     it('fails on a directory that is not there, rather than find nothing in it', () => {
         expect(() => yamlUnder('missing', root)).toThrow('ENOENT');
+    });
+});
+
+// A reader that answers less than what is there leaves the test built on it green, over nothing.
+describe('one job of a workflow, and what starts it', () => {
+    const workflow = [
+        'name: CI',
+        'on:',
+        '  push:',
+        '    branches:',
+        '      - main',
+        '',
+        '  # why by hand',
+        '  workflow_dispatch:',
+        'env:',
+        '  one:',
+        'jobs:',
+        '  # about the first',
+        '  one:',
+        '    steps:',
+        '      # a comment of a step',
+        '      - run: a',
+        '',
+        '  # about the second',
+        '  one-more:',
+        '    steps: []',
+        'defaults:',
+        '  last: 1',
+        '',
+    ].join('\n');
+
+    it('gives a job to its end, blank lines included, without the comments', () => {
+        expect(jobOf(workflow, 'one')).toBe('  one:\n    steps:\n      - run: a\n\n');
+    });
+
+    it('ends the last job where the jobs end, or with the file', () => {
+        expect(jobOf(workflow, 'one-more')).toBe('  one-more:\n    steps: []\n');
+        expect(jobOf('jobs:\n  one:\n    a: 1', 'one')).toBe('  one:\n    a: 1\n');
+    });
+
+    it.each(['two', 'steps', 'last more', ''])('refuses a job that is not there: "%s"', (name) => {
+        expect(() => jobOf(workflow, name)).toThrow(`No job "${name}" in this workflow.`);
+    });
+
+    it('gives the events, and not their settings', () => {
+        expect(eventsOf(workflow)).toEqual(['push', 'workflow_dispatch']);
+    });
+
+    it('refuses a workflow whose events it cannot find', () => {
+        expect(() => eventsOf('name: CI\non: push\njobs:\n')).toThrow('No event starts this workflow.');
     });
 });
 

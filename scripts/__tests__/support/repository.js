@@ -59,6 +59,34 @@ export function jobLimits(workflow) {
 }
 
 /**
+ * The text of one job of a workflow, from its name to the next one's, comments aside: a comment above a job is
+ * about the job below it. A job that is not there is refused: an empty text holds nothing wrong.
+ *
+ * @param {string} workflow
+ * @param {string} name
+ * @returns {string}
+ */
+export function jobOf(workflow, name) {
+    const lines = workflow.split('\n').filter((line) => !/^\s*#/.test(line));
+    const start = lines.indexOf(`  ${name}:`, lines.indexOf('jobs:'));
+    if (start === -1) throw new Error(`No job "${name}" in this workflow.`);
+    const next = lines.findIndex((line, index) => index > start && /^ {0,2}\S/.test(line));
+    return `${lines.slice(start, next === -1 ? undefined : next).join('\n')}\n`;
+}
+
+/**
+ * The events that start a workflow: what `on:` declares, at its first level.
+ *
+ * @param {string} workflow
+ * @returns {string[]}
+ */
+export function eventsOf(workflow) {
+    const block = /^on:\n((?:(?: {2}.*)?\n)+)/m.exec(workflow);
+    if (block === null) throw new Error('No event starts this workflow.');
+    return [...block[1].matchAll(/^ {2}(\w+):$/gm)].map(([, event]) => event);
+}
+
+/**
  * renovate.json5 is a JavaScript object literal as far as the tests need it: comments, trailing
  * commas and unquoted keys. Evaluated in an empty context, it reaches nothing of this process.
  *

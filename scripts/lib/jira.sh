@@ -13,6 +13,9 @@ JIRA_BASE_URL=${JIRA_BASE_URL:-https://api.atlassian.com/ex/jira/ce1e33ab-e0ad-4
 # A JIRA that does not answer must not hold the job: GitHub would let it wait six hours.
 MAX_TIME=20
 
+# What a failure exits with. A script that tells one kind from another sets it before the check.
+FAILURE=1
+
 # Usage: fail <what is wrong> [<hint>…]
 fail() {
   printf 'Error: %s\n' "$1" >&2
@@ -20,7 +23,7 @@ fail() {
   for hint in "$@"; do
     printf '  → %s\n' "$hint" >&2
   done
-  exit 1
+  exit "$FAILURE"
 }
 
 # Everything a request needs, checked before the first one. Sets API and BODY.

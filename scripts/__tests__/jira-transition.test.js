@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { workflows } from './support/repository.js';
-import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 
 // The real script is run, never a copy of its logic, with a PATH that holds nothing but bash, jq,
 // mktemp, rm and a stand-in for curl that plays JIRA. Nothing reaches the network.
@@ -19,17 +19,7 @@ const APPROVED = { id: '10041', name: 'PR approuvée' };
 // Plays JIRA. The answer depends on the method and the address; each one's status code, body, or
 // failure to answer at all, is chosen by the test.
 const CURL = `${JOURNAL}
-out=""; method=GET; url=""
-while (( $# )); do
-  case "$1" in
-    -o) out="$2"; shift ;;
-    -X) method="$2"; shift ;;
-    -w|-u|-H|--data|--max-time) shift ;;
-    -*) ;;
-    *) url="$1" ;;
-  esac
-  shift
-done
+${CURL_REQUEST}
 case "$method $url" in
   "GET "*"?fields=status") step=issue ;;
   "GET "*/transitions) step=transitions ;;
@@ -105,10 +95,13 @@ function run({
     };
 }
 
+// What the script exits with when JIRA answered, and the matter is this issue alone (LUMN-53).
+const THIS_ISSUE = 2;
+
 // A failure: said on stderr, exit 1, nothing moved, nothing left behind — and never a warning that
 // would let the run pass.
-function expectFailed(result, message) {
-    expect(result.status).toBe(1);
+function expectFailed(result, message, status = 1) {
+    expect(result.status).toBe(status);
     expect(result.stderr).toContain('Error:');
     expect(result.stderr).toContain(message);
     expect(result.posts).toEqual([]);
@@ -181,7 +174,8 @@ describe('jira-transition.sh — an issue where it should not be', () => {
         // Criteria 2 and 5: the status read is reported, and no guess about where it "probably" was.
         const result = run({ issue: issueAt(APPROVED), transitions: offering(['17', IN_PROGRESS]) });
 
-        expectFailed(result, 'LUMN-17 is in PR approuvée: transition 4 is not available from there.');
+        expectFailed(result, 'LUMN-17 is in PR approuvée: transition 4 is not available from there.', THIS_ISSUE);
+        expect(result.stderr).toContain('→ JIRA and GitHub disagree on where the issue stands: set it right by hand.');
         expect(result.stderr).not.toMatch(/probabl/i);
     });
 
@@ -194,7 +188,7 @@ describe('jira-transition.sh — an issue where it should not be', () => {
     it('does not take a transition of another id for the one asked', () => {
         const result = run({ transitions: offering(['44', IN_REVIEW], ['14', IN_REVIEW]) });
 
-        expectFailed(result, 'transition 4 is not available from there');
+        expectFailed(result, 'transition 4 is not available from there', THIS_ISSUE);
     });
 });
 
@@ -217,7 +211,11 @@ describe('jira-transition.sh — what JIRA answers', () => {
         // Criterion 4.
         const result = run({ codes: { issue: 404 } });
 
-        expectFailed(result, 'JIRA knows no issue LUMN-17, or does not let these credentials see it (HTTP 404).');
+        expectFailed(
+            result,
+            'JIRA knows no issue LUMN-17, or does not let these credentials see it (HTTP 404).',
+            THIS_ISSUE,
+        );
         expect(result.stderr).toContain('→ Check the key in the branch name and the title.');
     });
 

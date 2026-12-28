@@ -4,6 +4,7 @@ paths:
   - "scripts/deploy-gate.sh"
   - "scripts/release.sh"
   - "scripts/rollback.sh"
+  - "scripts/deployed-issues.sh"
   - "scripts/check-deploy-key.sh"
   - "scripts/watch-switch.sh"
   - ".github/workflows/deploy.yml"
@@ -23,6 +24,7 @@ paths:
 - Never edit `current/` in place on the server; going back is `rollback.sh`.
 - Leave the first lines of `public/index.php` alone: they are not boilerplate — OPcache does not
   follow the release link.
+- Run no action in a job that holds the server's key — [Why two environments](../deployment/continuous.md#what-a-deployment-goes-through).
 - `config:cache` freezes `.env`: after it, `env()` outside a configuration file returns `null`.
 - Run on CI and preprod the PostgreSQL major production runs; a developer machine may be one ahead,
   never behind. Back up every database of the hosting account before changing it: the host migrates

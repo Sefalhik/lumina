@@ -7,7 +7,8 @@ Part of [Deployment](README.md).
 Until LUMN-50 the link ran one way: the server fetches from GitHub with a read-only deploy key.
 A pipeline needs the other direction — GitHub Actions opening an SSH session on the hosting
 account — and that is the one credential in this project that reaches a machine holding the
-`.env`. `.github/workflows/deploy.yml` uses it; LUMN-53 will make it run on every merge.
+`.env`. `.github/workflows/deploy.yml` uses it, and what follows a deployment is in
+[From a request to the issues](continuous.md#what-a-deployment-goes-through).
 
 ### What the pipeline's key can do
 
@@ -75,9 +76,9 @@ just made, and do nothing else. The gate keeps one line per request in
 | The key | secret `DEPLOY_SSH_KEY` of the **environment** `preprod` — a job reads it only if it names the environment, and only `main` may deploy to it |
 | The server's identity | variable `DEPLOY_SSH_KNOWN_HOSTS`: the host key, **pinned**. The connection uses `StrictHostKeyChecking=yes`; the workflow never runs `ssh-keyscan` and never accepts a key it meets |
 | Where to connect | variables `DEPLOY_SSH_HOST` and `DEPLOY_SSH_USER` — not secrets, both are in this file |
-| Third-party code | **none**. The workflow uses no action, not even one of GitHub's: `ssh` is already on the runner |
+| Third-party code | **none next to the key**. Its two jobs use no action, not even one of GitHub's: `ssh` is already on the runner |
 | What a caller controls | one input, a closed list of three words, read through an environment variable. The SHA is `github.sha` |
-| Token | `permissions: {}` |
+| Token | `permissions: {}`; the jobs without the key ask for what they need |
 
 `scripts/__tests__/deploy-workflow.test.js` holds each line of that table, and runs the step of the
 workflow against a stand-in for `ssh`: the key file is `600` while it exists and gone when the step
@@ -85,7 +86,7 @@ ends, whether the server answered or not.
 
 **The pipeline cannot deploy a candidate branch**, on purpose: the gate only knows `main`.
 [Deploying a candidate](candidates-and-switches.md#deploying-a-candidate-before-it-reaches-main) stays a gesture made by
-hand until LUMN-53 decides otherwise.
+hand.
 
 ### Setting it up
 
