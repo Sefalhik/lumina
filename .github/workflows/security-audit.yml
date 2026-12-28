@@ -13,6 +13,8 @@ on:
     paths:
       - .github/workflows/security-audit.yml
       - scripts/audit-advisories.js
+      - scripts/jira-token-check.sh
+      - scripts/lib/jira.sh
       - accepted-advisories.json
       - package-lock.json
       - composer.lock
@@ -47,3 +49,24 @@ jobs:
       # flaw, accepted or not.
       - name: Audit known advisories
         run: node scripts/audit-advisories.js
+
+  # The other thing that ends on its own, without a word (LUMN-81): the token the pipeline writes to JIRA
+  # with. Red from thirty days before its date, and the day it is refused.
+  jira-token:
+    name: Security — The pipeline's JIRA token
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A pull request from a fork is given no secret: nothing to ask.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ask the token how it is
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}
+          EXPIRES: ${{ vars.JIRA_PIPELINE_TOKEN_EXPIRES }}
+        run: bash scripts/jira-token-check.sh "$EXPIRES"

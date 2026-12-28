@@ -1,0 +1,45 @@
+name: JIRA probe
+
+# Tries the token the pipeline writes to JIRA with, for real, on an issue and a version kept for that
+# (LUMN-81): that it can do its work, that it cannot delete anything, and that its writes are signed by
+# the service account. The token never leaves GitHub: this is how it is judged without being seen.
+#
+# By hand after renewing the token — docs/jira-pipeline-identity.md — and on the pull requests that
+# change what it runs.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/jira-probe.yml
+      - scripts/jira-probe.sh
+      - scripts/jira-transition.sh
+      - scripts/lib/jira.sh
+
+permissions:
+  contents: read
+
+# One issue and one version: two runs at once would undo each other's work.
+concurrency:
+  group: jira-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: JIRA — The pipeline's token, tried
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A pull request from a fork is given no secret: nothing to try.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Try the token
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}
+        run: bash scripts/jira-probe.sh
