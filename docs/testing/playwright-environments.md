@@ -123,6 +123,24 @@ podman stop lumina-webkit
 **WebKit is not an iPhone.** It shares Safari's engine, not its keyboard, its bars that come and go, nor its
 gestures: a real phone is still worth a look before a version that changes the layout.
 
+**In CI, only WebKit asks Ubuntu for packages.** `--with-deps`, which Playwright advises, also brings fonts for
+Asian languages and video codecs: the site serves its own fonts and has no video, and the machines of GitHub hold
+the rest of what Chromium and Firefox need. They took it all from a mirror that sometimes delivers a few
+kilobytes a second: four jobs cut after five minutes on 2026-12-28, not one test run. **A browser that will not
+start, naming a missing library**, is the sign that a new version needs one: give it WebKit's step.
+
+WebKit does lack libraries. `scripts/install-browser-packages.sh` receives them for a bounded time, up to three
+times and from another mirror, then installs them without the network and without ever being cut. **It was
+written against a real apt**, Ubuntu 26.04 in a container, which said what no stand-in would have:
+
+| Played for real | What apt does |
+|---|---|
+| cut while it installs | leaves packages "in a mess": hence the two parts |
+| no mirror answers | `apt-get update` exits 0 all the same: only the packages tell |
+| another program holds the lock | fails at once, for a download too, unless told to wait |
+| a mirror that crawls, or is silent | nothing, for minutes: hence the limit |
+| corrupted packages, a mirror refusing | goes to the next mirror by itself |
+
 What the first run found, on 2026-12-25: a flaw of the site — the closed menu shown for 0.2 s when the
 window narrows under 1024 pixels —, and three tests written for Chromium. **Measure what the engine must do,
 not how Chromium does it**: a smooth scroll is fifty positions there and three in WebKit.
