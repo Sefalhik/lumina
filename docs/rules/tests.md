@@ -55,6 +55,9 @@ however small the change: three lines of regex are not exempt.
 - Cover every line a change adds or modifies at 100%, whatever the threshold. Where no tool measures
   it — a shell script, a test harness, a workflow — prove it by mutation: each new line, and each
   side of each new condition, killed.
+- Playwright: in a test you add or change, name an element as a visitor perceives it — `getByRole()` with its name, then its
+  text. An element no role can name is hidden from a screen reader too: correct the page. A CSS selector is for what
+  nobody perceives as an element — a drawing, a measure of layout, the `<head>` — and says why.
 - Playwright: wait for an event, never for a duration or a silent network; say "nothing happens" after `pageReady()`,
   or with the page's timers in hand — [How a test waits](../testing/playwright.md#playwright--how-a-test-waits).
 - Playwright: import `test` and `expect` from `tests/e2e/helpers/test.js`. The suite tests the

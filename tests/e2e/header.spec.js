@@ -77,16 +77,16 @@ test.describe('nothing in the header touches anything else, at any width', () =>
         }
     }
 
-    test('with the links that come back to the navigation: CV, projects, blog', async ({ page }) => {
+    test('with the links that come back to the navigation: projects, blog', async ({ page }) => {
         // LUMN-104 withdrew them until their pages are ready. The header must hold the day they return.
         await open(page, '/el/', 'neon-noir');
-        await page.locator('header nav ul').first().evaluate((list, labels) => {
+        await page.getByRole('banner').getByRole('navigation').getByRole('list').evaluate((list, labels) => {
             for (const label of labels) {
                 const item = list.firstElementChild.cloneNode(true);
                 item.querySelector('a').textContent = label;
                 list.append(item);
             }
-        }, ['Βιογραφικό', 'Έργα', 'Ιστολόγιο']);
+        }, ['Έργα', 'Ιστολόγιο']);
 
         expect(await faultsAtEveryWidth(page)).toEqual([]);
     });
@@ -175,13 +175,18 @@ test.describe('the administration', () => {
         test(`everything the menu holds can be pressed on a phone lying down: ${path}`, async ({ page }) => {
             // The longest menu there is, on the shortest screen.
             await page.setViewportSize({ width: 568, height: 320 });
+            // Without the shudder of a hover: what scrolls under the pointer would start one, and never stand still.
+            await page.emulateMedia({ reducedMotion: 'reduce' });
             await open(page, path, 'sprawl');
             await page.getByRole('button', { name: 'Menu', exact: true }).click();
 
-            const held = page.locator('[data-header-menu] :is(a, button):visible');
+            // The panel has no role of its own; what it holds is found by its roles, whatever it comes to hold.
+            const panel = page.locator('[data-header-menu]');
+            const held = panel.getByRole('link').or(panel.getByRole('button'));
             await expect.poll(() => held.count()).toBeGreaterThanOrEqual(4);
             for (const piece of await held.all()) {
-                await piece.scrollIntoViewIfNeeded();
+                // Away from the edges when there is room: what is only just reached stops a fraction of a pixel short.
+                await piece.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
                 await expect(piece).toBeInViewport({ ratio: 1 });
                 // Pressed for real but for the press: signing out would end the session of other tests.
                 await piece.click({ trial: true });
@@ -315,6 +320,6 @@ test.describe('from the keyboard', () => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 4)).toEqual(['CARDASCIA::IT', 'Accueil', 'motion', 'Changer de langue']);
+        expect(await stops(page, 5)).toEqual(['CARDASCIA::IT', 'Accueil', 'CV', 'motion', 'Changer de langue']);
     });
 });

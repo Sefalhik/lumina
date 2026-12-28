@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Einddatum',
     'experience_field_description' => 'Beschrijving',
     'experience_field_achievements' => 'Resultaten',
-    'experience_hint_job_title' => 'Moet identiek zijn aan het LinkedIn-profiel — dit is het kruispunt van controle.',
+    'experience_hint_job_title' => 'In het Engels, de taal van het vak: het wordt in alle talen zo weergegeven.',
     'experience_hint_slug' => 'Wat deze functie in elke omgeving aanduidt: deze mag daarna niet meer veranderen. Blijft het leeg, dan wordt die voorgesteld op basis van de werkgever en het startjaar.',
     'experience_hint_ended_at' => 'Laat leeg als de functie nog steeds wordt uitgeoefend.',
     'experience_save' => 'Opslaan',

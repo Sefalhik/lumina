@@ -86,9 +86,8 @@ class ExperienceService
      *
      * 2. Which fields are prose and which are plain columns is read from the
      *    model rather than repeated here. Employer, dates and job_title are
-     *    data — job_title in particular is what a sameAs statement
-     *    cross-references with the LinkedIn profile, which is why it is not
-     *    translated. Duplicating that list would let the two drift.
+     *    data — job_title is written in English for every page, which is why it
+     *    is not translated. Duplicating that list would let the two drift.
      *
      * @param  array<string, mixed>  $validated
      */

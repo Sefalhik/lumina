@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Beigu datums',
     'experience_field_description' => 'Apraksts',
     'experience_field_achievements' => 'Sasniegumi',
-    'experience_hint_job_title' => 'Jābūt identiskam LinkedIn profilam — tas ir salīdzināšanas punkts.',
+    'experience_hint_job_title' => 'Angliski, nozares valoda: tas tiek rādīts nemainīts visās valodās.',
     'experience_hint_slug' => 'Kas apzīmē šo amatu dažādās vidēs: tam vēlāk nevajadzētu mainīties. Ja lauks ir tukšs, identifikators tiek ieteikts pēc darba devēja un sākuma gada.',
     'experience_hint_ended_at' => 'Atstājiet tukšu, ja amats joprojām ir aktuāls.',
     'experience_save' => 'Saglabāt',

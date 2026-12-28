@@ -84,7 +84,7 @@ for (const theme of ['sprawl', 'neon-noir']) {
                     [...document.querySelectorAll(selector)].filter((element) => !judged.has(element)).map(() => selector),
                 );
             },
-            { passed: targets(results.passes), wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-profiles > a'] },
+            { passed: targets(results.passes), wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-actions a'] },
         );
         expect(unjudged).toEqual([]);
     });
@@ -96,10 +96,14 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
     // state is scanned here, with a verdict required — a text-shadow can make axe give up.
     test.use({ reducedMotion: 'reduce' });
 
-    for (const [state, selector] of [
-        ['hovered nav link', 'header nav a'],
-        ['hovered hero button', '#hero-profiles > a'],
-        ['focused footer link', 'footer nav a'],
+    const navigation = (page) => page.getByRole('navigation', { name: 'Navigation principale' });
+    const contacts = (page) => page.getByRole('navigation', { name: 'Contact' });
+
+    for (const [state, find] of [
+        ['hovered nav link', (page) => navigation(page).getByRole('link', { name: 'Accueil' })],
+        ['hovered hero button, the primary one', (page) => page.getByRole('link', { name: 'Mon CV' })],
+        ['hovered hero button, a profile', (page) => page.getByRole('main').getByRole('link', { name: 'LinkedIn' })],
+        ['focused footer link', (page) => contacts(page).getByRole('link', { name: 'GitHub' })],
     ]) {
         test(`${state}`, async ({ page }) => {
             await page.addInitScript(() => {
@@ -109,7 +113,7 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
             await page.goto('/fr/');
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
 
-            const control = page.locator(selector).first();
+            const control = find(page);
             await control.evaluate((element) => element.setAttribute('data-scanned', ''));
             const resting = await control.evaluate((element) => getComputedStyle(element).textShadow);
             if (state.startsWith('focused')) {
@@ -121,6 +125,9 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
             await expect
                 .poll(() => control.evaluate((element) => getComputedStyle(element).textShadow))
                 .not.toBe(resting);
+            // An outlined button fills up as it is hovered, text and ground together: judged on the way, its contrast
+            // is nobody's.
+            await expect.poll(() => control.evaluate((element) => element.getAnimations().length)).toBe(0);
 
             const results = await new AxeBuilder({ page })
                 .include('[data-scanned]')
@@ -155,9 +162,9 @@ test.describe('Accessibility — home page, mobile menu open', () => {
             await page.goto('/fr/');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-            const menu = page.locator('#mobile-menu');
+            const menu = page.getByRole('navigation', { name: 'Navigation principale' });
             await page.getByRole('button', { name: 'Menu' }).click();
-            await expect(menu.locator('a').first()).toBeVisible();
+            await expect(menu.getByRole('link', { name: 'Accueil' })).toBeVisible();
             // The premise of the scan, checked rather than assumed: nothing in the menu is moving.
             // Without it, losing the reduced motion would fail at random, and only on a fast machine.
             expect(await menu.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);
@@ -190,6 +197,9 @@ test.describe('Accessibility — legal page and CV page', () => {
             16,
         ],
         ['CV, phone', { width: 390, height: 844 }, '/fr/cv', '#main-content', 60],
+        // The career that ships, and not only the fictional one (LUMN-146, criterion 5).
+        ['CV as it ships, desktop', { width: 1440, height: 900 }, '/e2e/shipped-cv/fr', '#main-content', 60],
+        ['CV as it ships, phone', { width: 390, height: 844 }, '/e2e/shipped-cv/fr', '#main-content', 60],
     ]) {
         for (const theme of THEMES) {
             test(`WCAG 2.1 AA — ${screen}, theme: ${theme}`, async ({ page }) => {

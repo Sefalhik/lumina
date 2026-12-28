@@ -79,7 +79,7 @@ return [
     'experience_field_description' => 'Description',
     'experience_field_achievements' => 'Réalisations',
 
-    'experience_hint_job_title' => 'Doit être identique au profil LinkedIn — c’est le point de recoupement.',
+    'experience_hint_job_title' => 'En anglais, la langue du métier : il s’affiche tel quel dans toutes les langues.',
     'experience_hint_slug' => 'Ce qui désigne ce poste d’un environnement à l’autre : il ne doit plus changer ensuite. Laissé vide, il est proposé d’après l’employeur et l’année de début.',
     'experience_hint_ended_at' => 'Laisser vide si le poste est toujours occupé.',
 

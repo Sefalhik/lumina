@@ -2,10 +2,10 @@
 
 return [
     'home' => 'Accueil',
-    // cv, projects and blog are not rendered while their pages are unfinished (LUMN-104), and
-    // kept on purpose in every locale: they come back with their links. UnfinishedPagesTest
-    // fails if one disappears.
     'cv' => 'CV',
+    // projects and blog are not rendered while their pages are unfinished (LUMN-104), and kept on
+    // purpose in every locale: they come back with their links. UnfinishedPagesTest fails if one
+    // disappears.
     'projects' => 'Projets',
     'blog' => 'Blog',
 

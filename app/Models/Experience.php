@@ -16,9 +16,8 @@ use Spatie\Translatable\HasTranslations;
  * One position in the professional timeline shown on the CV page.
  *
  * Partially translated on purpose: only the prose is. Employer, location and
- * dates are data, and job_title is the value a sameAs statement cross-references
- * with the LinkedIn profile — translating it would make the cross-reference hold
- * in `fr` alone, which is the mistake LUMN-15 corrected on SiteIdentity.
+ * dates are data, and job_title is written in English, the language of the
+ * trade, for every page to show as it is. See docs/cv-timeline.md.
  *
  * @property string $slug
  * @property string $employer

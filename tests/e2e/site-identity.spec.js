@@ -85,10 +85,9 @@ test.describe('Footer — site identity', () => {
 
 // ─── Homepage hero ───────────────────────────────────────────────────────────
 
-// The hero offers the LinkedIn and Mastodon profiles while its calls to action
-// are withdrawn (LUMN-104). It reads the identity row too, which is why these
-// tests live in this serial file and not in homepage.spec.js: there, they would
-// run while the admin specs below rewrite the row.
+// The hero offers the LinkedIn and Mastodon profiles beside the CV. It reads the
+// identity row too, which is why these tests live in this serial file and not in
+// homepage.spec.js: there, they would run while the admin specs below rewrite the row.
 test.describe('Homepage hero — profile links', () => {
     test.beforeEach(async ({ page }) => {
         await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));

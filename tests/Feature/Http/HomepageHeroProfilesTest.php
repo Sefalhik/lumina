@@ -11,8 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The profile buttons the homepage hero shows while its calls to action are
- * withdrawn (LUMN-104).
+ * The profile buttons the homepage hero shows beside the one that leads to the CV,
+ * which CvLinksTest covers.
  *
  * Which networks, in which order, with which blanks skipped: that is
  * SiteIdentityService::heroLinks(), unit-tested. This proves the wiring and the
@@ -131,26 +131,18 @@ class HomepageHeroProfilesTest extends TestCase
         $this->assertFalse($this->heroZoneExists('/fr/'));
     }
 
-    public function test_the_first_profile_is_the_primary_button_and_the_others_are_secondary(): void
+    public function test_no_profile_takes_the_place_of_the_primary_button(): void
     {
+        // The hero has one primary button, the CV's (LUMN-146): a profile leads out of the site.
         $this->identity(['linkedin_url' => self::LINKEDIN, 'mastodon_url' => self::MASTODON]);
 
-        [$first, $second] = $this->heroLinks('/fr/');
+        $links = $this->heroLinks('/fr/');
 
-        $this->assertTrue($first->classList->contains('btn-primary'));
-        $this->assertFalse($first->classList->contains('btn-outline'));
-        $this->assertTrue($second->classList->contains('btn-outline'));
-        $this->assertFalse($second->classList->contains('btn-primary'));
-    }
-
-    public function test_the_primary_button_follows_the_first_profile_shown(): void
-    {
-        // LinkedIn empty: Mastodon is then the only, and so the first, button.
-        $this->identity(['mastodon_url' => self::MASTODON]);
-
-        [$only] = $this->heroLinks('/fr/');
-
-        $this->assertTrue($only->classList->contains('btn-primary'));
+        $this->assertCount(2, $links);
+        foreach ($links as $link) {
+            $this->assertTrue($link->classList->contains('btn-outline'));
+            $this->assertFalse($link->classList->contains('btn-primary'));
+        }
     }
 
     public function test_a_stored_url_that_is_not_https_never_reaches_the_hero(): void

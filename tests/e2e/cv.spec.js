@@ -1,3 +1,4 @@
+import { LOCALES } from '../../resources/js/utils/language-switcher.js';
 import { test, expect } from './helpers/test.js';
 import { pageReady } from './helpers/ready.js';
 import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
@@ -7,12 +8,15 @@ import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
  * station leads to its position, that the one being read is marked. What the page holds is proven in
  * tests/Feature/Http/CvPageTest.php, its accessibility in accessibility.spec.js. The career is
  * E2eExperienceSeeder's: eight positions, one beside the others, with names worse than any real one.
+ * The one that ships (database/data/experiences.php) is looked at too, on a page of routes/e2e.php.
  */
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 const POSITIONS = 8;
 
-const open = async (page, path = '/fr/cv', { theme = 'sprawl', motion = 'off' } = {}) => {
+const positions = (page) => page.getByRole('main').getByRole('article');
+
+const visit = async (page, path, { theme = 'sprawl', motion = 'off' } = {}) => {
     await page.addInitScript(
         ([chosen, choice]) => {
             sessionStorage.setItem('boot_sequence_played', '1');
@@ -23,8 +27,14 @@ const open = async (page, path = '/fr/cv', { theme = 'sprawl', motion = 'off' } 
     );
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await expect(page.locator('main article')).toHaveCount(POSITIONS);
+    await expect(positions(page)).not.toHaveCount(0);
     await pageReady(page);
+};
+
+/** The fictional career, whole. */
+const open = async (page, path = '/fr/cv', options = {}) => {
+    await visit(page, path, options);
+    await expect(positions(page)).toHaveCount(POSITIONS);
 };
 
 const stops = (page) => page.locator('nav[data-section-spy]');
@@ -87,6 +97,24 @@ const defects = (page) =>
         return { found, stations: stations.length };
     });
 
+/** As a visitor who needs it does, with a style of their own: the spacing WCAG 1.4.12 asks a page to bear. */
+const spreadTheText = (page) =>
+    page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(
+            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
+        );
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+
+/** On how many lines a text is drawn. */
+const linesOf = (locator) =>
+    locator.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+
 test.describe('nothing overlaps nor leaves the screen', () => {
     // French is the reference, German has the long words, Greek falls back to another font.
     for (const locale of ['fr', 'de', 'el']) {
@@ -104,6 +132,42 @@ test.describe('nothing overlaps nor leaves the screen', () => {
                 }
             });
         }
+    }
+});
+
+test.describe('the career that ships holds as well, in every language it ships in', () => {
+    // Its prose was translated and never seen by whoever wrote it: a word too long shows here, before a visitor
+    // finds it. That the page shows this career, and the whole of it, is proven in ShippedExperiencesTest.
+    for (const { code: locale } of LOCALES) {
+        for (const theme of THEMES) {
+            test(`on the narrowest screen, in ${locale}, theme: ${theme}`, async ({ page }) => {
+                await page.setViewportSize({ width: 320, height: 800 });
+                await visit(page, `/e2e/shipped-cv/${locale}`, { theme });
+
+                expect.soft((await defects(page)).found).toEqual([]);
+                // Its title may be cut when the text is spread, and only then: no more lines than words.
+                const title = page.getByRole('heading', { level: 1 });
+                const words = (await title.textContent()).trim().split(/\s+/).length;
+                expect.soft(await linesOf(title)).toBeLessThanOrEqual(words);
+
+                await spreadTheText(page);
+                expect.soft((await defects(page)).found, 'with the text spread').toEqual([]);
+            });
+        }
+
+        test(`from 390 to 1440 pixels, in ${locale}`, async ({ page }) => {
+            // In the theme of a first visit. The fictional career, worse, goes through the three.
+            await visit(page, `/e2e/shipped-cv/${locale}`, { theme: 'neon-noir' });
+            const shipped = await positions(page).count();
+
+            for (const width of [390, 768, 1024, 1280, 1440]) {
+                await page.setViewportSize({ width, height: 800 });
+                const { found, stations } = await defects(page);
+
+                expect.soft(found, `at ${width} pixels`).toEqual([]);
+                expect.soft(stations, `at ${width} pixels`).toBe(width >= 1280 ? shipped : 0);
+            }
+        });
     }
 });
 
@@ -132,7 +196,7 @@ test('the position being read lights up on the line and on itself, each in turn 
     await open(page);
     expect(await reading(page)).toEqual({ entries: [], positions: [] });
 
-    const order = await page.locator('main article').evaluateAll((positions) => positions.map(({ id }) => id));
+    const order = await positions(page).evaluateAll((positions) => positions.map(({ id }) => id));
     await readThrough(page, order, () => reading(page), (id) => ({ entries: [id], positions: [id] }));
 });
 
@@ -201,7 +265,7 @@ test('the line stands beside the positions on a desk, and above them on a phone'
 test('the keyboard goes through each position once, by the line and not by the map', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    const order = await page.locator('main article').evaluateAll((positions) => positions.map(({ id }) => `#${id}`));
+    const order = await positions(page).evaluateAll((positions) => positions.map(({ id }) => `#${id}`));
 
     await page.locator('#main-content').evaluate((main) => {
         main.tabIndex = -1;
@@ -240,8 +304,7 @@ test('on a low screen the line scrolls by itself, and keeps the position being r
     await open(page);
     expect(await stops(page).evaluate((nav) => nav.scrollHeight > nav.clientHeight)).toBe(true);
 
-    await page
-        .locator('main article')
+    await positions(page)
         .last()
         .evaluate((last) => last.scrollIntoView({ behavior: 'instant' }));
 
@@ -273,7 +336,7 @@ test.describe('without JavaScript', () => {
     test('every position is there, and the map and the line still lead to them', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/fr/cv');
-        await expect(page.locator('main article')).toHaveCount(POSITIONS);
+        await expect(positions(page)).toHaveCount(POSITIONS);
         await expect(page.locator('#e2e-meridian-2015 li').first()).toBeVisible();
 
         await page.locator('[data-station="e2e-capitals-2011"] circle').click();

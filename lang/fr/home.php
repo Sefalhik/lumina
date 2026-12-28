@@ -2,8 +2,8 @@
 
 return [
     'title' => 'Tech Lead',
-    // Not rendered while their pages are unfinished (LUMN-104), and kept on purpose in every
-    // locale: they come back with their buttons. UnfinishedPagesTest fails if one disappears.
+    // Not rendered while its page is unfinished (LUMN-104), and kept on purpose in every locale:
+    // it comes back with its button. UnfinishedPagesTest fails if it disappears.
     'cta_projects' => 'Voir mes projets',
     'cta_cv' => 'Mon CV',
 

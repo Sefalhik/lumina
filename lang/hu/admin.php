@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Befejezés dátuma',
     'experience_field_description' => 'Leírás',
     'experience_field_achievements' => 'Eredmények',
-    'experience_hint_job_title' => 'Meg kell egyeznie a LinkedIn-profillal — ez az egyeztetési pont.',
+    'experience_hint_job_title' => 'Angolul, a szakma nyelvén: ez minden nyelven változatlanul jelenik meg.',
     'experience_hint_slug' => 'Ez azonosítja ezt a munkahelyi tapasztalatot a különböző környezetek között: utána már nem szabad megváltoztatni. Ha üresen marad, a munkáltató és a kezdési év alapján javasoljuk.',
     'experience_hint_ended_at' => 'Hagyja üresen, ha a munkakör még betöltött.',
     'experience_save' => 'Mentés',

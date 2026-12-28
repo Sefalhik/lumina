@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Päättymispäivä',
     'experience_field_description' => 'Kuvaus',
     'experience_field_achievements' => 'Saavutukset',
-    'experience_hint_job_title' => 'Sen on oltava sama kuin LinkedIn-profiilissa — se on yhteinen tarkistuskohta.',
+    'experience_hint_job_title' => 'Englanniksi, alan kielellä. Näytetään sellaisenaan kaikilla kielillä.',
     'experience_hint_slug' => 'Tunniste, joka yksilöi tämän työpaikan eri ympäristöissä: sitä ei saa muuttaa myöhemmin. Jos jätät sen tyhjäksi, se ehdotetaan työnantajan ja aloitusvuoden perusteella.',
     'experience_hint_ended_at' => 'Jätä tyhjäksi, jos tehtävä on yhä käynnissä.',
     'experience_save' => 'Tallenna',

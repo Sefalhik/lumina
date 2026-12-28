@@ -18,7 +18,7 @@ class NavigationAccessibleNamesTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array{nav: ?string, menu: ?string} */
+    /** @return array{nav: ?string, phone: ?string, menu: ?string} */
     private function namesOn(string $path): array
     {
         $html = $this->get($path)->assertOk()->getContent();
@@ -27,17 +27,20 @@ class NavigationAccessibleNamesTest extends TestCase
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
 
         return [
-            'nav' => $document->querySelector('header nav')?->getAttribute('aria-label'),
+            'nav' => $document->querySelector('header > nav')?->getAttribute('aria-label'),
+            // Under 1024 pixels the one above is hidden: without this one, a phone has no navigation at all.
+            'phone' => $document->querySelector('header nav:has(#mobile-menu)')?->getAttribute('aria-label'),
             'menu' => $document->querySelector('header button.lg\:hidden')?->getAttribute('aria-label'),
         ];
     }
 
     public function test_the_names_are_those_of_the_page_language(): void
     {
-        $this->assertSame(['nav' => 'Navigation principale', 'menu' => 'Menu'], $this->namesOn('/fr/'));
+        $this->assertSame(['nav' => 'Navigation principale', 'phone' => 'Navigation principale', 'menu' => 'Menu'], $this->namesOn('/fr/'));
 
         $this->assertSame([
             'nav' => trans('nav.main_label', [], 'de'),
+            'phone' => trans('nav.main_label', [], 'de'),
             'menu' => trans('nav.menu', [], 'de'),
         ], $this->namesOn('/de/'));
     }

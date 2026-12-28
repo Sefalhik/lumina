@@ -7,9 +7,13 @@
  * an admin session without simulating TOTP. Never deploy to production.
  */
 
+use App\Models\Experience;
 use App\Models\HomepageContent;
 use App\Models\SiteIdentity;
 use App\Models\User;
+use App\Services\Content\SeedFile;
+use App\Services\CvLineMap;
+use App\Services\CvService;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -149,3 +153,13 @@ Route::get('/e2e/error/{status}/{lang?}', function (int $status, ?string $lang =
 
     abort($status);
 })->whereNumber('status')->middleware('web');
+
+// The CV as it ships (LUMN-146): the positions of database/data/experiences.php, on the real page, in the
+// language the address ends with. Read from the file and kept in memory: this file is loaded on the
+// developer's machine too, and the positions of its database are not a test's to replace.
+Route::get('/e2e/shipped-cv/{lang}', function (CvService $cv, CvLineMap $map) {
+    $positions = collect(SeedFile::experiences()->read())
+        ->map(fn (array $position): Experience => new Experience($position));
+
+    return view('cv', ['timeline' => $cv->timeline($positions, today()), 'map' => $map->draw($positions)]);
+})->middleware('locale');

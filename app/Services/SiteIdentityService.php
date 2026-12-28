@@ -27,8 +27,8 @@ class SiteIdentityService
     ];
 
     /**
-     * The networks the homepage hero offers, in place of the calls to action
-     * whose pages are not ready yet (LUMN-104). GitHub stays in the footer.
+     * The networks the homepage hero offers beside the CV (decision 2026-12-19).
+     * GitHub stays in the footer.
      *
      * @var list<string>
      */

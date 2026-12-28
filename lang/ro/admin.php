@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Data de sfârșit',
     'experience_field_description' => 'Descriere',
     'experience_field_achievements' => 'Realizări',
-    'experience_hint_job_title' => 'Trebuie să fie identic cu profilul LinkedIn — este punctul de referință.',
+    'experience_hint_job_title' => 'În engleză, limba profesiei. Apare neschimbat în toate limbile.',
     'experience_hint_slug' => 'Ce identifică acest post de la un mediu la altul: nu trebuie să se mai schimbe ulterior. Dacă este lăsat gol, se propune pe baza angajatorului și a anului de început.',
     'experience_hint_ended_at' => 'Lăsați gol dacă postul este încă ocupat.',
     'experience_save' => 'Salvează',

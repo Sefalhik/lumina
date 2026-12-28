@@ -65,6 +65,27 @@ test.describe('Homepage', () => {
         expect(aboutBox.y).toBeGreaterThan(leadBox.y);
     });
 
+    test('the button that leads to the CV is visible without scrolling, and leads there', async ({ page }) => {
+        // A laptop's screen.
+        await page.setViewportSize({ width: 1280, height: 720 });
+        const button = page.getByRole('link', { name: 'Mein Lebenslauf' });
+
+        await expect(button).toBeInViewport({ ratio: 1 });
+        await button.click();
+
+        await expect(page).toHaveURL(/\/de\/cv$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
+    });
+
+    test('the navigation leads to the CV', async ({ page }) => {
+        const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+
+        await navigation.getByRole('link', { name: 'Lebenslauf' }).click();
+
+        await expect(page).toHaveURL(/\/de\/cv$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
+    });
+
     test('decorative glyphs are hidden from assistive technology', async ({ page }) => {
         // A screen reader would otherwise read "slash slash" before the tagline
         // and "greater-than" before every section heading.
@@ -103,25 +124,31 @@ test.describe('Homepage — mobile', () => {
         expect(overflow).toBe(0);
     });
 
+    // Of the two navigations of the page, a phone shows the menu's: a hidden element has no role.
+    const navigation = (page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
+
     test('the menu opens on the links that remain, none of them empty', async ({ page }) => {
-        await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeHidden();
         // Closed until asked for: without its dropdown wrapper the menu would
         // sit open over the hero, and every assertion below would still pass.
-        await expect(page.locator('#mobile-menu')).toBeHidden();
+        await expect(navigation(page)).toBeHidden();
 
         await page.getByRole('button', { name: 'Menü' }).click();
 
-        // CV, projects and blog are withdrawn until their pages are ready
-        // (LUMN-104): a visitor's menu holds the home link alone.
-        const links = page.locator('#mobile-menu a');
-        await expect(links).toHaveCount(1);
-        await expect(links.first()).toBeVisible();
-        await expect(links.first()).toHaveText('Startseite');
+        // Projects and blog are withdrawn until their pages are ready (LUMN-104).
+        await expect(navigation(page).getByRole('link')).toHaveText(['Startseite', 'Lebenslauf']);
+    });
+
+    test('the menu leads to the CV', async ({ page }) => {
+        await page.getByRole('button', { name: 'Menü' }).click();
+        await navigation(page).getByRole('link', { name: 'Lebenslauf' }).click();
+
+        await expect(page).toHaveURL(/\/de\/cv$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
     });
 
     test('the menu is operable from the keyboard alone', async ({ page }) => {
         const menuButton = page.getByRole('button', { name: 'Menü' });
-        const menu = page.locator('#mobile-menu');
+        const menu = navigation(page);
         const isFocused = (locator) => locator.evaluate((element) => element === document.activeElement);
 
         // Real Tab presses from the top of the page, not .focus(): the logo, the motion switch, then

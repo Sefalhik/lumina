@@ -580,9 +580,8 @@ class ExperienceTest extends TestCase
 
     public function test_job_title_is_not_translatable(): void
     {
-        // Same reasoning as SiteIdentity: the job title is what cross-references
-        // this page with the LinkedIn profile, which carries one hand-typed
-        // title. Translating it would make the match hold in `fr` alone.
+        // Written in English, the language of the trade, and shown as it is on
+        // every page: see docs/cv-timeline.md.
         $this->assertNotContains('job_title', (new Experience)->translatable);
     }
 
