@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Slutdato',
     'experience_field_description' => 'Beskrivelse',
     'experience_field_achievements' => 'Resultater',
-    'experience_hint_job_title' => 'Skal være identisk med LinkedIn-profilen — det er krydsreferencepunktet.',
+    'experience_hint_job_title' => 'På engelsk, fagets sprog: den vises uændret på alle sprog.',
     'experience_hint_slug' => 'Det, der identificerer denne stilling på tværs af miljøer: det må ikke ændre sig senere. Hvis feltet efterlades tomt, foreslås det ud fra arbejdsgiveren og startåret.',
     'experience_hint_ended_at' => 'Lad feltet stå tomt, hvis stillingen stadig består.',
     'experience_save' => 'Gem',

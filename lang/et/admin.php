@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Lõppkuupäev',
     'experience_field_description' => 'Kirjeldus',
     'experience_field_achievements' => 'Saavutused',
-    'experience_hint_job_title' => 'Peab olema sama mis LinkedInis — see on kontrollpunkt.',
+    'experience_hint_job_title' => 'Inglise keeles, ameti keel: see kuvatakse kõigis keeltes samamoodi.',
     'experience_hint_slug' => 'See on selle ametikoha tunnus, mis jääb erinevates keskkondades samaks: seda ei tohi hiljem muuta. Kui jätta tühjaks, pakutakse seda tööandja ja alguseaasta järgi.',
     'experience_hint_ended_at' => 'Jäta tühjaks, kui ametikoht on endiselt täidetud.',
     'experience_save' => 'Salvesta',

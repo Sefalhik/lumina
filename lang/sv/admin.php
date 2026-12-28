@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Slutdatum',
     'experience_field_description' => 'Beskrivning',
     'experience_field_achievements' => 'Prestationer',
-    'experience_hint_job_title' => 'Måste vara identisk med LinkedIn-profilen — det är jämförelsepunkten.',
+    'experience_hint_job_title' => 'På engelska, yrkets språk: den visas som den är på alla språk.',
     'experience_hint_slug' => 'Ce qui désigne ce poste d’un environnement à l’autre : il ne doit plus changer ensuite. Laissé vide, il est proposé d’après l’employeur et l’année de début.',
     'experience_hint_ended_at' => 'Lämna tomt om befattningen fortfarande innehas.',
     'experience_save' => 'Spara',

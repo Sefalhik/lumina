@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Data de fim',
     'experience_field_description' => 'Descrição',
     'experience_field_achievements' => 'Realizações',
-    'experience_hint_job_title' => 'Deve ser idêntico ao perfil LinkedIn — é o ponto de cruzamento.',
+    'experience_hint_job_title' => 'Em inglês, a língua da profissão: aparece tal como está em todas as línguas.',
     'experience_hint_slug' => 'O que identifica este cargo de um ambiente para outro: não deve voltar a mudar depois. Se ficar vazio, é proposto a partir da entidade empregadora e do ano de início.',
     'experience_hint_ended_at' => 'Deixar vazio se o cargo ainda estiver ocupado.',
     'experience_save' => 'Guardar',

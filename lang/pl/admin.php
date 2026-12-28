@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Data zakończenia',
     'experience_field_description' => 'Opis',
     'experience_field_achievements' => 'Osiągnięcia',
-    'experience_hint_job_title' => 'Musi być identyczne z profilem LinkedIn — to punkt weryfikacji.',
+    'experience_hint_job_title' => 'Po angielsku, czyli w języku zawodu: tytuł wyświetla się tak samo we wszystkich językach.',
     'experience_hint_slug' => 'Określa to stanowisko we wszystkich środowiskach: po zapisaniu nie powinien się już zmieniać. Jeśli pozostanie pusty, zostanie zaproponowany na podstawie pracodawcy i roku rozpoczęcia.',
     'experience_hint_ended_at' => 'Pozostaw puste, jeśli stanowisko jest nadal zajmowane.',
     'experience_save' => 'Zapisz',

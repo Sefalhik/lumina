@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Enddatum',
     'experience_field_description' => 'Beschreibung',
     'experience_field_achievements' => 'Erfolge',
-    'experience_hint_job_title' => 'Muss mit dem LinkedIn-Profil identisch sein — dies ist der Abgleichpunkt.',
+    'experience_hint_job_title' => 'Auf Englisch, der Sprache des Berufs: Die Bezeichnung wird in allen Sprachen unverändert angezeigt.',
     'experience_hint_slug' => 'Was diese Stelle über alle Umgebungen hinweg eindeutig kennzeichnet: Sie darf sich danach nicht mehr ändern. Bleibt das Feld leer, wird sie anhand von Arbeitgeber und Startjahr vorgeschlagen.',
     'experience_hint_ended_at' => 'Leer lassen, wenn die Stelle noch besetzt ist.',
     'experience_save' => 'Speichern',

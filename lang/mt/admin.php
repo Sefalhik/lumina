@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Data tat-tmiem',
     'experience_field_description' => 'Deskrizzjoni',
     'experience_field_achievements' => 'Kisbiet',
-    'experience_hint_job_title' => 'Irid ikun identiku mal-profil LinkedIn — dan huwa l-punt ta\' qabel.',
+    'experience_hint_job_title' => 'Bl-Ingliż, il-lingwa tal-kariga: tidher kif inhi f\'kull lingwa.',
     'experience_hint_slug' => 'Dak li jidentifika din il-pożizzjoni minn ambjent għall-ieħor: ma għandux jinbidel aktar wara. Jekk jitħalla vojt, jiġi propost skont l-impjegatur u s-sena tal-bidu.',
     'experience_hint_ended_at' => 'Ħalli vojt jekk il-impjieg għadu attiv.',
     'experience_save' => 'Ħażen',

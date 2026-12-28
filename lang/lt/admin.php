@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Pabaigos data',
     'experience_field_description' => 'Aprašymas',
     'experience_field_achievements' => 'Pasiekimai',
-    'experience_hint_job_title' => 'Turi sutapti su LinkedIn profiliu — tai sutapimo taškas.',
+    'experience_hint_job_title' => 'Anglų kalba, profesijos kalba: šis pavadinimas rodomas be vertimo visomis kalbomis.',
     'experience_hint_slug' => 'Kas nurodo šią patirtį skirtingose aplinkose: jis vėliau nebeturi keistis. Jei paliktas tuščias, siūlomas pagal darbdavį ir pradžios metus.',
     'experience_hint_ended_at' => 'Palikite tuščią, jei pareigos vis dar einamos.',
     'experience_save' => 'Išsaugoti',

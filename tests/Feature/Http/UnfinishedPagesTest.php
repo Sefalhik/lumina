@@ -19,8 +19,8 @@ use Tests\TestCase;
 /**
  * The registry of pages that are served but not ready to be shown (LUMN-104).
  *
- * The site goes live with its homepage alone. The other pages keep answering —
- * a deep link already shared must not break — but nothing may lead to them.
+ * They keep answering — a deep link already shared must not break — but nothing
+ * may lead to them. The CV left this list with LUMN-146.
  *
  * UNFINISHED is the one place that says which pages those are. The ticket that
  * makes a page ready removes it from this list and restores its links (the hero
@@ -32,13 +32,16 @@ class UnfinishedPagesTest extends TestCase
     use RefreshDatabase;
 
     /** Route names of the pages that are served but not ready. */
-    private const array UNFINISHED = ['cv', 'projects', 'blog', 'blog.show'];
+    private const array UNFINISHED = ['projects', 'blog', 'blog.show'];
+
+    /** The pages that are ready: what a visitor reaches, and where a link to an unfinished one would show. */
+    private const array READY = ['/fr/', '/fr/cv', '/fr/legal'];
 
     /**
      * Translation keys withdrawn from the pages with their links, and kept in
      * every locale because they come back with them.
      */
-    private const array KEPT_KEYS = ['home.cta_projects', 'home.cta_cv', 'nav.cv', 'nav.projects', 'nav.blog'];
+    private const array KEPT_KEYS = ['home.cta_projects', 'nav.projects', 'nav.blog'];
 
     /**
      * The link check runs on the fullest page there is. On an empty database
@@ -131,18 +134,18 @@ class UnfinishedPagesTest extends TestCase
     {
         // The link check is only as good as this matcher: if it recognised
         // nothing, no page could ever fail it.
-        foreach (['/fr/cv', '/de/cv/', 'http://localhost/en/projects', '/fr/blog?page=2', '/pt/blog/a-post', '/fr/blog/a-post#top'] as $href) {
+        foreach (['/fr/projects', '/de/projects/', 'http://localhost/en/projects', '/fr/blog?page=2', '/pt/blog/a-post', '/fr/blog/a-post#top'] as $href) {
             $this->assertTrue($this->leadsToUnfinishedPage($href), "Not recognised: {$href}");
         }
 
-        foreach (['/fr', '/fr/', '/fr/cvs', '/fr/admin', 'https://www.linkedin.com/in/someone/', 'mailto:contact@example.test'] as $href) {
+        foreach (['/fr', '/fr/', '/fr/cv', '/fr/project', '/fr/admin', 'https://www.linkedin.com/in/someone/', 'mailto:contact@example.test'] as $href) {
             $this->assertFalse($this->leadsToUnfinishedPage($href), "Wrongly recognised: {$href}");
         }
     }
 
     public function test_no_public_page_links_to_an_unfinished_page(): void
     {
-        $pages = ['/fr/', ...array_map($this->path(...), self::UNFINISHED)];
+        $pages = [...self::READY, ...array_map($this->path(...), self::UNFINISHED)];
 
         foreach ($pages as $page) {
             $hrefs = $this->hrefsOn($page);
@@ -168,7 +171,7 @@ class UnfinishedPagesTest extends TestCase
 
         $this->actingAs($admin)->withSession(['auth.two_factor_verified' => true]);
 
-        $pages = ['/fr/', ...array_map($this->path(...), self::UNFINISHED)];
+        $pages = [...self::READY, ...array_map($this->path(...), self::UNFINISHED)];
 
         foreach ($pages as $page) {
             $hrefs = $this->hrefsOn($page);

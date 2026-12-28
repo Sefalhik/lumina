@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Dáta deiridh',
     'experience_field_description' => 'Tuairisc',
     'experience_field_achievements' => 'Éachtaí',
-    'experience_hint_job_title' => 'Caithfidh sé a bheith mar an gcéanna le próifíl LinkedIn — is é sin an pointe comparáide.',
+    'experience_hint_job_title' => 'Sa Bhéarla, teanga na gairme: taispeántar é mar atá i ngach teanga.',
     'experience_hint_slug' => 'An rud a aithníonn an post seo i ngach timpeallacht eile: ní mór gan athrú ina dhiaidh sin. Mura gcuirtear isteach é, molfar é bunaithe ar an bhfostóir agus ar bhliain an tosaigh.',
     'experience_hint_ended_at' => 'Fág folamh má tá an post fós á shealbhú.',
     'experience_save' => 'Sábháil',

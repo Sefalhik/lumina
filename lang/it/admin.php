@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Data di fine',
     'experience_field_description' => 'Descrizione',
     'experience_field_achievements' => 'Risultati',
-    'experience_hint_job_title' => 'Deve essere identica al profilo LinkedIn — è il punto di riscontro.',
+    'experience_hint_job_title' => 'In inglese, la lingua del mestiere: appare così com\'è in tutte le lingue.',
     'experience_hint_slug' => 'Ciò che identifica questa esperienza da un ambiente all\'altro: non deve più cambiare in seguito. Se lasciato vuoto, viene proposto in base al datore di lavoro e all\'anno di inizio.',
     'experience_hint_ended_at' => 'Lasciare vuoto se l\'incarico è ancora in corso.',
     'experience_save' => 'Salva',

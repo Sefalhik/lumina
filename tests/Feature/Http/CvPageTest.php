@@ -84,6 +84,20 @@ class CvPageTest extends TestCase
         ]);
     }
 
+    public function test_a_title_says_it_is_in_english_whatever_the_language_of_the_page(): void
+    {
+        $this->position('meridian', '2020-01-01', prose: ['description' => 'Une histoire.']);
+
+        foreach (['fr', 'de', 'en'] as $locale) {
+            $page = $this->page($locale);
+
+            $this->assertSame([$locale], $this->attributes($page, 'html', 'lang'));
+            $this->assertSame(['en'], $this->attributes($page, 'main article h3', 'lang'));
+            // The title alone: the story beside it is in the language of the page.
+            $this->assertSame(['en'], $this->attributes($page, 'main [lang]', 'lang'));
+        }
+    }
+
     public function test_the_map_and_the_upright_line_lead_to_every_position(): void
     {
         $this->career();

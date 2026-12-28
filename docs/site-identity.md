@@ -175,8 +175,8 @@ The footer needs no change: `SiteIdentityService::NETWORKS` drives display order
 the Blade template just loops. Add the entry there and it appears.
 
 The homepage hero shows only the networks listed in `SiteIdentityService::HERO_NETWORKS` —
-LinkedIn and Mastodon, in place of the calls to action withdrawn until their pages are ready
-(LUMN-104). A new network reaches the hero only if it is added there too.
+LinkedIn and Mastodon, beside the button that leads to the CV. A new network reaches the hero only
+if it is added there too.
 
 Then add it to the admin view, and extend the E2E seeder (`E2eSiteIdentitySeeder`) — otherwise the
 axe-core scan will never see the new link. See `docs/testing/README.md`, Playwright sections.

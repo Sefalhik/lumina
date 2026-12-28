@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Datum konca',
     'experience_field_description' => 'Opis',
     'experience_field_achievements' => 'Dosežki',
-    'experience_hint_job_title' => 'Mora biti enako kot na profilu LinkedIn — to je točka preverjanja.',
+    'experience_hint_job_title' => 'V angleščini, jeziku stroke: prikazuje se nespremenjeno v vseh jezikih.',
     'experience_hint_slug' => 'Kaj določa to delovno mesto v različnih okoljih: ko je enkrat nastavljen, se ne sme več spreminjati. Če ostane prazen, se predlaga na podlagi delodajalca in leta začetka.',
     'experience_hint_ended_at' => 'Pustite prazno, če delovno mesto še vedno traja.',
     'experience_save' => 'Shrani',

@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'End date',
     'experience_field_description' => 'Description',
     'experience_field_achievements' => 'Achievements',
-    'experience_hint_job_title' => 'Must be identical to the LinkedIn profile — this is the cross-check point.',
+    'experience_hint_job_title' => 'In English, the language of the trade: it is shown as it is in every language.',
     'experience_hint_slug' => 'What identifies this role from one environment to another: it must not change afterwards. If left empty, one is suggested based on the employer and the start year.',
     'experience_hint_ended_at' => 'Leave empty if the position is still held.',
     'experience_save' => 'Save',

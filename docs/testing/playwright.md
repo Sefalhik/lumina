@@ -64,6 +64,7 @@ Naming an environment after its role rather than its exposure is how the backdoo
 | `POST /e2e/homepage-content` | Restores FR homepage content from JSON body (for test teardown) |
 | `GET /e2e/site-identity` | Returns the current site identity as JSON (for test snapshot) |
 | `POST /e2e/site-identity` | Restores the site identity from JSON body (for test teardown) |
+| `GET /e2e/shipped-cv/{lang}` | The CV page with the positions of `database/data/experiences.php`, read from the file: no database is touched (LUMN-146) |
 | `GET /e2e/environment` | The server's environment, how many entries Telescope has recorded in its database — the effect, not the setting — and whether it serves the Vite dev server. Read by `tested-build.spec.js` (LUMN-106) |
 
 **The two `POST` routes are exempt from CSRF**, route by route (`withoutMiddleware(PreventRequestForgery::class)`). Playwright's `request` fixture holds no CSRF token: until 2026-11-12 both answered **419**, and every restore the suite ran was refused — silently, since no spec looked at the response. PHPUnit could not have caught it: Laravel skips CSRF verification under unit tests. **Every write to an `/e2e/` route is asserted** — `expect((await request.post(…)).ok()).toBe(true)` — and the Vitest guard counts them.

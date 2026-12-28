@@ -36,23 +36,27 @@
         </p>
         @endif
 
-        {{-- The "projects" and "CV" calls to action are withdrawn until their pages are ready
-             (LUMN-104); each comes back with its page, and its route leaves the registry in
-             UnfinishedPagesTest. Meanwhile the hero offers the profiles — same source and same
-             rel as the footer: rel="me" is what lets Mastodon verify the site. --}}
-        @if ($heroProfiles !== [])
-        <div id="hero-profiles" class="flex flex-wrap gap-4">
-            @foreach ($heroProfiles as $heroProfile)
-            <a href="{{ $heroProfile['url'] }}"
-               target="_blank"
-               rel="me noopener noreferrer"
-               aria-label="{{ __('footer.social_aria', ['network' => $heroProfile['label']]) }}"
-               class="btn {{ $loop->first ? 'btn-primary glow-box' : 'btn-outline btn-secondary' }} font-display tracking-widest uppercase text-sm">
-                {{ $heroProfile['label'] }}
+        {{-- The CV first, then the profiles beside it (decision 2026-12-19). The "projects" call to action
+             comes back with its page (LUMN-104): UnfinishedPagesTest forbids any link to it meanwhile. --}}
+        <div id="hero-actions" class="flex flex-wrap gap-4">
+            <a href="{{ route('cv') }}" class="btn btn-primary glow-box font-display tracking-widest uppercase text-sm">
+                {{ __('home.cta_cv') }}
             </a>
-            @endforeach
+            @if ($heroProfiles !== [])
+            {{-- Same source and same rel as the footer: rel="me" is what lets Mastodon verify the site. --}}
+            <div id="hero-profiles" class="contents">
+                @foreach ($heroProfiles as $heroProfile)
+                <a href="{{ $heroProfile['url'] }}"
+                   target="_blank"
+                   rel="me noopener noreferrer"
+                   aria-label="{{ __('footer.social_aria', ['network' => $heroProfile['label']]) }}"
+                   class="btn btn-outline btn-secondary font-display tracking-widest uppercase text-sm">
+                    {{ $heroProfile['label'] }}
+                </a>
+                @endforeach
+            </div>
+            @endif
         </div>
-        @endif
     </div>
 </section>
 

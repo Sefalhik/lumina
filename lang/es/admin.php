@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Fecha de fin',
     'experience_field_description' => 'Descripción',
     'experience_field_achievements' => 'Logros',
-    'experience_hint_job_title' => 'Debe ser idéntico al perfil de LinkedIn: es el punto de cruce.',
+    'experience_hint_job_title' => 'En inglés, la lengua del oficio: se muestra tal cual en todos los idiomas.',
     'experience_hint_slug' => 'Lo que identifica este puesto de un entorno a otro: no debe cambiar después. Si se deja vacío, se propone a partir del empleador y el año de inicio.',
     'experience_hint_ended_at' => 'Déjalo vacío si el puesto sigue ocupado.',
     'experience_save' => 'Guardar',

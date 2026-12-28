@@ -14,7 +14,9 @@
         <p class="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-base-content/70">
             <span class="text-primary" aria-hidden="true">//</span> {{ __('cv.subtitle') }}
         </p>
-        <h1 class="font-display text-4xl font-bold tracking-tight text-base-content md:text-6xl">{{ __('cv.heading') }}</h1>
+        {{-- Smaller on the narrowest phones: "Yrkesbakgrund" is one word, and left its frame at 320 pixels. Cut when
+             the visitor spreads the letters (WCAG 1.4.12). --}}
+        <h1 class="font-display text-4xl max-[400px]:text-[9vw] font-bold tracking-tight text-base-content [overflow-wrap:anywhere] md:text-6xl">{{ __('cv.heading') }}</h1>
         @if ($timeline === [])
         <p class="mt-8 font-mono text-sm text-base-content/70">{{ __('cv.empty') }}</p>
         @endif

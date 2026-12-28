@@ -9,7 +9,7 @@ education, certifications and skills.
 |-------|-----------|-----|
 | `employer`, `location` | no | proper nouns and geography |
 | `started_at`, `ended_at` | no | dates |
-| **`job_title`** | **no** | it is what a `sameAs` statement cross-references with the LinkedIn profile, which carries one hand-typed title. A localised one would match in `fr` alone — the mistake LUMN-15 had to undo on `SiteIdentity` |
+| **`job_title`** | **no** | it is written in English, the language of the trade, and read as it is on every page (decided on 2026-12-28, LUMN-146). The page marks it `lang="en"`, so that a screen reader does not pronounce it in the language around it |
 | `description`, `achievements` | yes | prose |
 
 `ExperienceService` reads this split from the model's `$translatable` rather than repeating it, so
@@ -43,6 +43,11 @@ php artisan cms:export-seed experiences    # freeze them in database/data/experi
 **The export refuses an incomplete timeline**, and writes nothing then: no position, a locale the site
 does not serve, or prose that exists in some locales and not in all 24. Prose that is absent
 altogether is a choice, and passes. French edited after `cms:translate` is not seen: run it again first.
+
+**The file itself is tested**, since it can be edited after the export. `ShippedExperiencesTest` refuses a
+missing language, French left in another one, a lost paragraph or achievement, contact details and markup.
+`/e2e/shipped-cv/{lang}`, a page of `routes/e2e.php`, shows the file in a browser without touching a database:
+`cv.spec.js` measures it in the 24 languages, `accessibility.spec.js` scans it.
 
 **`ExperienceSeeder` only adds.** At every deployment it creates the positions whose slug is not in the
 database, all or none, and never touches one that is there. Two consequences:

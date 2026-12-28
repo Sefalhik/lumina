@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Dátum ukončenia',
     'experience_field_description' => 'Popis',
     'experience_field_achievements' => 'Úspechy',
-    'experience_hint_job_title' => 'Musí byť zhodný s profilom LinkedIn — je to bod porovnania.',
+    'experience_hint_job_title' => 'V angličtine, jazyku tohto povolania: zobrazuje sa rovnako vo všetkých jazykoch.',
     'experience_hint_slug' => 'Údaj, ktorý označuje túto pozíciu naprieč prostrediami: po uložení sa už nesmie meniť. Ak zostane prázdny, navrhne sa podľa zamestnávateľa a roka začiatku.',
     'experience_hint_ended_at' => 'Ponechajte prázdne, ak je pozícia stále obsadená.',
     'experience_save' => 'Uložiť',

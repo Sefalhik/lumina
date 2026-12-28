@@ -1,10 +1,11 @@
 {{-- A position: what it was, its story, and its achievements apart. Opaque in every theme, so that no text
-     stands on Sprawl's snow. CvService has cut the prose: nothing is decided here. --}}
+     stands on Sprawl's snow. CvService has cut the prose: nothing is decided here.
+     The title is in English on every page, and says so to a screen reader (WCAG 3.1.2). --}}
 @props(['item'])
 <article id="{{ $item['slug'] }}" aria-labelledby="{{ $item['slug'] }}-title" class="cv-position scroll-mt-24">
     <header class="cv-position-head">
         <div class="min-w-0">
-            <h3 id="{{ $item['slug'] }}-title" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>
+            <h3 id="{{ $item['slug'] }}-title" lang="en" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>
             <p class="mt-2 font-mono text-sm text-base-content/85">
                 {{ $item['employer'] }}@if ($item['location']) <span aria-hidden="true">·</span> {{ $item['location'] }}@endif
             </p>

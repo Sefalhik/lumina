@@ -71,9 +71,10 @@
 
         <nav class="navbar-center hidden lg:flex" aria-label="{{ __('nav.main_label') }}">
             <ul class="menu menu-horizontal gap-1 text-sm tracking-widest uppercase">
-                {{-- CV, projects and blog come back with their pages (LUMN-104): see
+                {{-- Projects and blog come back with their pages (LUMN-104): see
                      UnfinishedPagesTest, which forbids any link to them meanwhile. --}}
                 <li><a href="{{ route('home') }}" class="hover:text-primary transition-colors">{{ __('nav.home') }}</a></li>
+                <li><a href="{{ route('cv') }}" class="hover:text-primary transition-colors">{{ __('nav.cv') }}</a></li>
             </ul>
         </nav>
 
@@ -83,32 +84,36 @@
             <div id="motion-toggle"></div>
 
             <x-header-menu>
-                <ul id="mobile-menu" class="menu w-full p-0 text-sm tracking-widest uppercase lg:hidden">
-                    {{-- Same as the navigation above: CV, projects and blog return with their pages. --}}
-                    <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
-                    @auth
-                    <li class="border-t border-primary/20 mt-1 pt-1">
-                        <span class="text-base-content/60 text-[10px] px-3">⬡ {{ auth()->user()->name }}</span>
-                    </li>
-                    @role('admin')
-                    <li>
-                        <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
-                           target="_blank" rel="noopener noreferrer"
-                           class="hover:text-primary">
-                            {{ __('nav.admin_panel') }}
-                        </a>
-                    </li>
-                    @endrole
-                    <li>
-                        <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
-                            @csrf
-                            <button type="submit" class="hover:text-primary w-full text-left">
-                                {{ __('nav.logout') }}
-                            </button>
-                        </form>
-                    </li>
-                    @endauth
-                </ul>
+                {{-- The navigation of the bar is hidden here: this one stands in for it, under the same name. --}}
+                <nav class="lg:hidden" aria-label="{{ __('nav.main_label') }}">
+                    <ul id="mobile-menu" class="menu w-full p-0 text-sm tracking-widest uppercase">
+                        {{-- Same as the navigation above: projects and blog return with their pages. --}}
+                        <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
+                        <li><a href="{{ route('cv') }}">{{ __('nav.cv') }}</a></li>
+                        @auth
+                        <li class="border-t border-primary/20 mt-1 pt-1">
+                            <span class="text-base-content/60 text-[10px] px-3">⬡ {{ auth()->user()->name }}</span>
+                        </li>
+                        @role('admin')
+                        <li>
+                            <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
+                               target="_blank" rel="noopener noreferrer"
+                               class="hover:text-primary">
+                                {{ __('nav.admin_panel') }}
+                            </a>
+                        </li>
+                        @endrole
+                        <li>
+                            <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
+                                @csrf
+                                <button type="submit" class="hover:text-primary w-full text-left">
+                                    {{ __('nav.logout') }}
+                                </button>
+                            </form>
+                        </li>
+                        @endauth
+                    </ul>
+                </nav>
 
                 {{-- Vue islands --}}
                 <div id="language-switcher"></div>

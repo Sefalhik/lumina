@@ -64,7 +64,7 @@ return [
     'experience_field_ended_at' => 'Datum završetka',
     'experience_field_description' => 'Opis',
     'experience_field_achievements' => 'Postignuća',
-    'experience_hint_job_title' => 'Mora biti identično profilu na LinkedInu — to je točka usklađivanja.',
+    'experience_hint_job_title' => 'Na engleskom, jeziku struke: prikazuje se tako kako jest u svim jezicima.',
     'experience_hint_slug' => 'Ono što označava ovo radno mjesto u različitim okruženjima: nakon toga se više ne smije mijenjati. Ako se ostavi prazno, predlaže se na temelju poslodavca i godine početka.',
     'experience_hint_ended_at' => 'Ostavite prazno ako radno mjesto još traje.',
     'experience_save' => 'Spremi',
