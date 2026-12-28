@@ -53,9 +53,11 @@ transition when it is available from there, and fails — naming the status it r
 case, 401, 403, 404, 5xx and no answer included.
 
 ```bash
-JIRA_BASE_URL=… JIRA_EMAIL=… JIRA_API_TOKEN=… \
+JIRA_EMAIL=… JIRA_API_TOKEN=… \
   bash scripts/jira-transition.sh LUMN-17 4 10040   # issue, transition, status it leads to
 ```
+
+Who writes, and with what rights: [The pipeline's identity in JIRA](jira-pipeline-identity.md).
 
 Les transitions `Bloquer` (8) et ses sorties (9, 10, 11) ne sont valides que depuis/vers
 les états actifs — voir le workflow. `Bloquer` n'est pas joignable depuis `Backlog`

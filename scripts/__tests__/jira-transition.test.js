@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { workflows } from './support/repository.js';
 import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 
 // The real script is run, never a copy of its logic, with a PATH that holds nothing but bash, jq,
@@ -142,8 +143,8 @@ describe('jira-transition.sh — the move', () => {
         expect(post[post.indexOf('--data') + 1]).toBe('{"transition":{"id":"5"}}');
     });
 
-    it('does not take a status whose id merely starts like the one asked for the one asked', () => {
-        const result = run({ issue: issueAt({ id: '1004', name: 'Ailleurs' }) });
+    it.each(['1004', '100400'])('does not take status %s for the one asked, 10040', (id) => {
+        const result = run({ issue: issueAt({ id, name: 'Ailleurs' }) });
 
         expect(result.stdout).toBe('✓ LUMN-17: Ailleurs → En review (transition 4).\n');
         expect(result.posts).toHaveLength(1);
@@ -290,12 +291,23 @@ describe('jira-transition.sh — what JIRA answers', () => {
 });
 
 describe('jira-transition.sh — refused before any request', () => {
-    it.each(['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN'])('fails when %s is empty, naming it', (setting) => {
+    it.each(['JIRA_EMAIL', 'JIRA_API_TOKEN'])('fails when %s is empty, naming it', (setting) => {
         // Criterion 3: the defect of 2026-06-07, two secrets that did not exist.
         const result = run({ env: { [setting]: '' } });
 
         expectFailed(result, `${setting} is empty: the JIRA secrets of this repository are not all set.`);
         expect(result.requests).toEqual([]);
+    });
+
+    it('speaks to the gateway when it is given no address: a token with scopes is taken nowhere else', () => {
+        const result = run({ env: { JIRA_BASE_URL: '' } });
+
+        expect(result.status).toBe(0);
+        for (const url of result.urls) {
+            expect(url).toMatch(
+                /^https:\/\/api\.atlassian\.com\/ex\/jira\/[0-9a-f-]{36}\/rest\/api\/3\/issue\/LUMN-17/,
+            );
+        }
     });
 
     it('fails on a base address that is not https, before the credentials travel', () => {
@@ -407,14 +419,17 @@ describe('jira-sync.yml — the two transitions of a pull request', () => {
         expect(checkout).toMatch(/^uses: actions\/checkout@\S+ # \S+\n {8}with:\n {10}persist-credentials: false\n/);
     });
 
-    it('hands the three JIRA secrets to both steps', () => {
+    it('hands both steps the credentials of the service account, and those of nobody else', () => {
+        // LUMN-81: the secrets of a person, JIRA_EMAIL and JIRA_API_TOKEN, are gone from every workflow.
         const steps = workflow.split(/\n {6}- name: /).filter((step) => step.includes(RUNS_SCRIPT));
 
         expect(steps).toHaveLength(2);
         for (const step of steps) {
-            for (const secret of ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN']) {
-                expect(step).toContain(`${secret}: \${{ secrets.${secret} }}`);
-            }
+            expect(step).toContain('JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}');
+            expect(step).toContain('JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}');
+        }
+        for (const [name, content] of workflows()) {
+            expect(content, name).not.toMatch(/secrets\.JIRA_(?!PIPELINE_)/);
         }
     });
 });

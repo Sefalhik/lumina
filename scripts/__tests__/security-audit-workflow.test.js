@@ -14,6 +14,7 @@ const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.met
 
 const WORKFLOW_PATH = '.github/workflows/security-audit.yml';
 const SCRIPT_PATH = 'scripts/audit-advisories.js';
+const TOKEN_SCRIPT_PATH = 'scripts/jira-token-check.sh';
 const WORKFLOW = read(WORKFLOW_PATH);
 
 // The entries of the `paths:` list under `pull_request:`, as written.
@@ -31,9 +32,31 @@ describe('security-audit.yml', () => {
         expect(existsSync(inRepository(SCRIPT_PATH))).toBe(true);
     });
 
+    it('asks the JIRA token how it is, with the date written beside it (LUMN-81)', () => {
+        const [, job] = WORKFLOW.split(/^ {2}jira-token:$/m);
+
+        expect(job).toContain(`run: bash ${TOKEN_SCRIPT_PATH} "$EXPIRES"\n`);
+        expect(job).toContain('EXPIRES: ${{ vars.JIRA_PIPELINE_TOKEN_EXPIRES }}');
+        expect(job).toContain('JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}');
+        expect(job).toContain('JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}');
+        expect(existsSync(inRepository(TOKEN_SCRIPT_PATH))).toBe(true);
+        // A pull request from a fork is given no secret: it would be red for nothing.
+        expect(job).toContain(
+            "if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository\n",
+        );
+    });
+
     it('is triggered by a pull request on everything the audit reads and on how it runs', () => {
         expect(triggerPaths().sort()).toEqual(
-            [WORKFLOW_PATH, ACCEPTED_FILE, 'composer.lock', 'package-lock.json', SCRIPT_PATH].sort(),
+            [
+                WORKFLOW_PATH,
+                ACCEPTED_FILE,
+                'composer.lock',
+                'package-lock.json',
+                SCRIPT_PATH,
+                TOKEN_SCRIPT_PATH,
+                'scripts/lib/jira.sh',
+            ].sort(),
         );
     });
 

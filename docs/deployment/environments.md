@@ -85,7 +85,7 @@ Three homes, one per audience. **None of them is the repository.**
 | The running application | `/home/cardascia-it/lumina/preprod/shared/.env` on the server |
 | The pipeline | GitHub **environment** secrets — `preprod` today, `production` with LUMN-54 — readable only by a job that names the environment. See [The pipeline's access to the server](pipeline.md#the-pipelines-access-to-the-server) |
 
-The three `JIRA_*` secrets stay at repository level: `jira-sync.yml` runs on pull-request events,
+The `JIRA_*` secrets stay at repository level: `jira-sync.yml` runs on pull-request events,
 outside any environment, and they open nothing on a server.
 
 The server-side `.env` sits **outside the document root** by construction. It lives in

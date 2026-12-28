@@ -8,6 +8,9 @@ name: JIRA Sync
 # stands before it acts, and fails the job on anything but a move made or already made. This job
 # used to turn every refusal into a warning and stay green: on 2026-06-07 two missing secrets went
 # unseen for two months. It runs on its own, next to CI: a red here touches no other check.
+#
+# It writes as the service account « Lumina Pipeline », never as a person (LUMN-81):
+# docs/jira-pipeline-identity.md.
 
 on:
   pull_request:
@@ -52,9 +55,8 @@ jobs:
           steps.jira_key.outputs.found == 'true' &&
           (github.event.action == 'opened' || github.event.action == 'reopened')
         env:
-          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
-          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}
           JIRA_KEY: ${{ steps.jira_key.outputs.key }}
         run: bash scripts/jira-transition.sh "$JIRA_KEY" 4 10040
 
@@ -65,8 +67,7 @@ jobs:
           github.event.action == 'closed' &&
           github.event.pull_request.merged == true
         env:
-          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
-          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_EMAIL: ${{ secrets.JIRA_PIPELINE_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_PIPELINE_TOKEN }}
           JIRA_KEY: ${{ steps.jira_key.outputs.key }}
         run: bash scripts/jira-transition.sh "$JIRA_KEY" 5 10041
