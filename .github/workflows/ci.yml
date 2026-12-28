@@ -210,11 +210,18 @@ jobs:
       - name: Build assets
         run: npm run build
 
-      # Under a minute, unless the servers of the system packages stop answering: red, then, and run again
-      # by hand. Not retried here: apt killed halfway may leave its lock behind.
-      - name: Install Playwright browsers
-        timeout-minutes: 5
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+      # The browser alone, without --with-deps: on this machine it would add fonts for Asian languages and
+      # video codecs, which nothing here uses, from a server that sometimes crawls.
+      - name: Install the browser
+        timeout-minutes: 3
+        run: npx playwright install ${{ matrix.browser }}
+
+      # Safari's engine does lack libraries here. Half a minute; seven on the worst day, when the script has
+      # tried three times and says why it gives up.
+      - name: Install the system packages of Safari's engine
+        if: matrix.browser == 'webkit'
+        timeout-minutes: 7
+        run: bash scripts/install-browser-packages.sh webkit
 
       - name: Generate application key
         run: |

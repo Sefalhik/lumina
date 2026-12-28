@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BROWSERS } from '../../tests/e2e/helpers/workers.js';
 import { e2eJobs, ENGINE_SPECS } from '../e2e-jobs.js';
-import { read } from './support/repository.js';
+import { read, workflows } from './support/repository.js';
 
 /**
  * Which browser jobs CI runs, and when (LUMN-121). Too few, and tests nobody runs look green; too many, and
@@ -126,12 +126,24 @@ describe('ci.yml', () => {
             '    strategy:\n      fail-fast: false\n      matrix:\n        include: ${{ fromJSON(needs.e2e-jobs.outputs.jobs) }}\n',
         );
         expect(suite).toMatch(
-            /^ {6}- name: .+\n {8}timeout-minutes: [345]\n {8}run: npx playwright install --with-deps \$\{\{ matrix\.browser \}\}\n/m,
+            /^ {6}- name: .+\n {8}timeout-minutes: 3\n {8}run: npx playwright install \$\{\{ matrix\.browser \}\}\n/m,
         );
         expect(suite).toMatch(
             /^ {6}- name: .+\n {8}env:\n {10}E2E_BROWSER: \$\{\{ matrix\.browser \}\}\n {8}run: npm run test:e2e -- \$\{\{ matrix\.options \}\}\n/m,
         );
         expect(suite).not.toMatch(/continue-on-error|\|\| *true/);
+    });
+
+    it('asks the servers of Ubuntu for nothing but what WebKit lacks, and gives them a second chance', () => {
+        const suite = block('e2e');
+
+        expect(suite).toMatch(
+            /^ {6}- name: .+\n {8}if: matrix\.browser == 'webkit'\n {8}timeout-minutes: 7\n {8}run: bash scripts\/install-browser-packages\.sh webkit\n/m,
+        );
+        expect(suite.indexOf('install-browser-packages.sh')).toBeLessThan(suite.indexOf('npm run test:e2e'));
+        for (const [name, content] of workflows()) {
+            expect(content.replace(/^ *#.*$/gm, ''), name).not.toMatch(/--with-deps|install-deps|apt-get/);
+        }
     });
 
     it('keeps the report of a failure, after the suite, under a name each job and each attempt has alone', () => {
