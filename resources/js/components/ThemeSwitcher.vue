@@ -36,14 +36,15 @@ onUnmounted(() => stopWatching?.());
         <button
             tabindex="0"
             class="btn btn-ghost btn-sm gap-1 font-mono text-xs tracking-widest uppercase max-lg:w-full max-lg:justify-start"
-            :aria-label="t('theme_switcher.aria_label')"
             aria-haspopup="listbox"
         >
             <!-- A drawing, not a letter: axe has no contrast for it, and the button says its name. -->
             <span class="text-primary" aria-hidden="true" data-a11y-role="decorative">{{
                 themeIds.find((t) => t.id === current)?.icon
             }}</span>
-            <span class="text-base-content/70">Theme</span>
+            <!-- What it shows, then what it does (WCAG 2.5.3), as the language switcher. -->
+            <span class="text-base-content/70">{{ t('theme_switcher.label') }}</span>
+            <span class="sr-only">, {{ t('theme_switcher.aria_label') }}</span>
             <svg class="w-3 h-3 opacity-50" fill="currentColor" viewBox="0 0 20 20">
                 <path
                     fill-rule="evenodd"

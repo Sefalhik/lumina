@@ -70,7 +70,7 @@ describe('followSections', () => {
             innerHeight: 700,
             scrollY: 0,
             location: { hash: '' },
-            getComputedStyle: () => ({ scrollMarginTop: '96px' }),
+            getComputedStyle: (element) => (element === document.documentElement ? { scrollPaddingTop: '96px' } : {}),
             requestAnimationFrame: (callback) => frames.push(callback),
             cancelAnimationFrame: (id) => (frames[id - 1] = () => {}),
             addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),

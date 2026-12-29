@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_FOCUS_SESSION } from './helpers/auth.js';
 import { walkTheRings } from './helpers/focus-ring.js';
+import { openPage } from './helpers/open-page.js';
 
 /**
  * LUMN-27: whoever moves with the keyboard sees where they are — WCAG 2.4.7, which axe gives no verdict on, and
@@ -10,12 +11,7 @@ import { walkTheRings } from './helpers/focus-ring.js';
 async function open(page, url, theme) {
     // Animations stopped: the ring is measured on pixels that stay still.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript((chosen) => {
-        sessionStorage.setItem('boot_sequence_played', '1');
-        localStorage.setItem('theme', chosen);
-    }, theme);
-    await page.goto(url);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await openPage(page, url, { theme });
 }
 
 /** The islands are mounted: their buttons are there to be reached. */
@@ -117,6 +113,8 @@ test('the Tab key draws a ring that was not there, and moves it along', async ({
     const logo = page.locator('header a').first();
     const next = page.locator('header nav a').first();
     const ring = (element) => element.evaluate((node) => getComputedStyle(node).outlineStyle);
+    // First, the way to the content.
+    await page.keyboard.press('Tab');
     expect(await ring(logo)).toBe('none');
 
     await page.keyboard.press('Tab');

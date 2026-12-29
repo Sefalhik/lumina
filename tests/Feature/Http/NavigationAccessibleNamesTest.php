@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http;
 
+use App\Models\SiteIdentity;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
@@ -45,13 +46,13 @@ class NavigationAccessibleNamesTest extends TestCase
         ], $this->namesOn('/de/'));
     }
 
-    public function test_every_locale_has_both_names(): void
+    public function test_every_locale_has_every_name(): void
     {
         /** @var list<string> $locales */
         $locales = config('i18n.supported_locales');
 
         foreach ($locales as $locale) {
-            foreach (['nav.main_label', 'nav.menu'] as $key) {
+            foreach (['nav.main_label', 'nav.menu', 'nav.skip_to_content'] as $key) {
                 // No fallback: a locale without the key would silently show the French one.
                 $this->assertTrue(Lang::has($key, $locale, false), "{$key} is missing in {$locale}");
             }
@@ -68,5 +69,26 @@ class NavigationAccessibleNamesTest extends TestCase
         $this->assertNotSame('Menu', $greek['menu']);
         $this->assertNotNull($greek['nav']);
         $this->assertNotNull($greek['menu']);
+    }
+
+    /**
+     * Whoever commands by voice says what they read (WCAG 2.5.3, LUMN-244). The number before each link is an
+     * ornament, drawn like a function key.
+     */
+    public function test_a_contact_link_is_named_after_what_it_shows(): void
+    {
+        SiteIdentity::create(['github_url' => 'https://github.com/example', 'contact_email' => 'contact@example.test']);
+        $document = HTMLDocument::createFromString((string) $this->get('/fr/')->assertOk()->getContent(), LIBXML_NOERROR);
+        $names = [];
+
+        foreach ($document->querySelectorAll('footer nav a') as $link) {
+            $this->assertFalse($link->hasAttribute('aria-label'), 'A label would replace what the link shows.');
+            foreach ($link->querySelectorAll('[aria-hidden="true"]') as $ornament) {
+                $ornament->remove();
+            }
+            $names[] = trim((string) preg_replace('/\s+/', ' ', $link->textContent));
+        }
+
+        $this->assertSame(['Profil GitHub (nouvelle fenêtre)', 'Contact , Envoyer un e-mail à contact@example.test'], $names);
     }
 }

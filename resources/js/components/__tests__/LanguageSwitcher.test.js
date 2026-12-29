@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import LanguageSwitcher from '../LanguageSwitcher.vue';
-import { createI18n, loadTranslations } from '../../utils/i18n.js';
+import { LOCALES } from '../../utils/language-switcher.js';
+import { mounterOf, textsOf } from './support/mount.js';
 
-const translations = await loadTranslations('fr');
-const mountWithI18n = () => mount(LanguageSwitcher, { global: { plugins: [createI18n(translations)] } });
+const mountWithI18n = await mounterOf(LanguageSwitcher);
 
 describe('LanguageSwitcher', () => {
     beforeEach(() => {
@@ -62,5 +61,15 @@ describe('LanguageSwitcher', () => {
         const wrapper = mountWithI18n();
         const firstOption = wrapper.findAll('[role="option"]')[0];
         expect(firstOption.text()).toMatch(/\p{Emoji}/u);
+    });
+
+    // Whoever commands by voice says what they read: « FR » (WCAG 2.5.3, LUMN-244).
+    it.each(LOCALES.map(({ code }) => code))('is named after what it shows, then what it does: %s', async (code) => {
+        const button = (await mounterOf(LanguageSwitcher, code))().find('button').element;
+        const { shown, name } = textsOf(button);
+
+        expect(shown).toBe(code);
+        expect(name.startsWith(code)).toBe(true);
+        expect(name.length).toBeGreaterThan(code.length + 5);
     });
 });

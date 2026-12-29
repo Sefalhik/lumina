@@ -6,6 +6,7 @@
         "no_results": "Keine Ergebnisse"
     },
     "theme_switcher": {
+        "label": "Design",
         "aria_label": "Design wechseln",
         "current_aria": "Aktuelles Design: {theme}",
         "themes": {

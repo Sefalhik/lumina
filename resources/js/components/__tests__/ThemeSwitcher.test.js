@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import ThemeSwitcher from '../ThemeSwitcher.vue';
-import { createI18n, loadTranslations } from '../../utils/i18n.js';
+import { LOCALES } from '../../utils/language-switcher.js';
+import { mounterOf, textsOf } from './support/mount.js';
 
-const translations = await loadTranslations('fr');
-const mountWithI18n = (options = {}) =>
-    mount(ThemeSwitcher, { global: { plugins: [createI18n(translations)] }, ...options });
+const mountWithI18n = await mounterOf(ThemeSwitcher);
 
 // Every switcher mounted by a test listens to the window: left mounted, it would answer the next
 // test's events.
@@ -82,5 +81,16 @@ describe('ThemeSwitcher', () => {
         wrapper.unmount();
         fromAnotherTab('neon-noir');
         expect(document.documentElement.getAttribute('data-theme')).toBe('steampunk');
+    });
+
+    // Whoever commands by voice says what they read (WCAG 2.5.3, LUMN-244). It read "Theme", in every language.
+    it.each(LOCALES.map(({ code }) => code))('is named after what it shows, in its language: %s', async (code) => {
+        const { default: texts } = await import(`../../i18n/${code}.json`);
+        const button = (await mounterOf(ThemeSwitcher, code))().find('button').element;
+        const { shown, name } = textsOf(button);
+
+        expect(texts.theme_switcher.label).toBeTruthy();
+        expect(shown).toBe(texts.theme_switcher.label);
+        expect(name).toBe(`${shown}, ${texts.theme_switcher.aria_label}`);
     });
 });

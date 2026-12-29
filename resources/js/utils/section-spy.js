@@ -55,9 +55,7 @@ export function followSections({ view, doc, nav }) {
                 return { id: entry.id, top, bottom };
             }),
             // Where the browser lands a section, under the sticky header: read, so that the two agree.
-            line:
-                Math.max(...entries.map(({ section }) => parseFloat(view.getComputedStyle(section).scrollMarginTop))) +
-                TOLERANCE,
+            line: parseFloat(view.getComputedStyle(doc.documentElement).scrollPaddingTop) + TOLERANCE,
             middle: view.innerHeight / 2,
             atEnd: view.scrollY + view.innerHeight >= doc.documentElement.scrollHeight - TOLERANCE,
             targeted: view.location.hash.slice(1),

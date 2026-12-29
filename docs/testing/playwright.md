@@ -36,6 +36,7 @@ test.describe.configure({ mode: 'serial' });
 | `admin-snow` | `ADMIN_SNOW_SESSION` | `dead-channel.spec.js` (its admin describe) |
 | `admin-motion` | `ADMIN_MOTION_SESSION` | `motion.spec.js` (its admin describe) |
 | `admin-focus` | `ADMIN_FOCUS_SESSION` | `focus-ring.spec.js` (its admin describe) |
+| `admin-keyboard` | `ADMIN_KEYBOARD_SESSION` | `keyboard.spec.js` (its admin describes) |
 
 **Why one per file**: two browser contexts created from the same session file send the same session cookie → the same server-side session store. A flash message set by one spec's submission is consumed by the next page load in *any* spec sharing that session, regardless of browser-context isolation. Per-slot databases do not remove this: two spec files of the same slot still run one after another on one database, and a session left with a pending flash is inherited.
 

@@ -24,7 +24,8 @@ describe('e2eJobs, on a pull request', () => {
     });
 
     it('runs the specs that depend on the engine under the two others, one job each', () => {
-        const specs = 'header.spec.js cv.spec.js dead-channel.spec.js sprawl-intrusion.spec.js fonts.spec.js';
+        const specs =
+            'header.spec.js cv.spec.js keyboard.spec.js dead-channel.spec.js sprawl-intrusion.spec.js fonts.spec.js';
 
         expect(of(jobs, 'firefox')).toEqual([
             { browser: 'firefox', check: 'E2E — Firefox, engine specs', options: specs },

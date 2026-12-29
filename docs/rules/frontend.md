@@ -33,11 +33,13 @@ paths:
   files. Never write a visible string in another language first — see the
   [translation rules](translations.md).
 
-## Accessibility — WCAG 2.1 AA
+## Accessibility — WCAG 2.2 AA
 
 - Every view is scanned by axe-core in all three themes: a new view or state must pass it.
 - On near-black backgrounds, small muted text takes `/60` to `/70` opacity — never `text-secondary`.
   [The thresholds](../accessibility.md#color-contrast--safe-opacity-thresholds).
+- Give a control that shows a text no `aria-label`: it replaces what is read. Add a `sr-only` after the text —
+  [The name of a control](../accessibility.md#the-name-of-a-control-holds-the-text-it-shows).
 - Mark a purely decorative element with **both** `aria-hidden="true"` and
   `data-a11y-role="decorative"`: the first alone does not stop axe.
 - Never remove or redraw the focus ring: one rule draws it for the whole site. `hover:` covers keyboard focus too;

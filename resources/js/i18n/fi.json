@@ -6,6 +6,7 @@
         "no_results": "Ei tuloksia"
     },
     "theme_switcher": {
+        "label": "Teema",
         "aria_label": "Vaihda teemaa",
         "current_aria": "Nykyinen teema: {theme}",
         "themes": {
