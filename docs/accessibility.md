@@ -120,9 +120,8 @@ browser that refuses to store the choice, or even to read it, still stops the pa
 
 **A glide is motion too.** Choosing an entry of a page's contents scrolls smoothly to its section —
 only where a `data-section-spy` is on the page — and jumps once animations are stopped, by the switch
-or the preference (LUMN-123). **Reaching an entry by keyboard never glides** (LUMN-246): when it is below the
-screen the page moves to show it, and Chromium drops a jump asked for during a glide. Enter was lost, on a slow
-machine above all.
+or the preference (LUMN-123). **Reaching anything by keyboard never glides**: a browser drops what is asked of
+it during a glide, Enter in Chromium (LUMN-246), the next stop in Safari, whose element stayed off the screen.
 
 **A page without the switch does not loop.** The error pages have none: the switch is an island, and an island
 may be what broke (LUMN-105). Their effects run for three seconds, then freeze — under the five that 2.2.2

@@ -35,10 +35,11 @@
     scroll-behavior: smooth;
 }
 
-// Reaching an entry by keyboard, when it is below the screen, moves the page too: at once, never gliding
-// (LUMN-246). Chromium drops a jump asked for during a glide: Enter pressed on the way was lost, and the reader
-// stayed where they were. Choosing the entry still glides — the link has let the focus go by then.
-:root:has([data-section-spy] :focus-visible) {
+// Reaching anything by keyboard, when it is off the screen, moves the page too: at once, never gliding. A browser
+// drops what is asked of it during a glide. Chromium, a jump: Enter pressed on the way was lost (LUMN-246). Safari,
+// the next glide: a few quick Shift+Tab, and what had the focus stayed above the screen for good (2026-12-29).
+// Choosing an entry of the contents still glides — the link has let the focus go by then.
+:root:has(:focus-visible) {
     scroll-behavior: auto;
 }
 
