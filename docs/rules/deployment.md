@@ -29,6 +29,8 @@ paths:
 - Run on CI and preprod the PostgreSQL major production runs; a developer machine may be one ahead,
   never behind. Back up every database of the hosting account before changing it: the host migrates
   a whole account at once — [The PostgreSQL version](../deployment/postgresql-version.md).
+- Deploy no migration without a copy of the database made just before —
+  [the command](../deployment/deploying.md#a-deployment-that-carries-a-migration).
 - Never touch a server, a secret or a `.env` file without Laurent's explicit go.
 
 References: [deployment](../deployment/README.md), [environment variables](../environment-variables.md),

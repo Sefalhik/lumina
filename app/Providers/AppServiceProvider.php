@@ -22,6 +22,7 @@ use App\Services\Translation\TranslationPrompt;
 use App\Services\Translation\TranslationSources;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\Facades\Vite;
@@ -120,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->forbidLazyLoading();
+        $this->forbidEmptyingTheDatabase();
 
         // The end-to-end servers run in `testing` (LUMN-106) and test the compiled build — what a
         // visitor receives — never the Vite dev server a developer may have running: its modules
@@ -190,15 +192,35 @@ class AppServiceProvider extends ServiceProvider
      * A relation read without having been loaded costs one query per row, and shows nowhere (LUMN-173).
      *
      * An error where code is written and tested; a line in the logs anywhere else, so that no visitor
-     * pays for it with an error page. The strict environments are the ones listed: one nobody thought
-     * of is on the visitors' side.
+     * pays for it with an error page.
      */
     private function forbidLazyLoading(): void
     {
         Model::preventLazyLoading();
 
         // Both cases are set, every time: the setting is static, and would outlive this application.
-        Model::handleLazyLoadingViolationUsing($this->app->environment('local', 'testing') ? null
+        Model::handleLazyLoadingViolationUsing($this->codeIsWrittenHere() ? null
             : static fn (Model $model, string $relation, LazyLoadingViolationException $violation) => app(LazyLoadingReporter::class)->report($violation));
+    }
+
+    /**
+     * The commands that drop tables, `migrate:rollback` among them, are refused on a server even with
+     * `--force` (LUMN-251): an environment created in one go has a single batch of migrations, and going
+     * back one step empties it. A server goes back with a copy of its database. Set both ways, for the
+     * same reason as above.
+     */
+    private function forbidEmptyingTheDatabase(): void
+    {
+        DB::prohibitDestructiveCommands(! $this->codeIsWrittenHere());
+    }
+
+    /**
+     * The environments listed are the ones of developers and tests: one nobody thought of is on the
+     * visitors' side. Read from the configuration: `--env=local` changes what `environment()` answers,
+     * and not the database a command empties.
+     */
+    private function codeIsWrittenHere(): bool
+    {
+        return in_array(config('app.env'), ['local', 'testing'], true);
     }
 }

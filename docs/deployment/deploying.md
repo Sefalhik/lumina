@@ -55,6 +55,30 @@ cd current && php artisan admin:create           # first deployment of an enviro
 Deciding which commits may be deployed is the gate's work when the pipeline asks, and yours when
 you type this.
 
+### A deployment that carries a migration
+
+**No migration without a copy of the database made just before**, whoever deploys, by hand or from GitHub: going
+back puts the code back, never the data. By hand until LUMN-164 makes the server do it.
+
+```bash
+# Here: does this deployment carry one? Nothing printed, nothing to save.
+git diff --name-only <commit in service> origin/main -- database/migrations
+
+# On the server
+bash -c 'set -eu; cd ~/lumina/preprod/shared; . <(grep "^DB_" .env); umask 077; mkdir -p backups
+  file=backups/$(date -u +%Y%m%d-%H%M%S).dump
+  PGPASSWORD=$DB_PASSWORD pg_dump -Fc -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -f "$file" "$DB_DATABASE"
+  pg_restore -f /dev/null "$file"   # reads it to the end
+  echo "$file: $(pg_restore --list "$file" | grep -c "TABLE DATA") tables"'
+```
+
+It ends with the name of the file and its number of tables. **No such line, no deployment.** The copy stays on the
+account that holds the database: it covers a migration that goes wrong, not the loss of the account.
+
+**`migrate:rollback` is refused on a server**, with the four other commands that drop tables, even with `--force`. It
+undoes the last batch, and an environment created in one go has a single one: every table would go. A `down()` is
+for a developer's machine; a server goes back with the copy.
+
 `scripts/deploy.sh` runs, in this order:
 
 ```bash
