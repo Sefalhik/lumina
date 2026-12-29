@@ -4,11 +4,12 @@ Part of [Quality tooling](README.md).
 
 ## Local quality audit
 
-`npm run check:full` (or `bash scripts/check.sh`) runs all 9 checks in sequence with a colored summary:
+`npm run check:full` (or `bash scripts/check.sh`) runs all 10 checks in sequence with a colored summary:
 
 ```
   ESLint                    ✔  2s
   Stylelint                 ✔  1s
+  Copies                    ✔  0s
   Rector                    ✔  4s
   Pint                      ✔  1s
   PHPStan (app)             ✔  6s
@@ -17,7 +18,7 @@ Part of [Quality tooling](README.md).
   Vitest                    ✔  3s
   Playwright E2E            ✔  21s
 
-  All 9 checks passed  in 50s
+  All 10 checks passed  in 50s
 ```
 
 Exits 0 on success, 1 on any failure (shows the relevant output for the failing step).

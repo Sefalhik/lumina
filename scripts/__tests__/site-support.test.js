@@ -1,24 +1,21 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASH, fillPath, pause, runSandboxed } from './support/sandbox.js';
 import { GIT_ENV, LOCK_STATE, git, holdLock, isLocked, knows, loosen, paths } from './support/site.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The deployment lock as the tests of the deployment scripts read it. A check that could not run
 // once read as a lock held: a test that expected one passed whatever the truth was.
-const directories = [];
 const releases = [];
 
 afterEach(() => {
     releases.splice(0).forEach((release) => release());
-    directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
 });
 
 function scratch() {
-    const directory = mkdtempSync(join(tmpdir(), 'site-support-'));
-    directories.push(directory);
+    const directory = temporaryDirectory('site-support');
     return directory;
 }
 

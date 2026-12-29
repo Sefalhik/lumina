@@ -7,9 +7,15 @@ namespace App\Services\Translation;
 /**
  * Everything a run of `i18n:translate` would do, computed before it does any of it — so it can be
  * shown, priced and confirmed first.
+ *
+ * @implements PlannedRun<TranslationTask>
  */
-final readonly class TranslationPlan
+final readonly class TranslationPlan implements PlannedRun
 {
+    use CountsItsStrings {
+        stringCount as keyCount;
+    }
+
     /**
      * @param  list<LangSource>  $sources  the sources that could be read
      * @param  list<string>  $locales  the locales of this run
@@ -25,21 +31,9 @@ final readonly class TranslationPlan
         public array $errors,
     ) {}
 
-    public function keyCount(): int
+    /** Not one whose target could not be read: it stays owed, never written down as done. */
+    public function localesOf(FrenchSource $source): array
     {
-        return array_sum(array_map(fn (TranslationTask $task) => count($task->keys), $this->tasks));
-    }
-
-    public function hasErrors(): bool
-    {
-        return $this->errors !== [];
-    }
-
-    /**
-     * Whether running it calls the API. A plan that only removes obsolete keys does not.
-     */
-    public function needsTranslation(): bool
-    {
-        return $this->keyCount() > 0;
+        return array_values(array_diff($this->locales, $this->unreadableTargets[$source->id] ?? []));
     }
 }

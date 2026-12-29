@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters as plain } from 'node:util';
 import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // scripts/check-deploy-key.sh measures a real server; here it measures a stand-in for ssh that
 // plays a server whose restrictions are listed one by one. What is tested is the judgement: that
@@ -145,12 +145,6 @@ const JUDGED_ON_THE_GATE = ['shell', 'command', 'sftp', 'copy'];
 const notRefusedAmong = (names) =>
     PROBES.filter(([name]) => names.includes(name)).map(([, , notRefused]) => notRefused);
 
-const sandboxes = [];
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * Runs the check against a server described by what it wrongly grants.
  *
@@ -174,8 +168,7 @@ function check({
     leaksMarker = false,
     args = null,
 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'check-deploy-key-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('check-deploy-key');
     const bin = join(root, 'bin');
     const log = join(root, 'calls.log');
     fillPath(bin, { real: ['bash', 'timeout', 'sleep'], standins: { ssh: SSH } });

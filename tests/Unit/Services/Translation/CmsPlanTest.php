@@ -48,6 +48,13 @@ class CmsPlanTest extends TestCase
         $this->assertSame(1, $plan->fieldsFor($two, 'en'));
     }
 
+    public function test_a_single_field_is_enough_to_need_a_translation(): void
+    {
+        $one = $this->source(1);
+
+        $this->assertTrue(new CmsPlan([$one], ['de'], [new CmsTask($one, 'de', ['bio'])], [], [])->needsTranslation());
+    }
+
     public function test_a_plan_with_nothing_to_translate_sends_nothing(): void
     {
         $plan = new CmsPlan([$this->source(1)], ['de'], [], [], []);

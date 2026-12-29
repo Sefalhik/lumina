@@ -55,6 +55,8 @@ printf "  ${DIM}%s${RESET}\n\n" "$(date '+%Y-%m-%d %H:%M:%S')"
 
 step "ESLint"          npm run --silent lint:js
 step "Stylelint"       npm run --silent lint:scss
+# Code written twice (LUMN-248), in PHP, Blade, JavaScript, SCSS and shell alike.
+step "Copies"          npm run --silent lint:copies
 
 # ─── PHP static analysis ─────────────────────────────────────────────────────
 

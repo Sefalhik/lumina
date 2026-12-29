@@ -11,7 +11,7 @@ namespace App\Services\Translation;
  * Its id names it in the registry without a path — `php:nav`, `js:ui` — so the registry reads the
  * same from a worktree, another clone or another machine.
  */
-final readonly class LangSource
+final readonly class LangSource implements FrenchSource
 {
     /**
      * @param  array<array-key, string>  $strings  the French, flat

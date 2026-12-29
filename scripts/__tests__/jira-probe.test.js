@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 import { read } from './support/repository.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The real script is run, with the real jira-transition.sh it calls, on a PATH whose curl plays JIRA and
 // remembers what it is told: the probe reads back what it writes, and a JIRA that forgot would hide it.
@@ -55,9 +55,6 @@ if [[ "$STUB_GARBLED" == "$step" ]]; then printf '<html>' > "$out"; fi
 printf '%s' "$code"
 `;
 
-const sandboxes = [];
-afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-
 const probeVersion = (changes = {}) => ({ id: '41', name: VERSION, archived: true, released: false, ...changes });
 
 /** Runs the probe against a JIRA in the state given, that misbehaves the way the test says. */
@@ -70,8 +67,7 @@ function run({
     garbled = '',
     env = {},
 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'jira-probe-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('jira-probe');
     const [bin, stub, tmp] = ['bin', 'stub', 'tmp'].map((name) => join(root, name));
     mkdirSync(stub);
     mkdirSync(tmp);

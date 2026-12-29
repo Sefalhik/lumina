@@ -37,8 +37,8 @@ class CmsTranslate extends Command
     public function handle(): int
     {
         $locales = $this->targetLocales();
-        if ($locales === null || $locales === []) {
-            return $locales === null ? self::FAILURE : self::SUCCESS;
+        if (is_int($locales)) {
+            return $locales;
         }
 
         /** @var list<string> $cmsModels */
@@ -53,23 +53,17 @@ class CmsTranslate extends Command
         $plan = $this->translation->plan($cmsModels, $locales, (bool) $this->option('force'));
         $this->showPlan($plan);
 
-        if ($this->option('dry-run')) {
-            return $plan->hasErrors() ? self::FAILURE : self::SUCCESS;
-        }
-
-        if ($plan->needsTranslation() && ! $this->consents('Translate these fields?', $plan->fieldCount())) {
-            return $this->input->isInteractive() ? self::SUCCESS : self::FAILURE;
+        $stopped = $this->stopsBeforeWriting($plan, 'Translate these fields?');
+        if ($stopped !== null) {
+            return $stopped;
         }
 
         Log::info('cms:translate started', $this->logContext(__FUNCTION__, 'start', ['target_locales' => $locales, 'model_count' => count($cmsModels)]));
 
         $succeeded = $this->translation->apply($plan, $this->allTargetLocales(), $this->showTask(...));
-
-        $this->newLine();
-        $succeeded ? $this->info('All CMS translations completed.') : $this->error('Completed with errors: what failed is left to translate.');
         Log::info('cms:translate completed', $this->logContext(__FUNCTION__, 'complete', ['success' => $succeeded]));
 
-        return $succeeded ? self::SUCCESS : self::FAILURE;
+        return $this->conclude($succeeded, 'All CMS translations completed.');
     }
 
     private function showPlan(CmsPlan $plan): void

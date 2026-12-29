@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,7 @@ import {
     requiredDays,
 } from '../lock-ages.js';
 import { GIT_ENV, git } from './support/site.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The release age, measured on what a pull request adds to the lock files (LUMN-165). Nothing here
 // reaches the network, and every "now" is written: no result depends on the day the suite runs.
@@ -517,7 +518,7 @@ describe('run as a process', () => {
         });
 
     beforeEach(() => {
-        root = mkdtempSync(join(tmpdir(), 'lock-ages-'));
+        root = temporaryDirectory('lock-ages');
         mkdirSync(join(root, 'scripts'));
         for (const name of ['lock-ages.js', 'lock-requirers.js']) {
             cpSync(fileURLToPath(new URL(`../${name}`, import.meta.url)), join(root, 'scripts', name));
@@ -534,8 +535,6 @@ describe('run as a process', () => {
         commit([], 'base');
         commit([COMMONMARK], 'head');
     });
-
-    afterEach(() => rmSync(root, { recursive: true, force: true }));
 
     it.each([
         [1, ['HEAD~1', 'HEAD', '--at=2026-12-19T12:00:00Z'], 'league/commonmark@2.10.15'],

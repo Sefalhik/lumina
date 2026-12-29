@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globToRegExp, ruleProblems, rulePaths, trackedFiles } from '../claude-rules.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 /**
  * The rules of docs/rules/ reach Claude Code through symbolic links in .claude/rules/, and load when
@@ -17,21 +17,12 @@ import { globToRegExp, ruleProblems, rulePaths, trackedFiles } from '../claude-r
 const RULE = '---\npaths:\n  - "app/**"\n---\n\n# Rule\n';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-let root = null;
-
-afterEach(() => {
-    if (root !== null) {
-        rmSync(root, { recursive: true, force: true });
-        root = null;
-    }
-});
-
 /**
  * @param {Record<string, string>} files path → content
  * @param {Record<string, string>} [links] path → relative target
  */
 function tree(files, links = {}) {
-    root = mkdtempSync(join(tmpdir(), 'claude-rules-'));
+    const root = temporaryDirectory('claude-rules');
     for (const [path, content] of Object.entries(files)) {
         mkdirSync(dirname(join(root, path)), { recursive: true });
         writeFileSync(join(root, path), content);

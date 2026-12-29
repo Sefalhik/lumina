@@ -21,11 +21,15 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class CmsTranslation
 {
+    private PlanRunner $runner;
+
     public function __construct(
-        private AnthropicTranslator $translator,
+        AnthropicTranslator $translator,
         private TranslationPlanner $planner,
         private TranslationSources $sources,
-    ) {}
+    ) {
+        $this->runner = new PlanRunner($translator, $sources, TranslationContext::Prose);
+    }
 
     /**
      * Reads every record of every model, and decides what a run would do. Writes nothing.
@@ -44,7 +48,12 @@ final readonly class CmsTranslation
             if (! is_subclass_of($modelClass, Model::class) || ! is_subclass_of($modelClass, TranslatableContent::class)) {
                 // A model that cannot store a translation would be translated, billed, and thrown away.
                 $errors[] = "{$modelClass} is not a model implementing TranslatableContent.";
-                Log::error('cms:translate refused a model that cannot hold translations', $this->context(__FUNCTION__, 'not_translatable', ['model' => $modelClass]));
+                Log::error('cms:translate refused a model that cannot hold translations', [
+                    'service' => self::class,
+                    'method' => __FUNCTION__,
+                    'step' => 'not_translatable',
+                    'model' => $modelClass,
+                ]);
 
                 continue;
             }
@@ -75,17 +84,12 @@ final readonly class CmsTranslation
      */
     public function estimate(CmsPlan $plan): TranslationEstimate
     {
-        $estimate = new TranslationEstimate;
-        foreach ($plan->tasks as $task) {
-            $estimate = $estimate->plus($this->translator->estimate($task->strings(), $task->locale, TranslationContext::Prose, TextFormat::Plain));
-        }
-
-        return $estimate;
+        return $this->runner->estimate($plan);
     }
 
     public function model(): string
     {
-        return $this->translator->model(TranslationContext::Prose);
+        return $this->runner->model();
     }
 
     /**
@@ -97,26 +101,7 @@ final readonly class CmsTranslation
      */
     public function apply(CmsPlan $plan, array $allLocales, ?callable $onTask = null): bool
     {
-        $succeeded = ! $plan->hasErrors();
-        $owed = [];
-
-        foreach ($plan->tasks as $task) {
-            $done = $this->run($task);
-            if ($onTask !== null) {
-                $onTask($task, $done);
-            }
-            if (! $done) {
-                $owed[$task->source->id][$task->locale] = $task->fields;
-                $succeeded = false;
-            }
-        }
-
-        foreach ($plan->sources as $source) {
-            $outcome = ($owed[$source->id] ?? []) + array_fill_keys($plan->locales, []);
-            $this->sources->record($source->id, $source->strings, $outcome, $allLocales);
-        }
-
-        return $succeeded;
+        return $this->runner->apply($plan, $this->run(...), $allLocales, $onTask);
     }
 
     /**
@@ -135,12 +120,15 @@ final readonly class CmsTranslation
 
     private function run(CmsTask $task): bool
     {
-        $translated = $this->translator->translate($task->strings(), $task->locale, TranslationContext::Prose, TextFormat::Plain);
+        $translated = $this->runner->translate($task);
         if ($translated === null) {
-            Log::error('cms:translate left a record untranslated', $this->context(__FUNCTION__, 'translate_failed', [
+            Log::error('cms:translate left a record untranslated', [
+                'service' => self::class,
+                'method' => __FUNCTION__,
+                'step' => 'translate_failed',
                 'source' => $task->source->id,
                 'locale' => $task->locale,
-            ]));
+            ]);
 
             return false;
         }
@@ -170,14 +158,5 @@ final readonly class CmsTranslation
         }
 
         return $values;
-    }
-
-    /**
-     * @param  array<string, mixed>  $extra
-     * @return array<string, mixed>
-     */
-    private function context(string $method, string $step, array $extra): array
-    {
-        return ['service' => self::class, 'method' => $method, 'step' => $step] + $extra;
     }
 }

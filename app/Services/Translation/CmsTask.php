@@ -7,22 +7,16 @@ namespace App\Services\Translation;
 /**
  * What one run does to one record in one locale: the fields it translates.
  */
-final readonly class CmsTask
+final readonly class CmsTask implements PlannedTask
 {
+    use SendsItsFrench;
+
     /**
-     * @param  list<string>  $fields
+     * @param  list<string>  $keys  the fields to translate
      */
     public function __construct(
         public CmsSource $source,
         public string $locale,
-        public array $fields,
+        public array $keys,
     ) {}
-
-    /**
-     * @return array<string, string> the French of the fields to translate
-     */
-    public function strings(): array
-    {
-        return array_intersect_key($this->source->strings, array_flip($this->fields));
-    }
 }

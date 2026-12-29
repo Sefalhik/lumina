@@ -18,14 +18,18 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class LangFileTranslation
 {
+    private PlanRunner $runner;
+
     public function __construct(
         private LangFiles $files,
         private TranslationPlanner $planner,
         private TranslationSources $sources,
-        private AnthropicTranslator $translator,
+        AnthropicTranslator $translator,
         private string $langPath,
         private string $jsPath,
-    ) {}
+    ) {
+        $this->runner = new PlanRunner($translator, $sources, TranslationContext::Interface);
+    }
 
     /**
      * Reads every source and target, and decides what a run would do. Writes nothing.
@@ -64,17 +68,12 @@ final readonly class LangFileTranslation
      */
     public function estimate(TranslationPlan $plan): TranslationEstimate
     {
-        $estimate = new TranslationEstimate;
-        foreach ($plan->tasks as $task) {
-            $estimate = $estimate->plus($this->translator->estimate($task->strings(), $task->locale, TranslationContext::Interface, $task->source->textFormat()));
-        }
-
-        return $estimate;
+        return $this->runner->estimate($plan);
     }
 
     public function model(): string
     {
-        return $this->translator->model(TranslationContext::Interface);
+        return $this->runner->model();
     }
 
     /**
@@ -86,27 +85,7 @@ final readonly class LangFileTranslation
      */
     public function apply(TranslationPlan $plan, array $allLocales, ?callable $onTask = null): bool
     {
-        $succeeded = ! $plan->hasErrors();
-        $owed = [];
-
-        foreach ($plan->tasks as $task) {
-            $done = $this->run($task);
-            if ($onTask !== null) {
-                $onTask($task, $done);
-            }
-            if (! $done) {
-                $owed[$task->source->id][$task->locale] = $task->keys;
-                $succeeded = false;
-            }
-        }
-
-        foreach ($plan->sources as $source) {
-            $processed = array_diff($plan->locales, $plan->unreadableTargets[$source->id] ?? []);
-            $outcome = ($owed[$source->id] ?? []) + array_fill_keys($processed, []);
-            $this->sources->record($source->id, $source->strings, $outcome, $allLocales);
-        }
-
-        return $succeeded;
+        return $this->runner->apply($plan, $this->run(...), $allLocales, $onTask);
     }
 
     /**
@@ -135,12 +114,7 @@ final readonly class LangFileTranslation
             'locale' => $task->locale,
         ];
 
-        $translated = $task->keys === [] ? [] : $this->translator->translate(
-            $task->strings(),
-            $task->locale,
-            TranslationContext::Interface,
-            $task->source->textFormat(),
-        );
+        $translated = $task->keys === [] ? [] : $this->runner->translate($task);
         if ($translated === null) {
             Log::error('Translation of a target file failed', $ctx + ['step' => 'translate_failed', 'key_count' => count($task->keys)]);
 

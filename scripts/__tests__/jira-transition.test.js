@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { workflows } from './support/repository.js';
 import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The real script is run, never a copy of its logic, with a PATH that holds nothing but bash, jq,
 // mktemp, rm and a stand-in for curl that plays JIRA. Nothing reaches the network.
@@ -32,9 +32,6 @@ code_var="STUB_CODE_$step"
 printf '%s' "\${!code_var}"
 `;
 
-const sandboxes = [];
-afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-
 const issueAt = (status) => JSON.stringify({ key: 'LUMN-17', fields: { status } });
 const offering = (...transitions) =>
     JSON.stringify({ transitions: transitions.map(([id, to]) => ({ id, name: `Transition ${id}`, to })) });
@@ -54,8 +51,7 @@ function run({
     tools = ['bash', 'jq', 'mktemp', 'rm', 'cp'],
     withCurl = true,
 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'jira-transition-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('jira-transition');
     const bin = join(root, 'bin');
     const stub = join(root, 'stub');
     const tmp = join(root, 'tmp');

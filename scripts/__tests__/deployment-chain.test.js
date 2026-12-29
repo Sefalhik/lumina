@@ -1,12 +1,12 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { JOURNAL, fillPath, runSandboxed, waitForGroup } from './support/sandbox.js';
 import { DATE, EPOCH, git, inService, isLocked, layOut, lines, paths, read, releaseName } from './support/site.js';
+import { temporaryDirectory, temporaryDirectoryOfTheFile } from './support/temporary.js';
+import { inRepository } from './support/repository.js';
 
 // The four deployment scripts together, each one the real one, from the first release of an empty
 // site to a rollback asked through the gate. Their own suites prove what each does with what it is
@@ -17,7 +17,6 @@ import { DATE, EPOCH, git, inService, isLocked, layOut, lines, paths, read, rele
 //
 // composer, npm and php are stand-ins; git, tar and flock are real.
 const SCRIPTS = ['deploy.sh', 'deploy-gate.sh', 'release.sh', 'rollback.sh'];
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
 const TOOL = `${JOURNAL}
 if [[ "\${0##*/} $*" == 'npm run build' ]]; then
@@ -33,10 +32,8 @@ fi
 
 let template;
 const commit = {};
-const sandboxes = [];
-
 beforeAll(() => {
-    template = mkdtempSync(join(tmpdir(), 'deployment-chain-template-'));
+    template = temporaryDirectoryOfTheFile('deployment-chain-template');
     const work = join(template, 'work');
     const site = join(template, 'site');
     const record = (page) => {
@@ -84,15 +81,8 @@ beforeAll(() => {
     });
 });
 
-afterAll(() => rmSync(template, { recursive: true, force: true }));
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 function sandbox() {
-    const root = mkdtempSync(join(tmpdir(), 'deployment-chain-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('deployment-chain');
     cpSync(template, root, { recursive: true, verbatimSymlinks: true });
 
     const box = { root, site: join(root, 'site'), bin: join(root, 'bin') };

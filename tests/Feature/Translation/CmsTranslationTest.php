@@ -35,7 +35,7 @@ class CmsTranslationTest extends TestCase
         $this->assertCount(1, $plan->sources);
         $this->assertSame('cms_HomepageContent_'.$content->id, $plan->sources[0]->id);
         $this->assertCount(1, $plan->tasks);
-        $this->assertSame(['en', ['tagline', 'subtitle', 'bio']], [$plan->tasks[0]->locale, $plan->tasks[0]->fields]);
+        $this->assertSame(['en', ['tagline', 'subtitle', 'bio']], [$plan->tasks[0]->locale, $plan->tasks[0]->keys]);
     }
 
     public function test_a_model_without_records_is_named_and_planned_for_nothing(): void

@@ -1,20 +1,25 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { eventsOf, jobOf, read, renovateConfig, workflows, yamlUnder } from './support/repository.js';
+import { eventsOf, inRepository, jobOf, read, renovateConfig, workflows, yamlUnder } from './support/repository.js';
+import { temporaryDirectory } from './support/temporary.js';
+
+describe('inRepository', () => {
+    it('names a file from the root of the repository, wherever the tests are started from, and the root itself', () => {
+        expect(inRepository('scripts/__tests__/repository-support.test.js')).toBe(import.meta.filename);
+        expect(join(inRepository(), 'scripts/__tests__')).toBe(import.meta.dirname);
+    });
+});
 
 // A file this helper did not see would leave every suite built on it green, over nothing.
 describe('yamlUnder', () => {
     let root;
 
     beforeEach(() => {
-        root = mkdtempSync(join(tmpdir(), 'repository-support-'));
+        root = temporaryDirectory('repository-support');
         mkdirSync(join(root, 'dir/nested/deeper'), { recursive: true });
     });
-
-    afterEach(() => rmSync(root, { recursive: true, force: true }));
 
     it('reads both extensions, at any depth, in a fixed order', () => {
         writeFileSync(join(root, 'dir/z.yml'), 'z');

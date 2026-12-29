@@ -22,6 +22,9 @@ however small the change: three lines of regex are not exempt.
   improbable input. One test per acceptance criterion is the floor, not the measure.
 - Give a tolerance you add — a second accepted form, a branch of an `||` — a permanent test that
   exercises it on fixed input. A manual run is not a test.
+- Look for a helper before writing one: `tests/Concerns/`, `tests/Support/`, `tests/e2e/helpers/`,
+  `scripts/__tests__/support/`. One a second file needs moves there, and is not copied: no tool watches the
+  tests — [The forms a copy takes](../quality/copies.md#the-forms-a-copy-takes).
 - Ship a fix with the test that fails without it.
 - Never let a test depend on the order of execution, on what another test left, or on a date computed
   from now that decides the result.

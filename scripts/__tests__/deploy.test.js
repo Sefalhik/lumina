@@ -1,12 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import {
     chmodSync,
     cpSync,
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     readdirSync,
     readlinkSync,
@@ -16,7 +15,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { JOURNAL, callsIn, failingWhenFull, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import {
     DATE,
@@ -31,13 +29,14 @@ import {
     releaseName,
     serve,
 } from './support/site.js';
+import { temporaryDirectory, temporaryDirectoryOfTheFile } from './support/temporary.js';
+import { inRepository } from './support/repository.js';
 
 // scripts/deploy.sh, run for real in a release directory of a throwaway site. composer, npm and
 // php are stand-ins that record how they were called and what the site looked like at that moment.
 //
 // The script works on the directory it lives in — and deletes it when it fails: it is copied into
 // a release made for the test, never run from this repository.
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
 // What a deployment runs, in order. docs/deployment/deploying.md lists the same lines, and a test below
 // keeps the two from drifting apart.
@@ -95,10 +94,8 @@ kill -TERM "$PPID"
 const WRITERS = ['rm', 'ln', 'cp', 'touch', 'mv', 'mkdir'];
 
 let template;
-const sandboxes = [];
-
 beforeAll(() => {
-    template = mkdtempSync(join(tmpdir(), 'deploy-template-'));
+    template = temporaryDirectoryOfTheFile('deploy-template');
     layOut(join(template, 'site'));
     fillPath(join(template, 'bin'), {
         real: ['bash', 'dirname', 'basename', 'cat', 'ls', 'readlink', 'flock'],
@@ -115,12 +112,6 @@ beforeAll(() => {
         real: ['bash', 'dirname', 'basename', 'cat', 'rm', 'ln', 'touch', 'ls', 'cp', 'mkdir', 'readlink', 'flock'],
         standins: { composer: STANDIN, npm: STANDIN, php: STANDIN, date: DATE, mv: MV_THEN_INTERRUPTED },
     });
-});
-
-afterAll(() => rmSync(template, { recursive: true, force: true }));
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
 });
 
 // A release as scripts/release.sh hands it over: the files of the commit, RELEASE, and nothing built.
@@ -142,8 +133,7 @@ function extracted(box, release, sha) {
  * @param {{firstRelease?: boolean}} [options]  true for a site that serves nothing yet
  */
 function sandbox({ firstRelease = false } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'deploy-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('deploy');
     cpSync(template, root, { recursive: true, verbatimSymlinks: true });
 
     const box = { root, site: join(root, 'site'), bin: join(root, 'bin'), log: join(root, 'calls.log') };

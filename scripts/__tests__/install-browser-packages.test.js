@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 /**
  * The real script, on a PATH where sudo runs what it is given as the test's own user, and where nothing is
@@ -56,9 +56,6 @@ const OTHERS = 'https://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security
 const PACKAGES = ['gstreamer1.0-libav', 'libavif16', 'libstdc++6'];
 const APT_GET = ['apt-get', '--yes', '--no-install-recommends', '-o', 'DPkg::Lock::Timeout=30'];
 
-const sandboxes = [];
-afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-
 /** Runs the script where each command answers as told: statuses, one a turn. */
 function run({
     args = ['webkit'],
@@ -68,8 +65,7 @@ function run({
     playwright = '',
     mirrors = AZURE + OTHERS,
 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'browser-packages-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('browser-packages');
     const [bin, stub] = ['bin', 'stub'].map((name) => join(root, name));
     mkdirSync(stub);
     fillPath(bin, {

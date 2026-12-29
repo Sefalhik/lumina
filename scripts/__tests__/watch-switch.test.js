@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // scripts/watch-switch.sh measures a real site; here it measures a stand-in for curl that plays a
 // site through a switch, one line of a scenario per request for the page:
@@ -47,19 +47,12 @@ done
 printf '%s' "$status"
 `;
 
-const sandboxes = [];
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * @param {string[]} scenario  one line per request for the page
  * @param {{args?: string[], env?: Record<string, string>}} [options]
  */
 function watch(scenario, { args, env = {} } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'watch-switch-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('watch-switch');
     const bin = join(root, 'bin');
     fillPath(bin, {
         real: ['bash', 'cat', 'sed', 'tr', 'tail', 'grep', 'sort', 'mktemp', 'rm', 'date'],

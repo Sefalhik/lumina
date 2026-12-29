@@ -1,12 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import {
     chmodSync,
     cpSync,
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
     readdirSync,
     rmSync,
     symlinkSync,
@@ -34,6 +33,7 @@ import {
     releaseName,
     serve,
 } from './support/site.js';
+import { temporaryDirectory, temporaryDirectoryOfTheFile } from './support/temporary.js';
 
 // scripts/release.sh, run for real in a site laid out as the server is. git and tar are the real
 // ones: what the script has to get right is which commit ends up in which directory.
@@ -102,10 +102,8 @@ exec ${locate('git')} "$@"
 
 let template;
 const commit = {};
-const sandboxes = [];
-
 beforeAll(() => {
-    template = mkdtempSync(join(tmpdir(), 'release-template-'));
+    template = temporaryDirectoryOfTheFile('release-template');
     const work = join(template, 'work');
     const site = join(template, 'site');
     const write = (path, content) => {
@@ -186,17 +184,10 @@ beforeAll(() => {
     });
 });
 
-afterAll(() => rmSync(template, { recursive: true, force: true }));
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 const SERVED = () => releaseName(commit.c1, '20261011-070000');
 
 function sandbox() {
-    const root = mkdtempSync(join(tmpdir(), 'release-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('release');
     cpSync(template, root, { recursive: true, verbatimSymlinks: true });
 
     const box = { root, site: join(root, 'site'), log: join(root, 'calls.log') };

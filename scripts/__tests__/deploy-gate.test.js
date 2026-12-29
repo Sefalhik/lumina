@@ -1,16 +1,6 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import {
-    chmodSync,
-    cpSync,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +22,7 @@ import {
     releaseName,
     serve,
 } from './support/site.js';
+import { temporaryDirectory, temporaryDirectoryOfTheFile } from './support/temporary.js';
 
 // scripts/deploy-gate.sh is what stands between a stolen SSH key and the server. It is run here
 // for real, against real git repositories: what it has to get right is which commits belong to
@@ -85,10 +76,8 @@ exec ${locate('git')} "$@"
 
 let template;
 const commit = {};
-const sandboxes = [];
-
 beforeAll(() => {
-    template = mkdtempSync(join(tmpdir(), 'deploy-gate-template-'));
+    template = temporaryDirectoryOfTheFile('deploy-gate-template');
     const work = join(template, 'work');
     const origin = join(template, 'origin.git');
     const site = join(template, 'site');
@@ -174,20 +163,13 @@ beforeAll(() => {
     });
 });
 
-afterAll(() => rmSync(template, { recursive: true, force: true }));
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * A site serving a commit, with the gate under test in the release in service.
  *
  * @param {{serving?: string|null}} [options]  the commit served; null leaves the site without `current`
  */
 function sandbox({ serving = commit.c1 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'deploy-gate-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('deploy-gate');
     cpSync(template, root, { recursive: true, verbatimSymlinks: true });
 
     const box = { root, site: join(root, 'site'), bin: join(root, 'bin'), log: join(root, 'calls.log') };
