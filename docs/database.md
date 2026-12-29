@@ -36,3 +36,24 @@ and the code no longer says what it loads.
 A page that lists rows has a test that its number of queries does not depend on how many there are —
 `ExperienceTest` does it for the CV, as an invariance rather than a fixed count, so that it survives a new
 section. The guard above sees a relation read too late; it does not see a query written in a loop.
+
+## A migration goes both ways
+
+`MigrationsGoBothWaysTest` applies each migration alone, fills the tables, then undoes them one by one, and
+compares the schema with the one each had found: a missing `down()`, one that leaves something behind, or one
+that only empty tables let through, fails under the name of the migration. A new one is covered the day it is
+written. If it creates what the test does not compare — a view, a function, a trigger, a type — it is refused
+until the test knows how.
+
+What it does not say:
+
+- **That the data comes back.** A column dropped, then put back, is empty. A migration that converts what the
+  rows hold needs a test of its own, on rows: the job title's is in the same file.
+- **That the release before it runs on the new schema**, which is what a rollback of the code asks. Nothing
+  checks it: it is read in review, until LUMN-52.
+
+## A server refuses to empty its database
+
+`AppServiceProvider::forbidEmptyingTheDatabase()` locks `migrate:rollback`, `migrate:reset`, `migrate:refresh`,
+`migrate:fresh` and `db:wipe` anywhere but in `local` and `testing`, whatever `--force` or `--env` says. `migrate`
+stays free: a deployment runs it. **It stops a command typed by mistake, not a migration that drops a table.**

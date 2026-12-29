@@ -6,11 +6,10 @@ namespace Tests\Feature\Database;
 
 use App\Models\User;
 use Illuminate\Database\LazyLoadingViolationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\RebootsInEnvironment;
+use Tests\Concerns\RebootsOnTheTestDatabase;
 use Tests\Concerns\UsesTemporaryDirectory;
 use Tests\TestCase;
 
@@ -23,16 +22,8 @@ use Tests\TestCase;
  */
 class LazyLoadingTest extends TestCase
 {
-    use RebootsInEnvironment;
-    use RefreshDatabase;
+    use RebootsOnTheTestDatabase;
     use UsesTemporaryDirectory;
-
-    /** Starts the application again, as it would in that environment, on the test database. */
-    private function startIn(string $environment): void
-    {
-        $this->rebootIn($environment);
-        $this->refreshDatabase();
-    }
 
     private function users(int $count): void
     {
@@ -46,12 +37,6 @@ class LazyLoadingTest extends TestCase
         return array_values(($loadedAhead ? User::with('roles') : User::query())->get()
             ->map(static fn (User $user): string => $user->roles->implode('name', ', '))
             ->all());
-    }
-
-    /** @return array<string, array{string}> */
-    public static function whereCodeIsWritten(): array
-    {
-        return ['a developer\'s machine' => ['local'], 'the tests' => ['testing']];
     }
 
     #[DataProvider('whereCodeIsWritten')]
@@ -71,12 +56,6 @@ class LazyLoadingTest extends TestCase
         $this->users(2);
 
         $this->assertSame(['member', 'member'], $this->rolesOfEveryUser(loadedAhead: true));
-    }
-
-    /** @return array<string, array{string}> */
-    public static function whereVisitorsAre(): array
-    {
-        return ['production, and preprod, which runs as it' => ['production'], 'an environment nobody thought of' => ['staging']];
     }
 
     #[DataProvider('whereVisitorsAre')]
