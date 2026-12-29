@@ -14,6 +14,9 @@ const PHONE = { width: 375, height: 667 };
 /** The way past the header: the first stop of every page. */
 const skip = (page) => page.getByRole('link', { name: 'Aller au contenu' });
 
+/** Where the way back starts from. */
+const lastLink = (page) => page.getByRole('contentinfo').getByRole('link', { name: 'Mentions légales' });
+
 /** Goes past the header, and stands on the first element of the content. */
 async function enterTheContent(page) {
     await page.keyboard.press('Tab');
@@ -75,7 +78,7 @@ test.describe('the header never covers what the keyboard has reached (WCAG 2.4.1
                 await enterTheContent(page);
                 expect(await walk(page, 'Tab')).toBeGreaterThanOrEqual(atLeast);
 
-                await page.getByRole('contentinfo').getByRole('link', { name: 'Mentions légales' }).focus();
+                await lastLink(page).focus();
                 expect(await walk(page, 'Shift+Tab')).toBeGreaterThanOrEqual(atLeast);
             });
         }
@@ -96,6 +99,20 @@ test.describe('the header never covers what the keyboard has reached (WCAG 2.4.1
         }
     });
 });
+
+// Asked of the browser, not caught on the way: Safari drops a glide when the next key comes, one time in six on a slow
+// machine, and leaves what has the focus above the screen. The walk above met it once, in CI.
+for (const path of ['/fr/cv', '/fr/legal']) {
+    test(`${path} glides to a section, never to what the keyboard reaches`, async ({ page }) => {
+        const root = page.getByRole('document');
+        await openPage(page, path, { motion: 'on' });
+        await expect(root).toHaveCSS('scroll-behavior', 'smooth');
+
+        await lastLink(page).focus();
+        await page.keyboard.press('Shift+Tab');
+        await expect(root).toHaveCSS('scroll-behavior', 'auto');
+    });
+}
 
 test.describe('the first Tab offers to skip the header (WCAG 2.4.1)', () => {
     // The legal page glides towards what is asked for, and a key pressed on the way could be lost (LUMN-246).
