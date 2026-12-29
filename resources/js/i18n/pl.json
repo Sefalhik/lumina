@@ -6,6 +6,7 @@
         "no_results": "Brak wyników"
     },
     "theme_switcher": {
+        "label": "Motyw",
         "aria_label": "Zmień motyw",
         "current_aria": "Obecny motyw: {theme}",
         "themes": {

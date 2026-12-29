@@ -6,6 +6,7 @@
         "no_results": "Niciun rezultat"
     },
     "theme_switcher": {
+        "label": "Temă",
         "aria_label": "Schimbați tema",
         "current_aria": "Tema actuală: {theme}",
         "themes": {

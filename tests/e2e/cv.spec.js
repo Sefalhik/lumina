@@ -1,7 +1,9 @@
 import { LOCALES } from '../../resources/js/utils/language-switcher.js';
+import { contrast } from '../../scripts/palette-contrast.js';
 import { test, expect } from './helpers/test.js';
-import { pageReady } from './helpers/ready.js';
 import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
+import { offScreen, spreadTheText } from './helpers/text-spacing.js';
+import { openPage } from './helpers/open-page.js';
 
 /**
  * The CV page (LUMN-175), for what only a browser can tell: that nothing overlaps at any width, that a
@@ -16,19 +18,9 @@ const POSITIONS = 8;
 
 const positions = (page) => page.getByRole('main').getByRole('article');
 
-const visit = async (page, path, { theme = 'sprawl', motion = 'off' } = {}) => {
-    await page.addInitScript(
-        ([chosen, choice]) => {
-            sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', chosen);
-            localStorage.setItem('motion', choice);
-        },
-        [theme, motion],
-    );
-    await page.goto(path);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+const visit = async (page, path, options = {}) => {
+    await openPage(page, path, { motion: 'off', ...options });
     await expect(positions(page)).not.toHaveCount(0);
-    await pageReady(page);
 };
 
 /** The fictional career, whole. */
@@ -47,8 +39,8 @@ const reading = (page) =>
     }));
 
 /** What is wrong with the layout as it stands, in words; nothing when it holds. */
-const defects = (page) =>
-    page.evaluate(() => {
+const defects = async (page) => {
+    const { found, stations } = await page.evaluate(() => {
         const found = [];
         const box = (element) => element.getBoundingClientRect();
         const shown = (element) => element.checkVisibility() && box(element).width > 0;
@@ -56,15 +48,6 @@ const defects = (page) =>
             Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
             Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
         const name = (element) => element.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) || element.tagName;
-
-        // Beyond the screen: the text itself, which a hidden overflow would cut without a scrollbar.
-        for (const element of document.querySelectorAll('main *')) {
-            if (shown(element) && !element.closest('.sr-only')) {
-                const { left, right } = box(element);
-                if (right > document.documentElement.clientWidth + 1 || left < -1)
-                    found.push(`off screen: ${name(element)}`);
-            }
-        }
 
         // Out of its own frame, whether it is cut there or drawn over a neighbour.
         for (const frame of document.querySelectorAll('.cv-panel, .cv-position, .cv-stop, .cv-story, .cv-facts')) {
@@ -96,16 +79,8 @@ const defects = (page) =>
 
         return { found, stations: stations.length };
     });
-
-/** As a visitor who needs it does, with a style of their own: the spacing WCAG 1.4.12 asks a page to bear. */
-const spreadTheText = (page) =>
-    page.evaluate(() => {
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync(
-            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
-        );
-        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    });
+    return { found: [...(await offScreen(page, 'main')), ...found], stations };
+};
 
 /** On how many lines a text is drawn. */
 const linesOf = (locator) =>
@@ -167,6 +142,48 @@ test.describe('the career that ships holds as well, in every language it ships i
                 expect.soft(found, `at ${width} pixels`).toEqual([]);
                 expect.soft(stations, `at ${width} pixels`).toBe(width >= 1280 ? shipped : 0);
             }
+        });
+    }
+});
+
+// A visitor who asks their system for a few strong colours gets them from the browser, except in a drawing
+// (LUMN-244): the names of the map stayed pale blue, on white.
+test.describe('in forced colours, the map is drawn with those of the system', () => {
+    for (const scheme of ['light', 'dark']) {
+        test(`${scheme} ground`, async ({ page }) => {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+            await open(page);
+
+            // By its class: a drawing, hidden from screen readers. The list beside it is what they read.
+            const map = page.locator('.cv-map');
+            const colours = await map.evaluate((drawing) => {
+                const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+                const channels = (colour) => {
+                    canvas.clearRect(0, 0, 1, 1);
+                    canvas.fillStyle = colour;
+                    canvas.fillRect(0, 0, 1, 1);
+                    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => channel / 255);
+                };
+                const of = (selector, property) =>
+                    [...drawing.querySelectorAll(selector)].map((element) => channels(getComputedStyle(element)[property]));
+                return {
+                    ground: channels(getComputedStyle(drawing.closest('.cv-panel')).backgroundColor),
+                    texts: of('text', 'fill'),
+                    dashes: channels(
+                        getComputedStyle(drawing.querySelector('.cv-key-side')).backgroundImage.match(/rgba?\([^)]*\)/)[0],
+                    ),
+                    lines: [...of('.cv-map-line', 'stroke'), ...of('.cv-map-stop', 'stroke'), ...of('.cv-key:not(.cv-key-side)', 'backgroundColor')],
+                };
+            });
+
+            // The names and the years of the eight positions; then what tells one thing from another (1.4.11).
+            expect(colours.texts.length).toBeGreaterThanOrEqual(2 * POSITIONS);
+            expect(Math.min(...colours.texts.map((colour) => contrast(colour, colours.ground)))).toBeGreaterThanOrEqual(4.5);
+            expect(colours.lines.length).toBeGreaterThan(POSITIONS);
+            expect(
+                Math.min(...[...colours.lines, colours.dashes].map((colour) => contrast(colour, colours.ground))),
+            ).toBeGreaterThanOrEqual(3);
         });
     }
 });

@@ -6,6 +6,7 @@
         "no_results": "Inga resultat"
     },
     "theme_switcher": {
+        "label": "Tema",
         "aria_label": "Byt tema",
         "current_aria": "Aktuellt tema: {theme}",
         "themes": {

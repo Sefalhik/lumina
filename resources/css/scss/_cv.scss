@@ -115,6 +115,37 @@
     background: repeating-linear-gradient(90deg, var(--color-secondary) 0 9px, transparent 9px 13px);
 }
 
+// A visitor who asks for a few strong colours gets them from the browser, except in a drawing, and loses the colour of
+// every background, the track and the legend's samples among them (LUMN-244). Main line solid, the other dashed.
+@media (forced-colors: active) {
+    .cv-map-line,
+    .cv-map-arrow,
+    .cv-map-stop {
+        stroke: CanvasText;
+    }
+
+    .cv-map-stop {
+        fill: Canvas;
+    }
+
+    .cv-map-name,
+    .cv-map-years,
+    .cv-map-stop-current,
+    .cv-map-station:hover .cv-map-name {
+        fill: CanvasText;
+    }
+
+    .cv-key,
+    .cv-stop-track {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .cv-key-side {
+        background: repeating-linear-gradient(90deg, CanvasText 0 9px, Canvas 9px 13px);
+    }
+}
+
 // ── The upright line ────────────────────────────────────────
 
 .cv-stop {

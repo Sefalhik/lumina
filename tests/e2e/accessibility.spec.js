@@ -1,9 +1,21 @@
+import { createRequire } from 'node:module';
 import { test, expect } from './helpers/test.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_A11Y_SESSION } from './helpers/auth.js';
 import { pageReady } from './helpers/ready.js';
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
+
+/**
+ * Every rule of axe for WCAG 2.2, levels A and AA (LUMN-244): a version includes the ones before it.
+ *
+ * Named one by one, because asking for their tags leaves out the ones axe calls experimental or keeps off — the size
+ * of a target, the name of a button that must hold its text — without a word: the scan was green over a real fault.
+ */
+const axe = createRequire(createRequire(import.meta.url).resolve('@axe-core/playwright'))('axe-core');
+const RULES = axe
+    .getRules(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
+    .map(({ ruleId }) => ruleId);
 
 // Each scan arrives already in its theme, stored before the page loads — as a returning visitor
 // does. Switching the theme after load made axe measure colours in the middle of a transition: the
@@ -12,7 +24,7 @@ const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 function axeCheck(page) {
     return (
         new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa'])
+            .withRules(RULES)
             // Purely decorative elements (aria-hidden, data-a11y-role="decorative") are WCAG-exempt
             // from contrast requirements. axe-core still scans visually-rendered elements regardless
             // of aria-hidden, so we exclude them explicitly.
@@ -32,9 +44,19 @@ function formatViolations(results) {
     );
 }
 
+test('the scan applies every rule of WCAG 2.2 AA that axe knows', async ({ page }) => {
+    await page.goto('/fr/');
+    const { passes, violations, incomplete, inapplicable } = await axeCheck(page);
+    const applied = [passes, violations, incomplete, inapplicable].flat().map(({ id }) => id);
+
+    expect([...new Set(applied)].sort()).toEqual([...RULES].sort());
+    // One that axe keeps off, and one it calls experimental.
+    expect(applied).toEqual(expect.arrayContaining(['target-size', 'label-content-name-mismatch']));
+});
+
 test.describe('Accessibility — home page', () => {
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/');
@@ -156,7 +178,7 @@ test.describe('Accessibility — home page, mobile menu open', () => {
     test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/');
@@ -202,7 +224,7 @@ test.describe('Accessibility — legal page and CV page', () => {
         ['CV as it ships, phone', { width: 390, height: 844 }, '/e2e/shipped-cv/fr', '#main-content', 60],
     ]) {
         for (const theme of THEMES) {
-            test(`WCAG 2.1 AA — ${screen}, theme: ${theme}`, async ({ page }) => {
+            test(`WCAG 2.2 AA — ${screen}, theme: ${theme}`, async ({ page }) => {
                 await page.setViewportSize(viewport);
                 await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
                 await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
@@ -257,7 +279,7 @@ test.describe('Accessibility — animations stopped', () => {
 
     for (const [name, path] of PAGES) {
         for (const theme of THEMES) {
-            test(`WCAG 2.1 AA — ${name}, theme: ${theme}`, async ({ page }) => {
+            test(`WCAG 2.2 AA — ${name}, theme: ${theme}`, async ({ page }) => {
                 await page.addInitScript((chosen) => {
                     sessionStorage.setItem('boot_sequence_played', '1');
                     localStorage.setItem('theme', chosen);
@@ -277,7 +299,7 @@ test.describe('Accessibility — admin dashboard, animations stopped', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => {
                 localStorage.setItem('theme', chosen);
                 localStorage.setItem('motion', 'off');
@@ -293,7 +315,7 @@ test.describe('Accessibility — admin dashboard, animations stopped', () => {
 
 test.describe('Accessibility — login page', () => {
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/login');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -307,7 +329,7 @@ test.describe('Accessibility — 2FA challenge page', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/two-factor/challenge');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -321,7 +343,7 @@ test.describe('Accessibility — admin dashboard', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/admin');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -335,7 +357,7 @@ test.describe('Accessibility — admin homepage edit', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/admin/homepage');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -349,7 +371,7 @@ test.describe('Accessibility — admin experiences list', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/admin/experiences');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -363,7 +385,7 @@ test.describe('Accessibility — admin experience form', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/admin/experiences/create');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -377,7 +399,7 @@ test.describe('Accessibility — admin site identity edit', () => {
     test.use({ adminSession: ADMIN_A11Y_SESSION });
 
     for (const theme of THEMES) {
-        test(`WCAG 2.1 AA — theme: ${theme}`, async ({ page }) => {
+        test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
             await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
             await page.goto('/fr/admin/identity');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

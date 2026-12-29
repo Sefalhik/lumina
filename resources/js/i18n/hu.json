@@ -6,6 +6,7 @@
         "no_results": "Nincs találat"
     },
     "theme_switcher": {
+        "label": "Téma",
         "aria_label": "Téma váltása",
         "current_aria": "Jelenlegi téma: {theme}",
         "themes": {

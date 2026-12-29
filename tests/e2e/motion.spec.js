@@ -3,6 +3,7 @@ import { ADMIN_MOTION_SESSION } from './helpers/auth.js';
 import { expectNoBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { drawn, holdTime, playTime } from './helpers/time.js';
+import { openPage as open } from './helpers/open-page.js';
 
 /**
  * The motion switch (LUMN-11, WCAG 2.2.2). The rule itself — a choice wins both ways, without one
@@ -59,20 +60,6 @@ const SECOND = 1000;
  * Opens a page as a returning visitor: theme and motion choice already stored, boot sequence seen.
  * `motion: null` stores no choice.
  */
-async function open(page, path, { theme = 'sprawl', motion = null, boot = false } = {}) {
-    await page.addInitScript(
-        ([chosenTheme, chosenMotion, skipBoot]) => {
-            if (skipBoot) sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', chosenTheme);
-            if (chosenMotion !== null) localStorage.setItem('motion', chosenMotion);
-        },
-        [theme, motion, !boot],
-    );
-    await page.goto(path);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await pageReady(page);
-}
-
 test.describe('animations stopped by the visitor', () => {
     for (const path of PUBLIC_PAGES) {
         for (const theme of THEMES) {

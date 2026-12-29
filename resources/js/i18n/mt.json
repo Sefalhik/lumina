@@ -6,6 +6,7 @@
         "no_results": "L-ebda riżultat"
     },
     "theme_switcher": {
+        "label": "Tema",
         "aria_label": "Bidel it-tema",
         "current_aria": "It-tema attwali: {theme}",
         "themes": {

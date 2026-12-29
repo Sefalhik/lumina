@@ -49,6 +49,8 @@
 </head>
 <body class="min-h-screen bg-base-100 text-base-content font-mono">
 
+    <x-skip-link/>
+
     {{-- Boot sequence island (once per session) --}}
     <div id="boot-sequence"></div>
 
@@ -160,7 +162,8 @@
         <div class="container mx-auto px-4 text-center">
 
             {{-- Contact channels. rel="me" is what lets Mastodon verify the
-                 profile ↔ site link and show a green check. --}}
+                 profile ↔ site link and show a green check. The name of each holds the text it shows,
+                 for whoever clicks by voice (WCAG 2.5.3); its number is an ornament. --}}
             @if (! empty($siteSocialLinks ?? []) || ! empty($siteEmail))
             <nav class="mb-7 flex flex-wrap items-center justify-center gap-3 font-mono text-[11px] tracking-[0.2em] uppercase"
                  aria-label="{{ __('footer.contact_label') }}">
@@ -168,19 +171,19 @@
                 <a href="{{ $siteLink['url'] }}"
                    target="_blank"
                    rel="me noopener noreferrer"
-                   aria-label="{{ __('footer.social_aria', ['network' => $siteLink['label']]) }}"
                    class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) ($siteIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                    <span class="glitch-hover px-2.5 py-1" data-text="{{ $siteLink['label'] }}">{{ $siteLink['label'] }}</span>
+                    <span class="glitch-hover px-2.5 py-1" data-text="{{ $siteLink['label'] }}" aria-hidden="true">{{ $siteLink['label'] }}</span>
+                    <span class="sr-only">{{ __('footer.social_aria', ['network' => $siteLink['label']]) }}</span>
                 </a>
                 @endforeach
 
                 @if (! empty($siteEmail))
                 <a href="mailto:{{ $siteEmail }}"
-                   aria-label="{{ __('footer.email_aria', ['email' => $siteEmail]) }}"
                    class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) (count($siteSocialLinks ?? []) + 1), 2, '0', STR_PAD_LEFT) }}</span>
                     <span class="glitch-hover px-2.5 py-1" data-text="{{ __('footer.contact_label') }}">{{ __('footer.contact_label') }}</span>
+                    <span class="sr-only">, {{ __('footer.email_aria', ['email' => $siteEmail]) }}</span>
                 </a>
                 @endif
             </nav>

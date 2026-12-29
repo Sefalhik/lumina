@@ -151,9 +151,9 @@ test.describe('Homepage — mobile', () => {
         const menu = navigation(page);
         const isFocused = (locator) => locator.evaluate((element) => element === document.activeElement);
 
-        // Real Tab presses from the top of the page, not .focus(): the logo, the motion switch, then
-        // the menu. It took 34 until LUMN-174, the 24 languages standing in the way.
-        for (let i = 0; i < 3 && !(await isFocused(menuButton)); i++) {
+        // Real Tab presses from the top of the page, not .focus(): the way to the content, the logo, the
+        // motion switch, then the menu. It took 34 until LUMN-174, the 24 languages standing in the way.
+        for (let i = 0; i < 4 && !(await isFocused(menuButton)); i++) {
             await page.keyboard.press('Tab');
         }
         expect(await isFocused(menuButton)).toBe(true);

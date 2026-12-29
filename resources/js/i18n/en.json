@@ -6,6 +6,7 @@
         "no_results": "No results"
     },
     "theme_switcher": {
+        "label": "Theme",
         "aria_label": "Change theme",
         "current_aria": "Current theme: {theme}",
         "themes": {

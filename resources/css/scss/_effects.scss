@@ -131,6 +131,41 @@ $neon-glow-peak:
     outline-offset: 3px;
 }
 
+// ============================================================
+// THE HEADER THAT STICKS — never over what the keyboard has reached (LUMN-244, WCAG 2.4.11)
+// Going backwards, a browser brings the element to the very top of the
+// window: under the header. The room it takes is kept free, for a section
+// reached by its link as well: section-spy.js reads it here. On the page
+// and not on each element: a date field gives the focus to a part of
+// itself, which no margin of ours reaches.
+// ============================================================
+
+:root {
+    scroll-padding-top: 6rem;
+}
+
+// The way past it: over everything while the keyboard is on it, drawn nowhere until then.
+.skip-link {
+    left: 1.25rem;
+    position: fixed;
+    top: 1.25rem;
+    z-index: 60;
+
+    // Its own ground around it, under the ring: it lies over the logo, whose letters showed through.
+    &:focus {
+        box-shadow: 0 0 0 9px var(--color-base-100);
+    }
+
+    &:not(:focus) {
+        border: 0;
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+        width: 1px;
+    }
+}
+
 // Inside the entry of a menu: the list scrolls, and would cut a ring drawn around it.
 [role='listbox'] :is(a, button):focus-visible {
     outline-offset: -2px;
@@ -146,12 +181,14 @@ $neon-glow-peak:
 // Active only on cyber themes (Sprawl & Neon Noir)
 // ============================================================
 
-:is([data-theme='sprawl'], [data-theme='neon-noir']) .glitch {
+// The two copies of a text that are torn off it. For the eye alone: without the empty text after the slash, a
+// screen reader read the name on the homepage three times over (LUMN-244).
+@mixin glitch-copies {
     position: relative;
 
     &::before,
     &::after {
-        content: attr(data-text);
+        content: attr(data-text) / '';
         font: inherit;
         inset: 0;
         opacity: 0;
@@ -159,6 +196,10 @@ $neon-glow-peak:
         position: absolute;
         white-space: nowrap;
     }
+}
+
+:is([data-theme='sprawl'], [data-theme='neon-noir']) .glitch {
+    @include glitch-copies;
 
     // Red channel — shifted left
     &::before {
@@ -501,18 +542,7 @@ body.booting {
 // ============================================================
 
 [data-theme='neon-noir'] .glitch-hover {
-    position: relative;
-
-    &::before,
-    &::after {
-        content: attr(data-text);
-        font: inherit;
-        inset: 0;
-        opacity: 0;
-        overflow: hidden;
-        position: absolute;
-        white-space: nowrap;
-    }
+    @include glitch-copies;
 
     // Paused inside the shorthand: a separate animation-play-state written before it was reset by
     // it, and the labels glitched all the time, hover or not (found on LUMN-103).

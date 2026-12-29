@@ -48,6 +48,7 @@
             "skills_editor.tech_aria": "b184e7937fc4b85c",
             "theme_switcher.aria_label": "ff2644ef9f86c03a",
             "theme_switcher.current_aria": "9ed86ee3941c6a36",
+            "theme_switcher.label": "ee2141f73f7e35d3",
             "theme_switcher.themes.neon-noir.hint": "0a89a778c76e672b",
             "theme_switcher.themes.neon-noir.label": "596f112cdcd2a1f9",
             "theme_switcher.themes.sprawl.hint": "d3024a4692c2c7f2",
@@ -319,7 +320,8 @@
             "logout": "fb5f9e92c1ae57fb",
             "main_label": "4ea15f9a0d372b3e",
             "menu": "99af6606ff9d6cd5",
-            "projects": "0dad61b6318ac60d"
+            "projects": "0dad61b6318ac60d",
+            "skip_to_content": "4d1606f6a962dfc5"
         },
         "pending": {}
     },

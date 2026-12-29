@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
-import { pageReady } from './helpers/ready.js';
+import { openPage } from './helpers/open-page.js';
 
 /**
  * The header, at every width (LUMN-174).
@@ -54,16 +54,7 @@ async function faultsAtEveryWidth(page) {
     return all;
 }
 
-async function open(page, path, theme) {
-    await page.addInitScript((chosen) => {
-        sessionStorage.setItem('boot_sequence_played', '1');
-        localStorage.setItem('theme', chosen);
-    }, theme);
-    await page.goto(path);
-    await expect(page.locator('[data-motion-toggle]')).toBeVisible();
-    // A label measured in the font that stands in for its own has another width.
-    await pageReady(page);
-}
+const open = (page, path, theme) => openPage(page, path, { theme });
 
 test.describe('nothing in the header touches anything else, at any width', () => {
     for (const theme of THEMES) {
@@ -300,7 +291,7 @@ test.describe('from the keyboard', () => {
             await page.keyboard.press('Tab');
             const stop = await page.evaluate(() => {
                 const element = document.activeElement;
-                if (!element.closest('header')) return null;
+                if (!element.closest('header, a[href="#main-content"]')) return null;
                 return element.getAttribute('aria-label') ?? (element.hasAttribute('data-motion-toggle') ? 'motion' : element.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name');
             });
             if (stop === null) break;
@@ -309,17 +300,24 @@ test.describe('from the keyboard', () => {
         return reached;
     }
 
-    test('on a phone, the menu comes third, after the logo and the motion switch', async ({ page }) => {
+    test('on a phone, the menu comes after the way to the content, the logo and the motion switch', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 3)).toEqual(['CARDASCIA::IT', 'motion', 'Menu']);
+        expect(await stops(page, 4)).toEqual(['Aller au contenu', 'CARDASCIA::IT', 'motion', 'Menu']);
     });
 
     test('on a desk, the folded menu leaves no stop behind it', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 5)).toEqual(['CARDASCIA::IT', 'Accueil', 'CV', 'motion', 'Changer de langue']);
+        expect(await stops(page, 6)).toEqual([
+            'Aller au contenu',
+            'CARDASCIA::IT',
+            'Accueil',
+            'CV',
+            'motion',
+            '🇫🇷fr, Changer de langue',
+        ]);
     });
 });

@@ -18,7 +18,7 @@
 
         <h1 class="font-display text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
             <span class="text-base-content block glitch-jitter">Laurent</span>
-            <span class="text-primary neon-pulse block glitch" data-text="Bernard-Cardascia">Bernard-Cardascia</span>
+            <span class="text-primary neon-pulse block wrap-anywhere glitch" data-text="Bernard-Cardascia">Bernard-Cardascia</span>
         </h1>
 
         <h2 class="font-display text-base md:text-xl text-primary neon-pulse-slow tracking-widest uppercase mb-10">

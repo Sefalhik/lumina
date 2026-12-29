@@ -40,11 +40,12 @@ onUnmounted(() => {
         <button
             tabindex="0"
             class="btn btn-ghost btn-sm gap-1.5 max-lg:w-full max-lg:justify-start"
-            :aria-label="t('language_switcher.aria_label')"
             aria-haspopup="listbox"
         >
-            <span class="text-base leading-none">{{ currentLocale?.flag }}</span>
+            <!-- What it shows, then what it does: a voice says « FR », and the button answers (WCAG 2.5.3). -->
+            <span class="text-base leading-none" aria-hidden="true">{{ currentLocale?.flag }}</span>
             <span class="font-mono text-xs tracking-widest uppercase text-primary">{{ current }}</span>
+            <span class="sr-only">, {{ t('language_switcher.aria_label') }}</span>
             <svg class="w-3 h-3 opacity-50 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path
                     fill-rule="evenodd"

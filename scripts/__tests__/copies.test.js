@@ -17,7 +17,7 @@ const { scripts } = JSON.parse(read('package.json'));
  * How many copies the project still holds. It only goes down: a copy regrouped leaves the list, and
  * lowers this number. Raising it is a decision, and shows as one.
  */
-const KNOWN_COPIES = 44;
+const KNOWN_COPIES = 43;
 
 function run(cwd, command) {
     const [, ...options] = command.split(' ');

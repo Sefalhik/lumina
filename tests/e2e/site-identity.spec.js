@@ -62,16 +62,19 @@ test.describe('Footer — site identity', () => {
     });
 
     test('each link exposes an accessible name', async ({ page }) => {
-        // The bracket-free menu indices must never end up as the accessible
-        // name — that is what the explicit aria-label guards against.
+        // The menu indices must never end up in the accessible name, and the text shown must (LUMN-244).
         const links = contactNav(page).getByRole('link');
+        const names = [
+            ...NETWORKS.map((network) => `Profil ${network} (nouvelle fenêtre)`),
+            // Browsers do not agree on the space between two pieces of a name.
+            /^Contact ?, Envoyer un e-mail à contact@example\.test$/,
+        ];
         const count = await links.count();
 
-        expect(count).toBe(NETWORKS.length + 1); // + contact
+        expect(count).toBe(names.length);
 
         for (let i = 0; i < count; i++) {
-            const name = await links.nth(i).getAttribute('aria-label');
-            expect(name?.trim().length ?? 0).toBeGreaterThan(3);
+            await expect(links.nth(i)).toHaveAccessibleName(names[i]);
         }
     });
 

@@ -6,6 +6,7 @@
         "no_results": "Geen resultaten"
     },
     "theme_switcher": {
+        "label": "Thema",
         "aria_label": "Thema wijzigen",
         "current_aria": "Huidig thema: {theme}",
         "themes": {

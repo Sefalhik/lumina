@@ -13,6 +13,9 @@ return [
     'main_label' => 'Navigation principale',
     'menu' => 'Menu',
 
+    // First stop of the keyboard on every page: goes past the header (WCAG 2.4.1)
+    'skip_to_content' => 'Aller au contenu',
+
     // Authenticated user menu
     'admin_panel' => 'Panneau d\'administration',
     'logout' => 'Déconnexion',

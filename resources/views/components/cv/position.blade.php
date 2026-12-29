@@ -2,7 +2,7 @@
      stands on Sprawl's snow. CvService has cut the prose: nothing is decided here.
      The title is in English on every page, and says so to a screen reader (WCAG 3.1.2). --}}
 @props(['item'])
-<article id="{{ $item['slug'] }}" aria-labelledby="{{ $item['slug'] }}-title" class="cv-position scroll-mt-24">
+<article id="{{ $item['slug'] }}" aria-labelledby="{{ $item['slug'] }}-title" class="cv-position">
     <header class="cv-position-head">
         <div class="min-w-0">
             <h3 id="{{ $item['slug'] }}-title" lang="en" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>

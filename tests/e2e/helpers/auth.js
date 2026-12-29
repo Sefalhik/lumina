@@ -21,6 +21,7 @@ export const ADMIN_CSP_SESSION = 'admin-csp';
 export const ADMIN_SNOW_SESSION = 'admin-snow';
 export const ADMIN_MOTION_SESSION = 'admin-motion';
 export const ADMIN_FOCUS_SESSION = 'admin-focus';
+export const ADMIN_KEYBOARD_SESSION = 'admin-keyboard';
 
 /** Every group, for auth.setup.js. */
 export const ADMIN_SESSIONS = [
@@ -33,4 +34,5 @@ export const ADMIN_SESSIONS = [
     ADMIN_SNOW_SESSION, // the dead channel's snow on the admin pages — loads them, consumes flashes
     ADMIN_MOTION_SESSION, // the motion switch on the admin pages — loads them, consumes flashes
     ADMIN_FOCUS_SESSION, // the focus ring on the admin pages — loads them, consumes flashes
+    ADMIN_KEYBOARD_SESSION, // the admin pages without a mouse — loads them, consumes flashes
 ];

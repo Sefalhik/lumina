@@ -17,6 +17,8 @@
 </head>
 <body class="min-h-screen bg-base-100 text-base-content font-mono">
 
+    <x-skip-link/>
+
     {{-- Sprawl's sky, as on the public pages: the whole interface is one console (LUMN-103,
          Laurent's decision of 2026-11-12). --}}
     <div id="dead-channel"></div>
@@ -58,7 +60,7 @@
         </div>
     </header>
 
-    <main class="container mx-auto px-4 py-10">
+    <main id="main-content" class="container mx-auto px-4 py-10">
         @if (session('success'))
         <div class="mb-6 border border-primary/40 bg-primary/10 px-5 py-3 font-mono text-xs tracking-widest text-primary uppercase">
             ◈ {{ session('success') }}
