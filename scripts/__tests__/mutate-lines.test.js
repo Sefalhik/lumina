@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { USAGE, cli, deletions, isCode, mutate, parse, runner } from '../mutate-lines.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The tool that says whether the other tests can be trusted is held to what it asks of them:
 // what it must refuse comes first — a command that already fails, a file it would leave broken.
@@ -19,15 +20,8 @@ const SOURCE = ['#!/usr/bin/env bash', '# a comment', '', 'keep-a', 'idle', '  /
 const CHECK =
     "const text = require('fs').readFileSync(process.argv[1], 'utf8'); process.exit(text.includes('keep-a') && text.includes('keep-b') ? 0 : 1)";
 
-const sandboxes = [];
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 function target(content = SOURCE) {
-    const root = mkdtempSync(join(tmpdir(), 'mutate-lines-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('mutate-lines');
     const file = join(root, 'target.sh');
     writeFileSync(file, content);
     return { root, file, copy: `${file}.before-mutation` };

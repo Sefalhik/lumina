@@ -9,10 +9,18 @@ import { runInNewContext } from 'node:vm';
 const REPOSITORY = fileURLToPath(new URL('../../../', import.meta.url));
 
 /**
+ * The absolute path of a file of the repository.
+ *
+ * @param {string} [path]  from its root; the root itself without one
+ * @returns {string}
+ */
+export const inRepository = (path = '') => join(REPOSITORY, path);
+
+/**
  * @param {string} path  from the root of the repository
  * @returns {string}
  */
-export const read = (path) => readFileSync(join(REPOSITORY, path), 'utf8');
+export const read = (path) => readFileSync(inRepository(path), 'utf8');
 
 /**
  * Every YAML file under a directory, at any depth and with either extension: its path from that

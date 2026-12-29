@@ -1,5 +1,5 @@
 <!--
-  Six cases, pas douze : une liste trop longue se coche sans être lue, ce qui
+  Sept cases, pas douze : une liste trop longue se coche sans être lue, ce qui
   reproduit exactement le défaut qu'elle prétend éviter. Chacune vient d'un
   défaut réellement survenu sur ce projet.
 
@@ -27,10 +27,11 @@
 ## Définition de fini
 
 - [ ] **Un test par critère d'acceptation** du ticket — pas un test qui les survole tous
-- [ ] **Chaque garde-fou prouvé par mutation** : le saboter fait tomber un test, et le bon
-- [ ] **Composants créés documentés** dans `CLAUDE.md` — vérifié par `grep`, pas de mémoire
+- [ ] **Code modifié couvert à 100 %, et prouvé par mutation** : le saboter fait tomber un test, et le bon
+- [ ] **Rien d'écrit deux fois** : ni logique, ni aide de test, recopiée d'ailleurs ou d'un fichier à l'autre de cette PR
+- [ ] **Composants créés documentés** dans `docs/architecture.md` — vérifié par `grep`, pas de mémoire
 - [ ] **Locales régénérées** si une clé de traduction a changé, et le registre `lang/.translation-sources.json` avec
-- [ ] **`npm run check:full` : 9/9**
+- [ ] **`npm run check:full` : 10/10**
 - [ ] **Décisions écartées consignées** dans le code ou le ticket, avec leur motif
 
 ## Ce que je n'ai pas fait

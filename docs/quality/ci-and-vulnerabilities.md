@@ -20,7 +20,7 @@ All run side by side; `e2e` waits only for the job that lists its browsers:
 | Job | Steps |
 |-----|-------|
 | `PHP — PHPStan + PHPUnit` | setup-php from `.php-version` (pcov) → composer install → key:generate → Rector (`--dry-run`) → Pint → PHPStan app (level 8, cognitive complexity included) → PHPStan tests (level 5) → `composer test:coverage` (80% threshold enforced) |
-| `JS — ESLint + Stylelint + Vitest` | Node from `.nvmrc` → npm ci → ESLint → Stylelint → Vitest |
+| `JS — ESLint + Stylelint + Vitest` | Node from `.nvmrc` → npm ci → ESLint → Stylelint → copies → Vitest |
 | `E2E — Which browsers`, then `E2E — Playwright` and one job or more for Firefox and Safari | `scripts/e2e-jobs.js` decides from the event — [Three engines, one per run](../testing/playwright-environments.md#three-engines-one-per-run): setup-php from `.php-version` + Node from `.nvmrc` → composer + npm install → `npm run build` → the browser of the job → key:generate → `npm run test:e2e` |
 | `Security — Dependency review` | pull requests only → fails when the PR introduces a package with a known vulnerability, severity high or worse |
 

@@ -28,8 +28,7 @@ class TwoFactorController extends Controller
      */
     public function showSetup(Request $request): View|RedirectResponse
     {
-        $user = $request->user();
-        assert($user instanceof User); // guaranteed by auth middleware
+        $user = $this->user($request);
 
         if ($user->two_factor_confirmed_at) {
             return redirect()->route('two-factor.challenge', ['lang' => app()->getLocale()]);
@@ -63,12 +62,10 @@ class TwoFactorController extends Controller
      */
     public function storeSetup(TwoFactorCodeRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        assert($user instanceof User); // guaranteed by auth middleware
+        $user = $this->user($request);
 
-        $wait = $this->throttle->twoFactorLockout($user);
-        if ($wait !== null) {
-            return back()->withErrors(['code' => __('auth.throttle', ['seconds' => $wait])]);
+        if ($refusal = $this->refusalWhenLockedOut($user)) {
+            return $refusal;
         }
 
         $secret = $request->session()->get('auth.two_factor_setup_secret');
@@ -92,7 +89,7 @@ class TwoFactorController extends Controller
                 'step' => 'setup_code_invalid',
             ]);
 
-            return back()->withErrors(['code' => __('auth.two_factor_invalid_code')]);
+            return $this->refuseCode();
         }
 
         $this->throttle->clearTwoFactor($user);
@@ -114,8 +111,7 @@ class TwoFactorController extends Controller
     /** Display the TOTP challenge prompt for an already-enrolled user. */
     public function showChallenge(Request $request): View|RedirectResponse
     {
-        $user = $request->user();
-        assert($user instanceof User); // guaranteed by auth middleware
+        $user = $this->user($request);
 
         if (! $user->two_factor_confirmed_at) {
             return redirect()->route('two-factor.setup', ['lang' => app()->getLocale()]);
@@ -137,12 +133,10 @@ class TwoFactorController extends Controller
      */
     public function verifyChallenge(TwoFactorCodeRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        assert($user instanceof User); // guaranteed by auth middleware
+        $user = $this->user($request);
 
-        $wait = $this->throttle->twoFactorLockout($user);
-        if ($wait !== null) {
-            return back()->withErrors(['code' => __('auth.throttle', ['seconds' => $wait])]);
+        if ($refusal = $this->refusalWhenLockedOut($user)) {
+            return $refusal;
         }
 
         // Same test as showChallenge() and EnsureTwoFactorVerified. A confirmed 2FA whose secret is
@@ -163,7 +157,7 @@ class TwoFactorController extends Controller
                 'step' => 'challenge_code_invalid',
             ]);
 
-            return back()->withErrors(['code' => __('auth.two_factor_invalid_code')]);
+            return $this->refuseCode();
         }
 
         $this->throttle->clearTwoFactor($user);
@@ -176,5 +170,27 @@ class TwoFactorController extends Controller
         ]);
 
         return redirect()->intended(route('admin.dashboard', ['lang' => config('app.locale')]));
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        assert($user instanceof User); // guaranteed by auth middleware
+
+        return $user;
+    }
+
+    /** Asked before the code is looked at: whoever is locked out never gets to test one. */
+    private function refusalWhenLockedOut(User $user): ?RedirectResponse
+    {
+        $wait = $this->throttle->twoFactorLockout($user);
+
+        return $wait === null ? null : back()->withErrors(['code' => __('auth.throttle', ['seconds' => $wait])]);
+    }
+
+    /** The same words for a wrong code and a replayed one: which it was is not the caller's to know. */
+    private function refuseCode(): RedirectResponse
+    {
+        return back()->withErrors(['code' => __('auth.two_factor_invalid_code')]);
     }
 }

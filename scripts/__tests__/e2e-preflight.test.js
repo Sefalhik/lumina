@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     BUILD_INPUTS,
@@ -14,6 +13,7 @@ import {
     parseInstallLocations,
     preflight,
 } from '../e2e-preflight.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 const DAY = 24 * 60 * 60;
 const NOW = Math.floor(Date.now() / 1000);
@@ -45,11 +45,7 @@ Chrome Headless Shell 153.0.8010.12 (playwright chromium-headless-shell v1243)
 let root;
 
 beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'e2e-preflight-'));
-});
-
-afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
+    root = temporaryDirectory('e2e-preflight');
 });
 
 describe('BUILD_INPUTS', () => {
@@ -304,7 +300,7 @@ describe('the engine of the run (LUMN-121)', () => {
 
     // Playwright stood in for: it answers with the engine it was asked about, installed nowhere.
     beforeEach(() => {
-        root = mkdtempSync(join(tmpdir(), 'preflight-browser-'));
+        root = temporaryDirectory('preflight-browser');
         mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
         writeFileSync(
             join(root, 'node_modules/.bin/playwright'),
@@ -312,8 +308,6 @@ describe('the engine of the run (LUMN-121)', () => {
             { mode: 0o755 },
         );
     });
-    afterEach(() => rmSync(root, { recursive: true, force: true }));
-
     it.each([
         [{}, 'chromium'],
         [{ E2E_BROWSER: 'firefox' }, 'firefox'],

@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CURL_REQUEST, JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import { git as gitIn } from './support/site.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 /**
  * The real script, the real jira-transition.sh and the real git, on a repository made for each test with an
@@ -40,9 +40,6 @@ esac
 exit 3
 `;
 
-const sandboxes = [];
-afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-
 /**
  * A repository whose commits carry these titles, oldest first, and its origin, whose marker is on the first.
  *
@@ -50,8 +47,7 @@ afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: 
  * @param {{issues?: Record<string, string>, bodies?: Record<string, string>}} [world]  where each issue stands
  */
 function repository(titles, { issues = {}, bodies = {} } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'deployed-issues-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('deployed-issues');
     const [bin, home, clone, origin, jira] = ['bin', 'home', 'clone', 'origin', 'issues'].map((name) =>
         join(root, name),
     );

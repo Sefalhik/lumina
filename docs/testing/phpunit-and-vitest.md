@@ -9,12 +9,8 @@ Part of [Testing conventions](README.md).
 
 ## PHP — coverage scope (`phpunit.xml` + `scripts/check-coverage.php`)
 `composer test:coverage` runs **both Unit and Feature suites** (`--testsuite=Unit,Feature`).
-The following are excluded from the `<source>` block:
-- `app/Http/Controllers/` — thin orchestrators, tested via Feature (HTTP) tests
-- `app/Providers/` — bootstrapping code
-- `app/Models/` — tested via Feature tests against real DB
-
-`app/Console/Commands/` is **included** — Artisan commands have Feature tests that contribute to coverage. Never exclude code from coverage to make a threshold pass.
+The whole of `app/` is measured, and `CoverageScopeTest` fails when a part is left out: controllers, models and
+providers were until LUMN-248, covered in full, and nothing would have said the day they stopped being so.
 
 ## JS — coverage scope (`vitest.config.js`)
 Two things are in scope for unit coverage: `resources/js/utils/**/*.js`, and one tooling script.

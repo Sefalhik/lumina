@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { BASH, locate, runSandboxed, waitForGroup } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // runSandboxed is what every test of a shell script runs it through (LUMN-154). Under Fedora, a
 // bash started by Node loaded ~/.bashrc, then /etc/bashrc, whose command_not_found_handle looped
@@ -12,15 +12,8 @@ import { BASH, locate, runSandboxed, waitForGroup } from './support/sandbox.js';
 // never answering.
 const SLEEP = locate('sleep');
 
-const directories = [];
-
-afterEach(() => {
-    directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
-});
-
 function scratch() {
-    const directory = mkdtempSync(join(tmpdir(), 'sandbox-support-'));
-    directories.push(directory);
+    const directory = temporaryDirectory('sandbox-support');
     return directory;
 }
 

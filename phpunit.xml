@@ -23,18 +23,11 @@
         </report>
     </coverage>
 
+    <!-- Nothing of app/ is left out: a line nobody runs must lower the figure (LUMN-248). CoverageScopeTest -->
     <source>
         <include>
             <directory>app</directory>
         </include>
-        <exclude>
-            <!-- Controllers: thin orchestrators tested via Feature (HTTP) tests -->
-            <directory>app/Http/Controllers</directory>
-            <!-- Providers: bootstrapping/registration code, not business logic -->
-            <directory>app/Providers</directory>
-            <!-- Models: tested via Feature tests against real DB, not unit tests -->
-            <directory>app/Models</directory>
-        </exclude>
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>

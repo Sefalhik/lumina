@@ -1,0 +1,10 @@
+{
+    "path": ["app", "bootstrap", "database", "public", "resources", "routes", "scripts"],
+    "ignore": ["**/__tests__/**", "**/database/migrations/**", "**/*.svg"],
+    "minTokens": 35,
+    "minLines": 5,
+    "mode": "weak",
+    "similarity": 0.75,
+    "ignorePattern": ["(?m)^use [^;]+;"],
+    "reporters": ["console"]
+}

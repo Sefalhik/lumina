@@ -1,16 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { ACCEPTED_FILE } from '../audit-advisories.js';
 import { actionPins } from '../pinned-actions.js';
-import { read } from './support/repository.js';
+import { inRepository, read } from './support/repository.js';
 
 // The seams between three files that no unit test of the script can see: the workflow names the
 // script it runs and the files that trigger it, by path. Rename one side only and nothing fails —
 // the workflow just stops running, or stops being triggered. See LUMN-73.
-
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
 const WORKFLOW_PATH = '.github/workflows/security-audit.yml';
 const SCRIPT_PATH = 'scripts/audit-advisories.js';

@@ -37,30 +37,24 @@ class I18nTranslate extends Command
     public function handle(): int
     {
         $locales = $this->targetLocales();
-        if ($locales === null || $locales === []) {
-            return $locales === null ? self::FAILURE : self::SUCCESS;
+        if (is_int($locales)) {
+            return $locales;
         }
 
         $plan = $this->translation->plan($locales, (bool) $this->option('force'));
         $this->showPlan($plan);
 
-        if ($this->option('dry-run')) {
-            return $plan->hasErrors() ? self::FAILURE : self::SUCCESS;
-        }
-
-        if ($plan->needsTranslation() && ! $this->consents('Translate these keys?', $plan->keyCount())) {
-            return $this->input->isInteractive() ? self::SUCCESS : self::FAILURE;
+        $stopped = $this->stopsBeforeWriting($plan, 'Translate these keys?');
+        if ($stopped !== null) {
+            return $stopped;
         }
 
         Log::info('i18n:translate started', $this->logContext(__FUNCTION__, 'start', ['target_locales' => $locales, 'key_count' => $plan->keyCount()]));
 
         $succeeded = $this->translation->apply($plan, $this->allTargetLocales(), $this->showTask(...));
-
-        $this->newLine();
-        $succeeded ? $this->info('All translations completed.') : $this->error('Completed with errors: what failed is left to translate.');
         Log::info('i18n:translate completed', $this->logContext(__FUNCTION__, 'complete', ['success' => $succeeded]));
 
-        return $succeeded ? self::SUCCESS : self::FAILURE;
+        return $this->conclude($succeeded, 'All translations completed.');
     }
 
     private function showPlan(TranslationPlan $plan): void

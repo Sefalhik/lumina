@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ import {
     releaseName,
     serve,
 } from './support/site.js';
+import { temporaryDirectory, temporaryDirectoryOfTheFile } from './support/temporary.js';
 
 // scripts/rollback.sh, run for real in a throwaway site holding three releases that were served:
 //
@@ -41,10 +42,8 @@ printf '%s\\x1f%s\\x1f%s\\x1f%s\\n' "$*" "\${PWD##*/}" "$(readlink "$STUB_SITE/c
 `;
 
 let template;
-const sandboxes = [];
-
 beforeAll(() => {
-    template = mkdtempSync(join(tmpdir(), 'rollback-template-'));
+    template = temporaryDirectoryOfTheFile('rollback-template');
     const site = join(template, 'site');
     layOut(site);
     [A, B, C].forEach((name) => {
@@ -64,18 +63,11 @@ beforeAll(() => {
     });
 });
 
-afterAll(() => rmSync(template, { recursive: true, force: true }));
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * @param {{record?: string|null}} [options]  what shared/last-deployment holds; null for no file
  */
 function sandbox({ record = `${EPOCH} ${C} ${B}\n` } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'rollback-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('rollback');
     cpSync(template, root, { recursive: true, verbatimSymlinks: true });
 
     const box = { root, site: join(root, 'site'), bin: join(root, 'bin') };

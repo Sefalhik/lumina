@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 const SCRIPT = fileURLToPath(new URL('../jira-token-check.sh', import.meta.url));
 
@@ -18,12 +18,8 @@ if [[ "$*" == "-u +%s" ]]; then exec ${locate('date')} -u -d 2027-06-01T12:00:00
 exec ${locate('date')} "$@"
 `;
 
-const sandboxes = [];
-afterEach(() => sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-
 function run({ script = SCRIPT, args = ['2027-12-28'], code = 200, silent = '', env = {} } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'jira-token-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('jira-token');
     const [bin, tmp] = ['bin', 'tmp'].map((name) => join(root, name));
     mkdirSync(tmp);
     fillPath(bin, { real: ['bash', 'jq', 'mktemp', 'rm'], standins: { curl: CURL, date: DATE } });
@@ -112,8 +108,7 @@ describe('jira-token-check.sh', () => {
     });
 
     it('fails when what it shares with the other scripts is gone, rather than find nothing to say', () => {
-        const alone = mkdtempSync(join(tmpdir(), 'jira-token-alone-'));
-        sandboxes.push(alone);
+        const alone = temporaryDirectory('jira-token-alone');
         copyFileSync(SCRIPT, join(alone, 'jira-token-check.sh'));
         const result = run({ script: join(alone, 'jira-token-check.sh') });
 

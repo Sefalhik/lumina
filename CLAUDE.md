@@ -62,10 +62,11 @@ php artisan test                # Full PHPUnit suite (no coverage)
 composer test:coverage          # Unit + Feature suites + PCOV coverage report + 80% minimum threshold
 npm run test:unit:run           # Vitest unit suite (no coverage)
 npm run test:e2e                # Playwright end-to-end suite
-npm run check:full              # ESLint + Stylelint + Rector + Pint + PHPStan + PHPUnit + Vitest + Playwright (~50s)
+npm run check:full              # ESLint + Stylelint + copies + Rector + Pint + PHPStan + PHPUnit + Vitest + Playwright (~50s)
 composer rector                 # Rector rewrites what PHP/Laravel deprecate — then Pint; rector:check only checks
 npm run lint:js                 # ESLint (lint:js:fix to fix) — resources/js, scripts, and how tests/e2e waits
 npm run lint:scss               # Stylelint (lint:fix to fix) — SCSS
+npm run lint:copies             # jscpd — refuses code written twice; the known copies are listed, and only shrink
 npm run format                  # Prettier — SCSS, Vue, JS
 npm run dev                     # Vite HMR dev server
 npm run build                   # Production asset build
@@ -101,6 +102,17 @@ Blade renders the pages, for SEO; Vue 3 **islands** add the interaction, each wi
 controller, a model or a component. The rules [backend](docs/rules/backend.md) and
 [frontend](docs/rules/frontend.md) load with the code they govern; the map of the repository is
 [Key directories](docs/architecture.md#key-directories).
+
+## Nothing is written twice
+Duplicated logic is duplicated bugs: corrected in one place, the defect lives on in the other. It holds for
+the whole repository, tests, scripts and views included (LUMN-248).
+
+- **Before writing** a rule, a query, a check, a helper: look for the one that exists.
+- **Before saying "ready"**: take each function, helper and constant the diff adds, search the repository for
+  its twin — by what it does, not by its name — and say in the pull request that it was done.
+- **A copy met on the way**: regroup it when the task touches it, report it otherwise.
+- `npm run lint:copies` refuses a new copy. It misses logic rewritten another way and does not look at tests:
+  [The forms a copy takes](docs/quality/copies.md#the-forms-a-copy-takes).
 
 ## Branch protection and merge policy
 See `docs/git-workflow.md` before changing the ruleset, re-keying a pull request, or diagnosing a blocked merge.

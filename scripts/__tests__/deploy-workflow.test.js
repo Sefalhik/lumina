@@ -1,17 +1,15 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { actionPins } from '../pinned-actions.js';
-import { eventsOf, jobLimits, jobOf } from './support/repository.js';
+import { eventsOf, inRepository, jobLimits, jobOf } from './support/repository.js';
 import { JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 // .github/workflows/deploy.yml holds the one credential that reaches a server. Two kinds of test:
 // what the file declares, read as text; and what its step does, by running the very script the
 // file contains against a stand-in for ssh. See LUMN-50, and LUMN-53 for what follows a deployment.
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const WORKFLOWS = '.github/workflows';
 const WORKFLOW = readFileSync(inRepository(`${WORKFLOWS}/deploy.yml`), 'utf8');
 
@@ -60,12 +58,6 @@ const RM = `${JOURNAL}
 exec ${locate('rm')} "$@"
 `;
 
-const sandboxes = [];
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * Runs the step the way the runner does, with `ssh` replaced.
  *
@@ -73,8 +65,7 @@ afterEach(() => {
  * @param {{sshExit?: number, flags?: string[]}} [options]
  */
 function runStep(overrides = {}, { sshExit = 0, flags = ['-e'] } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'deploy-workflow-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('deploy-workflow');
     const box = { bin: join(root, 'bin'), runnerTemp: join(root, 'runner-temp'), log: join(root, 'calls.log') };
     mkdirSync(box.runnerTemp);
     fillPath(box.bin, { real: ['bash', 'stat'], standins: { ssh: SSH, rm: RM } });
@@ -428,8 +419,7 @@ describe('deploy.yml — what follows a deployment', () => {
 describe('deploy.yml — the probes', () => {
     /** Runs the step the way the runner does, with `php` replaced. */
     function probe(exit) {
-        const root = mkdtempSync(join(tmpdir(), 'deploy-probe-'));
-        sandboxes.push(root);
+        const root = temporaryDirectory('deploy-probe');
         const bin = join(root, 'bin');
         const php = `${JOURNAL}\nprintf 'Smoke test\\n  %s The site answers\\n' "$STUB_EXIT"\nexit "$STUB_EXIT"\n`;
         fillPath(bin, { real: ['bash', 'cat', 'tee'], standins: { php } });

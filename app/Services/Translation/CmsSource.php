@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * One CMS record and its French: what `cms:translate` translates. Its id names it in the registry
  * — `cms_HomepageContent_1` — as `php:nav` names a file.
  */
-final readonly class CmsSource
+final readonly class CmsSource implements FrenchSource
 {
     /**
      * @param  array<string, string>  $strings  the French of every translatable field
@@ -21,6 +21,12 @@ final readonly class CmsSource
         public string $id,
         public array $strings,
     ) {}
+
+    /** The author's prose, in no syntax of its own. */
+    public function textFormat(): TextFormat
+    {
+        return TextFormat::Plain;
+    }
 
     public function label(): string
     {

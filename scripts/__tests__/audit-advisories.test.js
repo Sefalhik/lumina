@@ -1,19 +1,17 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     cpSync,
     existsSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     readdirSync,
     rmSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -33,6 +31,7 @@ import {
     spawnIn,
     validateAccepted,
 } from '../audit-advisories.js';
+import { temporaryDirectory } from './support/temporary.js';
 
 const REPOSITORY = fileURLToPath(new URL('../..', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../audit-advisories.js', import.meta.url));
@@ -761,11 +760,7 @@ describe('with a project on disk', () => {
         writeFileSync(join(root, ACCEPTED_FILE), typeof accepted === 'string' ? accepted : JSON.stringify(accepted));
 
     beforeEach(() => {
-        root = mkdtempSync(join(tmpdir(), 'audit-advisories-'));
-    });
-
-    afterEach(() => {
-        rmSync(root, { recursive: true, force: true });
+        root = temporaryDirectory('audit-advisories');
     });
 
     describe('loadAccepted', () => {

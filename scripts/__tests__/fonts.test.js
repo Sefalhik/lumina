@@ -1,15 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+import { inRepository, read } from './support/repository.js';
 
 // The site serves its own fonts from Fontsource packages (LUMN-102). What the browser renders is
 // proven by tests/e2e/fonts.spec.js; this proves the seams it relies on, where a mistake fails
 // silently: a family the stylesheets name that no imported package declares renders in the
 // fallback font, and nothing says so. It lives here rather than in PHPUnit because it reads
 // node_modules, which only the JS job of CI installs.
-const inRepository = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
-const read = (path) => readFileSync(inRepository(path), 'utf8');
 
 /**
  * The generic families of CSS Fonts 4, and the keywords a font-family may hold. A generic is always

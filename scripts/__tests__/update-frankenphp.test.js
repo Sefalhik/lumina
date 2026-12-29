@@ -1,23 +1,21 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
     chmodSync,
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     readdirSync,
-    rmSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASH, isExecutable, locate, runSandboxed } from './support/sandbox.js';
 import { stripVTControlCharacters as plain } from 'node:util';
+import { temporaryDirectory } from './support/temporary.js';
 
 // The real script is run, never a copy of its logic — in a directory that holds a stand-in for
 // ./frankenphp, with a PATH that contains nothing but what the test put there: the real tools the
@@ -126,12 +124,6 @@ exec ${SHA256SUM} -- "$3"
 `,
 };
 
-const sandboxes = [];
-
-afterEach(() => {
-    sandboxes.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-});
-
 /**
  * Builds a project directory, its PATH and its temporary directory.
  *
@@ -144,8 +136,7 @@ function sandbox({
     phpVersion = '8.5\n',
     hashTools = HASH_TOOLS,
 } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'update-frankenphp-'));
-    sandboxes.push(root);
+    const root = temporaryDirectory('update-frankenphp');
     const box = {
         project: join(root, 'project'),
         bin: join(root, 'bin'),
@@ -1387,8 +1378,7 @@ describe('update-frankenphp.sh — run from a UTF-8 locale', () => {
 // the harness asking for it again, so this test makes one, whatever machine it runs on.
 describe('update-frankenphp.sh — the machine its tests run on', () => {
     it('needs no shasum: the tests run where the machine has only sha256sum', () => {
-        const host = mkdtempSync(join(tmpdir(), 'update-frankenphp-host-'));
-        sandboxes.push(host);
+        const host = temporaryDirectory('update-frankenphp-host');
         [...REAL_TOOLS, 'sha256sum'].forEach((tool) => symlinkSync(locate(tool), join(host, tool)));
 
         vi.stubEnv('PATH', host);
