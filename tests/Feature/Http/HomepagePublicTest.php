@@ -6,6 +6,7 @@ namespace Tests\Feature\Http;
 
 use App\Models\HomepageContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class HomepagePublicTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     /** @param array<string, array<string, string>> $fields */
     private function content(array $fields): HomepageContent
@@ -89,6 +90,16 @@ class HomepagePublicTest extends TestCase
         $this->content(['tagline' => ['fr' => 'ACCROCHE-FR-SEULE']]);
 
         $this->get('/sv/')->assertOk()->assertSee('ACCROCHE-FR-SEULE');
+    }
+
+    public function test_the_subtitle_draws_its_strokes_and_says_a_pause(): void
+    {
+        $this->content(['subtitle' => ['fr' => 'METIER // DOMAINE']]);
+
+        $page = $this->read($this->get('/fr/')->assertOk()->getContent());
+
+        $this->assertSame(['METIER, // DOMAINE'], $this->texts($page, 'h1 + h2'));
+        $this->assertSame(['METIER, DOMAINE'], $this->texts($this->withoutDecoration($page), 'h1 + h2'));
     }
 
     public function test_admin_supplied_tagline_and_subtitle_are_escaped(): void

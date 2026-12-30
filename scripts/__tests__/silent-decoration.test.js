@@ -1,0 +1,124 @@
+import { globSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { symbolsIn, textsSaid } from '../../tests/e2e/helpers/spoken.js';
+
+/**
+ * The judgement of tests/e2e/spoken-text.spec.js (LUMN-253), then the same judgement on what no browser test opens: the
+ * pages of the second factor, a refused form, the twenty-three other languages, a theme's rule not used yet.
+ */
+
+describe('a symbol', () => {
+    it.each(['⬡', '◈', '›', '‹', '█', '✦', '✗', '→', '•', '|', '_', '*', '=', '<', '🌧', '//', '::'])(
+        '%s is one',
+        (symbol) => {
+            expect(symbolsIn(`Avant ${symbol} après`)).toEqual([symbol]);
+        },
+    );
+
+    it.each([
+        ['a French sentence', 'L’« été » : 15 °C, 100 %… « déjà » (n° 3) — vraiment ?!'],
+        ['another alphabet', 'Работя там, където сигналът… Ελληνικά; „Zażółć”'],
+        ['the names of tools', 'C++, C#, PHPUnit / Vitest & CI/CD'],
+        ['an address and a year', 'contact@example.test © 2026'],
+        ['an accent written apart', 'e\u0301'],
+    ])('%s holds none', (_, text) => {
+        expect(symbolsIn(text)).toEqual([]);
+    });
+
+    it('is reported each time it comes', () => {
+        expect(symbolsIn('⬡ un ⬡ deux ◈')).toEqual(['⬡', '⬡', '◈']);
+    });
+});
+
+describe('what a page says', () => {
+    it('is every text and every name, in order', () => {
+        const page = {
+            role: 'region',
+            name: 'Compétences',
+            children: [
+                'libre',
+                { role: 'paragraph', text: 'Backend' },
+                { role: 'list', children: [{ role: 'listitem', text: 'PHP' }] },
+            ],
+        };
+
+        expect(textsSaid(page)).toEqual(['Compétences', 'libre', 'Backend', 'PHP']);
+    });
+
+    it.each(['button', 'checkbox', 'heading', 'link'])('is the name of a %s, not what is drawn in it', (role) => {
+        expect(textsSaid({ role, name: 'Retirer', text: '✗', children: ['✗'] })).toEqual(['Retirer']);
+    });
+
+    it('is what a button draws, when it has no name', () => {
+        expect(textsSaid({ role: 'button', text: '✗' })).toEqual(['✗']);
+    });
+
+    it('leaves out a sign to choose, a word of code and what was typed, but not the name of the field', () => {
+        expect(textsSaid({ role: 'option', name: '⬡ Hexagone' })).toEqual([]);
+        expect(textsSaid({ role: 'code', text: 'boot_sequence_played' })).toEqual([]);
+        expect(textsSaid({ role: 'textbox', name: '› Lien', text: 'https://example.test' })).toEqual(['› Lien']);
+    });
+});
+
+/** The words a Blade view writes itself: without its comments, its hidden decoration, its code and its tags. */
+const wordsOf = (view) =>
+    view
+        .replace(/\{\{--.*?--\}\}/gs, ' ')
+        .replace(/<(script|style|title)\b.*?<\/\1>/gs, ' ')
+        .replace(/<x-decor\b[^>]*>.*?<\/x-decor>/gs, ' ')
+        .replace(/@php\b.*?@endphp/gs, ' ')
+        .replace(/\{\{.*?\}\}|\{!!.*?!!\}/gs, ' ')
+        .replace(/@\w+\s*(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/g, ' ')
+        .replace(/<!?\/?[a-z](?:"[^"]*"|[^">])*>/gis, ' ');
+
+/** The values of a language file. The sign of a skill is left out: it is stored apart, and the view hides it. */
+const valuesOf = (file) =>
+    [...file.replace(/'icon' => '[^']*'/g, '').matchAll(/=>\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")/g)].map(
+        ([, single, double]) => (single ?? double).replaceAll('\\', ''),
+    );
+
+const leavesOf = (texts) => (typeof texts === 'string' ? [texts] : Object.values(texts).flatMap(leavesOf));
+
+/** The texts of the islands, without the name of what fills them. The boot sequence is hidden as a whole. */
+const islandTexts = (file) =>
+    Object.entries(JSON.parse(file))
+        .filter(([part]) => part !== 'boot')
+        .flatMap(([, texts]) => leavesOf(texts))
+        .map((text) => text.replace(/\{\w+\}/g, ''));
+
+/** What each file of a kind writes that would be said, as « file: symbol ». */
+const heardIn = (files, textsOf) =>
+    files.flatMap((file) =>
+        textsOf(readFileSync(file, 'utf8'))
+            .flatMap(symbolsIn)
+            .map((symbol) => `${file}: ${symbol}`),
+    );
+
+describe('no decoration is written where it would be said', () => {
+    it('in a view: it goes in <x-decor>', () => {
+        const views = globSync('resources/views/**/*.blade.php').filter(
+            (view) => !view.endsWith('components/brand.blade.php'),
+        );
+
+        expect(views.length).toBeGreaterThan(30);
+        expect(heardIn(views, (view) => [wordsOf(view)])).toEqual([]);
+    });
+
+    it('in a translation, of any language: the view adds it', () => {
+        const languages = globSync('lang/*/*.php');
+        const islands = globSync('resources/js/i18n/*.json');
+
+        expect(languages.length).toBeGreaterThanOrEqual(24);
+        expect(islands).toHaveLength(24);
+        expect(heardIn(languages, valuesOf)).toEqual([]);
+        expect(heardIn(islands, islandTexts)).toEqual([]);
+    });
+
+    it('in a stylesheet, without the empty text that silences it', () => {
+        const sheets = globSync('resources/css/**/*.scss');
+        const added = (sheet) => [...sheet.matchAll(/content:\s*'([^']*)'(?!\s*\/)/g)].map(([, text]) => text);
+
+        expect(sheets.length).toBeGreaterThan(3);
+        expect(heardIn(sheets, added)).toEqual([]);
+    });
+});

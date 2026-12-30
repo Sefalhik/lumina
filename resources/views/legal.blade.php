@@ -12,7 +12,7 @@
 
     <header class="console-panel">
         <p class="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-base-content/70">
-            <span class="text-primary" aria-hidden="true">//</span> {{ __('legal.kicker') }}
+            <x-decor class="text-primary">//</x-decor> {{ __('legal.kicker') }}
         </p>
         <h1 class="font-display text-3xl font-bold leading-tight tracking-tight text-base-content [overflow-wrap:anywhere] md:text-5xl">
             {{ __('legal.title') }}
@@ -126,7 +126,7 @@
                             <code data-stored="{{ $item['kind'] }}" class="font-mono text-base font-bold text-primary [overflow-wrap:anywhere]">{{ $item['name'] }}</code>
                             <p class="mt-2 font-body text-base leading-relaxed text-base-content/90">{{ __("legal.browser.{$item['purpose']}") }}</p>
                             <p class="mt-3 font-mono text-sm text-base-content/70">
-                                {{ __("legal.browser_kind.{$item['kind']}") }} <span class="text-primary" aria-hidden="true">·</span>
+                                {{ __("legal.browser_kind.{$item['kind']}") }} <x-decor class="text-primary">·</x-decor>
                                 {{ __("legal.browser_lifetime.{$item['kind']}", $notice['records']['session']) }}
                             </p>
                         </li>

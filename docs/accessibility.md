@@ -189,13 +189,17 @@ the intrusion replaces in Sprawl. Its pause had never worked: an `animation-play
 before the `animation` shorthand is reset by it, and the labels glitched all the time. **Write
 `paused` inside the shorthand.**
 
+## Decorative elements — drawn, never said
 
-## Decorative elements — axe-core exemption
+A screen reader names what it meets: « ⬡ Backend » is heard « white hexagon, Backend ». Nearly every line of the site
+began that way (LUMN-253), and axe had nothing to say.
 
-When an element is purely aesthetic (no semantic content, `select-none`, not meaningful for AT) and its color cannot reach 4.5:1 regardless of opacity, apply both:
-- `aria-hidden="true"` — removes the element from the accessibility tree (correct for screen readers)
-- `data-a11y-role="decorative"` — tells the `axeCheck()` helper to skip the element
+- **In a view, a symbol goes in `<x-decor>`**, never bare. It sets `aria-hidden="true"`, for the screen reader, and
+  `data-a11y-role="decorative"`, for `axeCheck()`: axe judges the contrast of a hidden element all the same, and WCAG
+  1.4.3 exempts decoration. A component of Vue writes both.
+- **Never in a translation**: the view adds it. **In a stylesheet**, silence it: `content: '█' / ''`.
+- **Hiding a separator glues its two words**: write what is said in its place in a `sr-only`, as `<x-brand>` does.
+- A sign with a meaning is not decoration: name it.
 
-**Important**: `aria-hidden` alone does **not** suppress axe-core's color-contrast check — axe-core scans visually rendered elements regardless of AT visibility. The `.exclude('[data-a11y-role="decorative"]')` call in `accessibility.spec.js` is what actually removes the element from the scan, aligned with the WCAG 1.4.3 exception for incidental/decorative text.
-
-Example: the `> LIST_` terminal-style header in `SkillsEditor.vue` — pure aesthetic decoration, uses `text-secondary` which cannot reach 4.5:1 in any theme at any opacity.
+`spoken-text.spec.js` listens to the pages and refuses whatever is neither a letter, a figure nor a punctuation mark,
+without a list; `silent-decoration.test.js` reads the views, translations and styles no test opens.

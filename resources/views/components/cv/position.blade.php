@@ -7,7 +7,7 @@
         <div class="min-w-0">
             <h3 id="{{ $item['slug'] }}-title" lang="en" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>
             <p class="mt-2 font-mono text-sm text-base-content/85">
-                {{ $item['employer'] }}@if ($item['location']) <span aria-hidden="true">·</span> {{ $item['location'] }}@endif
+                {{ $item['employer'] }}@if ($item['location']) <x-decor>·</x-decor> {{ $item['location'] }}@endif
             </p>
         </div>
         <div class="font-mono">

@@ -12,7 +12,7 @@
     <div class="max-w-3xl console-panel console-panel-hero">
 
         <p class="text-secondary text-sm tracking-[0.3em] uppercase mb-6 font-pixel">
-            <span class="text-primary opacity-60" aria-hidden="true">//</span>
+            <x-decor class="text-primary opacity-60">//</x-decor>
             <span class="cursor-blink"> {{ $content?->getTranslation('tagline', app()->getLocale(), true) ?? __('home.fallback_tagline') }}</span>
         </p>
 
@@ -22,7 +22,10 @@
         </h1>
 
         <h2 class="font-display text-base md:text-xl text-primary neon-pulse-slow tracking-widest uppercase mb-10">
-            {{ $content?->getTranslation('subtitle', app()->getLocale(), true) ?? __('home.fallback_subtitle') }}
+            {{-- Each // of the text is drawn, and said as a pause (LUMN-253). --}}
+            @foreach ($subtitle as $part)
+            {{ $part }}@unless ($loop->last)<span class="sr-only">,</span> <x-decor>//</x-decor>@endunless
+            @endforeach
         </h2>
 
         {{-- The hook only. The rest of the bio lives in its own section below,
@@ -68,7 +71,7 @@
 <section class="container mx-auto px-4 py-20 console-panel" aria-labelledby="about-heading">
     <h2 id="about-heading"
         class="font-display text-xs tracking-[0.4em] uppercase text-primary mb-10">
-        <span class="text-primary glow-primary" aria-hidden="true">›</span> {{ __('home.about_heading') }}
+        <x-decor class="text-primary glow-primary">›</x-decor> {{ __('home.about_heading') }}
     </h2>
 
     <div class="max-w-2xl space-y-6">
@@ -87,7 +90,7 @@
 <section class="container mx-auto px-4 py-20 console-panel" aria-labelledby="skills-heading">
     <h2 id="skills-heading"
         class="font-display text-xs tracking-[0.4em] uppercase text-primary mb-10">
-        <span class="text-primary glow-primary" aria-hidden="true">›</span> {{ __('home.skills_heading') }}
+        <x-decor class="text-primary glow-primary">›</x-decor> {{ __('home.skills_heading') }}
     </h2>
 
     @if ($skills !== [])
@@ -97,7 +100,7 @@
                     hover:border-primary/60 hover:glow-box
                     transition-all duration-300 group">
             <p class="text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-3 font-mono">
-                {{ $category['icon'] }} {{ $category['name'] }}
+                <x-decor>{{ $category['icon'] }}</x-decor> {{ $category['name'] }}
             </p>
             <div class="flex flex-wrap gap-2">
                 @foreach ($category['techs'] as $tech)
@@ -120,7 +123,7 @@
                 {{ $item['category'] }}
             </p>
             <p class="font-display text-sm text-primary group-hover:glow-primary transition-all">
-                {{ $item['icon'] }} {{ $item['tech'] }}
+                <x-decor>{{ $item['icon'] }}</x-decor> {{ $item['tech'] }}
             </p>
         </div>
         @endforeach

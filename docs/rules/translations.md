@@ -14,6 +14,7 @@ paths:
 
 - Write French first, and only French: `lang/fr/`, `resources/js/i18n/fr.json`, the French value of a
   translatable column. The other 23 languages are produced from it.
+- Put no symbol of decoration in a text: a screen reader says it. The view adds it, with `<x-decor>`.
 - Never edit another language by hand to add a key: run `php artisan i18n:translate`, which
   translates what is missing or whose French changed, with the repository as the reference. It shows
   the cost and asks once; outside a terminal it needs `--yes`.

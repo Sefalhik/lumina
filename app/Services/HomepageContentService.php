@@ -6,7 +6,8 @@ namespace App\Services;
 
 /**
  * Splits the homepage bio into the hook the hero shows and the prose that
- * follows it, and reads the skills out of their JSON text.
+ * follows it, cuts the subtitle where it pauses, and reads the skills out of
+ * their JSON text.
  *
  * The first exists because the two have different jobs. The hero has to fit identity,
  * hook and call to action above the fold; the biography has to be allowed to
@@ -54,6 +55,19 @@ class HomepageContentService
             'lead' => array_shift($paragraphs),
             'body' => $paragraphs,
         ];
+    }
+
+    /**
+     * What the subtitle says, cut at each `//` that stands on its own (LUMN-253): the eye sees the two
+     * strokes, the ear a pause. Those of an address, « https://… », are part of its word and stay in it.
+     *
+     * A part can be empty — a text that opens or ends on `//` — so that the page still draws every stroke typed.
+     *
+     * @return non-empty-list<string>
+     */
+    public function subtitle(string $subtitle): array
+    {
+        return array_map(mb_trim(...), preg_split('~(?<!\S)//(?!\S)~u', $subtitle) ?: [$subtitle]);
     }
 
     /**

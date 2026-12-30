@@ -4,7 +4,7 @@ return [
     // Layout
     'title_default' => 'Admin',
     'brand_suffix' => 'Admin',
-    'view_site' => '‹ Voir le site',
+    'view_site' => 'Voir le site',
     'logout' => 'Déconnexion',
 
     // Dashboard view
@@ -55,10 +55,10 @@ return [
 
     // Dashboard status cards
     'card_status_label' => 'Statut',
-    'card_status_value' => '◈ Système en ligne',
+    'card_status_value' => 'Système en ligne',
     'card_operator_label' => 'Opérateur',
     'card_security_label' => 'Sécurité',
-    'card_security_value' => '◈ 2FA actif',
+    'card_security_value' => '2FA actif',
 
     // Experiences — CV professional timeline
     'experience_nav' => 'Parcours professionnel',
