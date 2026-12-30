@@ -2,7 +2,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { eventsOf, inRepository, jobOf, read, renovateConfig, workflows, yamlUnder } from './support/repository.js';
+import {
+    eventsOf,
+    inRepository,
+    jobOf,
+    read,
+    renovateConfig,
+    stepScriptOf,
+    workflows,
+    yamlUnder,
+} from './support/repository.js';
 import { temporaryDirectory } from './support/temporary.js';
 
 describe('inRepository', () => {
@@ -101,5 +110,40 @@ describe('the repository it reads', () => {
         expect(read('composer.json')).toContain('"laravel/framework"');
         expect(workflows().map(([name]) => name)).toContain('ci.yml');
         expect(renovateConfig().timezone).toBe('Europe/Paris');
+    });
+});
+
+describe('stepScriptOf', () => {
+    const workflow = [
+        '    steps:',
+        '      - name: First',
+        '        env:',
+        '          A: b',
+        '        run: |',
+        '          one',
+        '',
+        '          if two; then',
+        '            three',
+        '          fi',
+        '      - name: One line',
+        '        run: four',
+        '      - name: Last',
+        '        run: |',
+        '          five',
+    ].join('\n');
+
+    it('gives the block of a step without its indentation, and nothing of the next step', () => {
+        expect(stepScriptOf(workflow, 'First')).toBe('one\n\nif two; then\n  three\nfi');
+        expect(stepScriptOf(workflow, 'Last')).toBe('five');
+    });
+
+    it('never takes the block of another step for that of one that has none', () => {
+        expect(() => stepScriptOf(workflow, 'One line')).toThrow('The step "One line" has no `run: |`.');
+        expect(() => stepScriptOf('      - name: Alone', 'Alone')).toThrow('The step "Alone" has no `run: |`.');
+    });
+
+    it('refuses a step that is not there, and a name two steps bear', () => {
+        expect(() => stepScriptOf(workflow, 'Fir')).toThrow('0 steps "Fir" in this workflow, not one.');
+        expect(() => stepScriptOf(`${workflow}\n${workflow}`, 'Last')).toThrow('2 steps "Last"');
     });
 });

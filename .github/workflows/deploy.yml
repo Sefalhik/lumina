@@ -1,4 +1,5 @@
 name: Deploy
+run-name: Deploy — ${{ inputs.request }}
 
 # Asks the preproduction server to do one of the three things its gate accepts (LUMN-50, LUMN-51):
 # report its PHP version, deploy the commit this workflow runs from, or undo the deployment of that
@@ -160,20 +161,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
           SMOKE_BASIC_USER: ${{ secrets.SMOKE_BASIC_USER }}
           SMOKE_BASIC_PASSWORD: ${{ secrets.SMOKE_BASIC_PASSWORD }}
-        run: |
-          set -euo pipefail
-
-          status=0
-          php artisan deploy:smoke --url=https://preprod.cardascia-it.org --expect-release="$RELEASE_SHA" |
-            tee "${RUNNER_TEMP}/probes.txt" || status=$?
-          {
-            echo '### Probes — preprod'
-            echo
-            echo '```text'
-            cat "${RUNNER_TEMP}/probes.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+        run: bash scripts/probe-site.sh preprod https://preprod.cardascia-it.org "$RELEASE_SHA"
 
   # Whatever was deployed and not seen to work does not stay: red probes, and probes that could not run or
   # were stopped, all the same. The run is red already.

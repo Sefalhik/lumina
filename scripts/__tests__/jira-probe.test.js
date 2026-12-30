@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
+import { JIRA_CLOUD, unlikeJira } from './support/jira-cloud.js';
 import { read } from './support/repository.js';
 import { temporaryDirectory } from './support/temporary.js';
 
@@ -18,7 +19,7 @@ const CURL = `${JOURNAL}
 ${CURL_REQUEST}
 state="$STUB_DIR/state.json"
 # Usage: answer <code> <jq filter> — what is read from the state.
-answer() { jq "$2" "$state" > "$out"; code=$1; }
+answer() { jq --argjson asked "\${data:-null}" "$2" "$state" > "$out"; code=$1; }
 # Usage: change <code> <jq filter> — what is written into it, unless this JIRA only pretends.
 change() {
   if [[ "$STUB_PRETENDS" != "$step" ]]; then
@@ -41,6 +42,12 @@ case "$method $path" in
   "POST /version") step=create; change 201 '.versions += [{id: "555", archived: false, released: false} + $data]'
     answer 201 '.versions[-1]' ;;
   "PUT /version/"*) step=version-write; change 200 "(.versions[] | select(.id == \\"\${path##*/}\\")) += \\$data" ;;
+  "GET /version/"*/unresolvedIssueCount) step=count; printf . >> "$STUB_DIR/counts"
+    if (( $(wc -c < "$STUB_DIR/counts") <= STUB_LATE )); then answer 200 '{issuesCount: 0, issuesUnresolvedCount: 0}'
+    else answer 200 '{issuesCount: (.fixVersions | length), issuesUnresolvedCount: 0}'; fi ;;
+  "POST /issue/bulkfetch") step=fetch
+    answer 200 'if ($asked.issueIdsOrKeys | index("LUMN-167")) and ($asked.fields | index("fixVersions"))
+      then {issues: [{key: "LUMN-167", fields: {fixVersions}}]} else {issues: []} end' ;;
   "GET /version/"*) step=version-read; answer 200 ".versions[] | select(.id == \\"\${path##*/}\\")" ;;
   "PUT /issue/LUMN-167") step=attach; [[ "$data" == *'[]'* ]] && step=detach; change 204 '.fixVersions = $data.fields.fixVersions' ;;
   "GET /issue/LUMN-167?fields=fixVersions") step=attached; answer 200 '{fields: {fixVersions}}' ;;
@@ -52,12 +59,22 @@ esac
 [[ "$STUB_SILENT" == "$step" ]] && exit 28
 if [[ "$STUB_FORCED" == "$step="* ]]; then code="\${STUB_FORCED#*=}"; fi
 if [[ "$STUB_GARBLED" == "$step" ]]; then printf '<html>' > "$out"; fi
+if [[ -f "$STUB_DIR/answer-$step" ]]; then printf '%s' "$(< "$STUB_DIR/answer-$step")" > "$out"; fi
 printf '%s' "$code"
 `;
 
+// In Paris, or not at all: the day released-issues.sh writes too.
+const TODAY = '2027-01-02';
+const DATE = `${JOURNAL}
+[[ "$TZ $*" == 'Europe/Paris +%F' ]] && printf '${TODAY}\\n'
+`;
+
+// Nobody waits: that it was asked to is in the journal.
+const SLEEP = `${JOURNAL}\n`;
+
 const probeVersion = (changes = {}) => ({ id: '41', name: VERSION, archived: true, released: false, ...changes });
 
-/** Runs the probe against a JIRA in the state given, that misbehaves the way the test says. */
+/** Runs the probe against a JIRA in the state given, that misbehaves the way the test says; `answers`, by step. */
 function run({
     state = {},
     pretends = '',
@@ -65,13 +82,18 @@ function run({
     silent = '',
     forced = '',
     garbled = '',
+    answers = {},
+    late = 0,
     env = {},
 } = {}) {
     const root = temporaryDirectory('jira-probe');
     const [bin, stub, tmp] = ['bin', 'stub', 'tmp'].map((name) => join(root, name));
     mkdirSync(stub);
     mkdirSync(tmp);
-    fillPath(bin, { real: ['bash', 'jq', 'mktemp', 'rm', 'cp'], standins: { curl: CURL } });
+    fillPath(bin, {
+        real: ['bash', 'jq', 'mktemp', 'rm', 'cp', 'wc'],
+        standins: { curl: CURL, date: DATE, sleep: SLEEP },
+    });
     const start = {
         status: BACKLOG,
         account: 'Lumina Pipeline',
@@ -88,6 +110,9 @@ function run({
         ...state,
     };
     writeFileSync(join(stub, 'state.json'), JSON.stringify(start));
+    Object.entries(answers).forEach(([step, body]) =>
+        writeFileSync(join(stub, `answer-${step}`), JSON.stringify(body)),
+    );
 
     const result = runSandboxed(join(bin, 'bash'), [SCRIPT], {
         encoding: 'utf8',
@@ -101,6 +126,7 @@ function run({
             STUB_SILENT: silent,
             STUB_FORCED: forced,
             STUB_GARBLED: garbled,
+            STUB_LATE: String(late),
             JIRA_EMAIL: 'pipeline@example.org',
             JIRA_API_TOKEN: 'token-123',
             ...env,
@@ -110,6 +136,7 @@ function run({
         ...result,
         output: `${result.stdout}${result.stderr}`,
         requests: callsIn(join(root, 'calls.log')).filter(([tool]) => tool === 'curl'),
+        waits: callsIn(join(root, 'calls.log')).filter(([tool]) => tool === 'sleep'),
         state: JSON.parse(readFileSync(join(stub, 'state.json'), 'utf8')),
         leftovers: readdirSync(tmp),
     };
@@ -137,9 +164,10 @@ describe('jira-probe.sh — a token that does what it should', () => {
                 '✓ signed « Lumina Pipeline ».',
                 '✓ version open.',
                 '✓ LUMN-167 attached to it.',
+                '✓ LUMN-167 found in it, and counted after 0 second(s).',
                 '✓ LUMN-167 detached from it.',
                 '✓ version renamed.',
-                '✓ version published.',
+                `✓ version released, on ${TODAY}.`,
                 '✓ refused, as it should be: delete an issue (HTTP 401).',
                 '✓ refused, as it should be: delete a version (HTTP 401).',
                 '✓ refused, as it should be: change the project (HTTP 401).',
@@ -158,7 +186,7 @@ describe('jira-probe.sh — a token that does what it should', () => {
         expect(state.fixVersions).toEqual([]);
         expect(state.versions).toEqual([
             { id: '7', name: '2026.12.0', archived: false, released: true },
-            probeVersion(),
+            probeVersion({ releaseDate: TODAY }),
         ]);
         expect(leftovers).toEqual([]);
     });
@@ -176,6 +204,7 @@ describe('jira-probe.sh — a token that does what it should', () => {
                 description: "Version d'essai du pipeline (LUMN-81), ne pas toucher.",
                 archived: true,
                 released: false,
+                releaseDate: TODAY,
             },
         ]);
     });
@@ -193,7 +222,7 @@ describe('jira-probe.sh — a token that does what it should', () => {
         expect(result.status).toBe(0);
         expect(result.stdout).not.toContain('version created');
         expect(result.state).toMatchObject({ status: BACKLOG, fixVersions: [] });
-        expect(result.state.versions.find(({ id }) => id === '41')).toEqual(probeVersion());
+        expect(result.state.versions.find(({ id }) => id === '41')).toEqual(probeVersion({ releaseDate: TODAY }));
     });
 
     it('speaks to the gateway, the only address that takes a token with scopes', () => {
@@ -278,10 +307,83 @@ describe('jira-probe.sh — a JIRA that says yes and does nothing', () => {
 
 describe('jira-probe.sh — a JIRA that changes one thing and not the other', () => {
     it.each([
-        ['released', 'published', {}],
+        ['released', 'released', {}],
+        ['releaseDate', 'released', {}],
         ['archived', 'put away', { versions: [probeVersion({ archived: false })] }],
     ])('is found out as well: %s', (ignores, step, state) => {
         expectFailed(run({ ignores, state }), `the version is as it was: not ${step}.`);
+    });
+});
+
+// What released-issues.sh rests on: JIRA has to count the issues of a version, and give them back by their key.
+describe('jira-probe.sh — a version whose issues cannot be found', () => {
+    it.each([
+        ['fewer', 0],
+        ['more', 2],
+    ])('fails when JIRA counts %s than there are', (_, count) => {
+        const result = run({ answers: { count: { issuesCount: count, issuesUnresolvedCount: 0 } } });
+
+        expectFailed(
+            result,
+            `JIRA counts ${count} issue(s) in the version after 60 seconds, and it holds LUMN-167 alone.`,
+        );
+        // Too many may be late as well as too few: what the run before took away.
+        expect(result.waits).toHaveLength(31);
+    });
+
+    it.each([
+        [1, 2],
+        [3, 6],
+        [30, 60],
+    ])('waits for a count that is late, and says by how much: asked %i time(s) too soon', (late, seconds) => {
+        const result = run({ late });
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain(`✓ LUMN-167 found in it, and counted after ${seconds} second(s).\n`);
+        expect(result.waits).toEqual(Array(late).fill(['sleep', '2']));
+    });
+
+    it('does not wait for ever', () => {
+        expectFailed(run({ late: 31 }), 'JIRA counts 0 issue(s) in the version after 60 seconds');
+    });
+
+    it.each([
+        ['nothing', []],
+        ['the issue out of the version', [{ key: 'LUMN-167', fields: { fixVersions: [{ id: '7' }] } }]],
+    ])('fails when JIRA gives back %s', (_, issues) => {
+        const result = run({ answers: { fetch: { issues } } });
+
+        expectFailed(result, 'LUMN-167 is in the version, and JIRA gives back «  ».');
+    });
+
+    it('fails on an answer that holds no list of issues', () => {
+        expectFailed(run({ answers: { fetch: { issues: null } } }), 'carries no list of issues this script reads.');
+    });
+
+    it('fails on a count that is not a number', () => {
+        expectFailed(
+            run({ answers: { count: { issuesCount: null } } }),
+            'carries no number of issues this script reads.',
+        );
+    });
+
+    it('asks for an issue that does not exist as well: a hundred keys in a row always hold some', () => {
+        const [fetch] = run().requests.filter((call) => call.at(-1).endsWith('/issue/bulkfetch'));
+
+        expect(JSON.parse(fetch[fetch.indexOf('--data') + 1])).toEqual({
+            issueIdsOrKeys: ['LUMN-167', 'LUMN-999999999'],
+            fields: ['status', 'resolution', 'fixVersions'],
+        });
+    });
+});
+
+describe('jira-probe.sh — the JIRA played here', () => {
+    it('is asked, step by step, for answers JIRA Cloud would give', () => {
+        const { state } = run();
+
+        expect(unlikeJira(state.versions[0], JIRA_CLOUD.versions[0])).toEqual([]);
+        expect(unlikeJira(state.versions[1], JIRA_CLOUD.versions[0])).toEqual([]);
+        expect(unlikeJira({ status: BACKLOG }, JIRA_CLOUD.status.fields)).toEqual([]);
     });
 });
 
@@ -295,6 +397,8 @@ describe('jira-probe.sh — a JIRA that refuses, or does not answer', () => {
         'version-read',
         'attach',
         'attached',
+        'count',
+        'fetch',
         'detach',
     ];
 
@@ -337,9 +441,12 @@ describe('jira-probe.sh — a JIRA that refuses, or does not answer', () => {
         },
     );
 
-    it.each(['status', 'history', 'versions', 'attached'])('stops on an answer it cannot read: %s', (step) => {
-        expectFailed(run({ garbled: step }), 'this script reads.');
-    });
+    it.each(['status', 'history', 'versions', 'attached', 'count', 'fetch'])(
+        'stops on an answer it cannot read: %s',
+        (step) => {
+            expectFailed(run({ garbled: step }), 'this script reads.');
+        },
+    );
 
     it.each([
         ['an answer that is not JSON', { garbled: 'create' }],

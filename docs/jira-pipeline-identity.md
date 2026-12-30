@@ -1,6 +1,6 @@
 # The pipeline's identity in JIRA
 
-GitHub writes to JIRA — a pull request opened or merged moves its issue — as a **service account**,
+GitHub writes to JIRA — a pull request opened or merged moves its issue, a deployment and a version theirs — as a **service account**,
 « Lumina Pipeline », never as a person (LUMN-81). Until then it used a personal token, which carried
 everything its owner could do on every Atlassian site, and signed the pipeline's moves with their name:
 the history of an issue could not tell a deployment from a click.
@@ -24,9 +24,12 @@ Granular scopes, chosen from what each call asks for in Atlassian's own descript
 
 | The pipeline… | Scopes |
 |---|---|
-| reads an issue, its status, its history | `read:issue:jira`, `read:issue-meta:jira`, `read:issue-security-level:jira`, `read:issue.vote:jira`, `read:issue.changelog:jira`, `read:status:jira`, `read:user:jira`, `read:avatar:jira`, `read:field-configuration:jira` |
+| reads an issue or a hundred, their status, their history | `read:issue:jira`, `read:issue-meta:jira`, `read:issue-security-level:jira`, `read:issue.vote:jira`, `read:issue.changelog:jira`, `read:status:jira`, `read:user:jira`, `read:avatar:jira`, `read:field-configuration:jira` |
 | moves it, attaches it to a version | `read:issue.transition:jira`, `write:issue:jira`, `write:issue.property:jira` |
-| creates, renames and publishes a version | `read:project-version:jira`, `write:project-version:jira` |
+| creates, renames and publishes a version, counts its issues | `read:project-version:jira`, `write:project-version:jira` |
+
+**No search.** `POST /search/jql` would ask for five more scopes. Asked for by their key, a hundred issues at a time
+(`/issue/bulkfetch`), the issues of a version are found with those above (LUMN-252).
 
 **The four classic scopes would have done, and more**: `write:jira-work` also deletes issues, and
 `manage:jira-project` changes the project's settings. A stolen token here can move issues and rename
@@ -47,7 +50,7 @@ Without the right, JIRA does not say so: it answers 404, as if the version did n
 ## Trying the token without seeing it
 
 `scripts/jira-probe.sh` asks JIRA instead of a person. It moves LUMN-167, an issue nobody works on, there
-and back; takes a version of its own from one end to the other; checks that deleting is refused; and reads
+and back; takes a version of its own from one end to the other, and finds the issue in it; checks that deleting is refused; and reads
 in the history who signed. It leaves everything as it found it.
 
 ```bash
@@ -55,6 +58,13 @@ gh workflow run jira-probe.yml --ref main
 ```
 
 It also runs on the pull requests that change it, or what it calls.
+
+## The JIRA the tests play
+
+No test reaches JIRA: a stand-in for `curl` plays it. **It is held to the real one.**
+`scripts/__tests__/fixtures/jira-cloud-answers.json` keeps answers recorded from JIRA Cloud, refusals included, and
+`unlikeJira()` fails on a stand-in that answers a key or a kind of value JIRA does not. The probe above is the other
+half: it runs the same functions, for real. A new call to JIRA is recorded there first.
 
 ## When the token ends
 

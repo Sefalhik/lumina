@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { actionPins } from '../pinned-actions.js';
-import { eventsOf, inRepository, jobLimits, jobOf } from './support/repository.js';
+import { eventsOf, inRepository, jobLimits, jobOf, stepScriptOf } from './support/repository.js';
 import { JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
 import { temporaryDirectory } from './support/temporary.js';
 
@@ -14,25 +14,7 @@ const WORKFLOWS = '.github/workflows';
 const WORKFLOW = readFileSync(inRepository(`${WORKFLOWS}/deploy.yml`), 'utf8');
 
 const job = (name) => jobOf(WORKFLOW, name);
-
-// The script of a step, as the runner would receive it: the block under its `run: |`, unindented.
-function stepScript(step = 'Ask the server') {
-    const lines = WORKFLOW.split('\n');
-    const named = lines.flatMap((line, index) => (line === `      - name: ${step}` ? [index] : []));
-    expect(named, `deploy.yml is expected to hold one step "${step}"`).toHaveLength(1);
-    const start = lines.findIndex((line, index) => index > named[0] && /^\s*(run: \||- .*)$/.test(line));
-    expect(lines[start], `"${step}" no longer has a \`run: |\``).toMatch(/run: \|$/);
-
-    const indent = lines[start].match(/^\s*/)[0].length + 2;
-    const body = [];
-    for (const line of lines.slice(start + 1)) {
-        if (line.trim() !== '' && line.match(/^\s*/)[0].length < indent) {
-            break;
-        }
-        body.push(line.slice(indent));
-    }
-    return body.join('\n');
-}
+const STEP = stepScriptOf(WORKFLOW, 'Ask the server');
 
 const KEY = '-----BEGIN OPENSSH PRIVATE KEY-----\nNOT-A-REAL-KEY\n-----END OPENSSH PRIVATE KEY-----';
 const KNOWN_HOSTS = 'ssh-example.alwaysdata.net ssh-ed25519 AAAANOTAREALHOSTKEY';
@@ -69,7 +51,7 @@ function runStep(overrides = {}, { sshExit = 0, flags = ['-e'] } = {}) {
     const box = { bin: join(root, 'bin'), runnerTemp: join(root, 'runner-temp'), log: join(root, 'calls.log') };
     mkdirSync(box.runnerTemp);
     fillPath(box.bin, { real: ['bash', 'stat'], standins: { ssh: SSH, rm: RM } });
-    writeFileSync(join(root, 'step.sh'), stepScript());
+    writeFileSync(join(root, 'step.sh'), STEP);
 
     // What the runner does with a step that names no shell: `bash -e {0}`.
     const result = runSandboxed(join(box.bin, 'bash'), [...flags, join(root, 'step.sh')], {
@@ -143,6 +125,7 @@ describe('deploy.yml — what it declares', () => {
 
         expect(outline()).toEqual([
             'name',
+            'run-name',
             'on',
             '  workflow_dispatch',
             '    inputs',
@@ -285,8 +268,12 @@ describe('deploy.yml — what it declares', () => {
         // `${{ … }}` is substituted before the shell starts: inside a script, a value becomes code.
         const expressions = WORKFLOW.split('\n').filter((line) => line.includes('${{'));
 
-        ['Ask the server', 'Probe the site'].forEach((step) => expect(stepScript(step)).not.toContain('${{'));
+        expect(STEP).not.toContain('${{');
+        // The other scripts are one line each: no block to hide a value in.
+        expect(WORKFLOW.match(/^\s*run: \|/gm)).toHaveLength(1);
         expect(expressions.map((line) => line.trim())).toEqual([
+            // The list of the runs then says what each one asked.
+            'run-name: Deploy — ${{ inputs.request }}',
             'REQUEST: ${{ inputs.request }}',
             'RELEASE_SHA: ${{ github.sha }}',
             'DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}',
@@ -303,11 +290,9 @@ describe('deploy.yml — what it declares', () => {
     });
 
     it('never asks the network who the server is, and never traces its commands', () => {
-        const script = stepScript();
-
-        expect(script).not.toMatch(/ssh-keyscan/);
-        expect(script).not.toMatch(/StrictHostKeyChecking=(?!yes\b)/);
-        expect(script).not.toMatch(/set -[a-z]*x|xtrace/);
+        expect(STEP).not.toMatch(/ssh-keyscan/);
+        expect(STEP).not.toMatch(/StrictHostKeyChecking=(?!yes\b)/);
+        expect(STEP).not.toMatch(/set -[a-z]*x|xtrace/);
     });
 
     it('is the only workflow that names the deployment environment or its key', () => {
@@ -316,7 +301,12 @@ describe('deploy.yml — what it declares', () => {
         expect(others).not.toHaveLength(0);
         others.forEach((file) => {
             const workflow = readFileSync(inRepository(`${WORKFLOWS}/${file}`), 'utf8');
-            expect(workflow, file).not.toMatch(/^\s*environment:/m);
+            // production.yml looks at a site, with an environment that holds the password of that site alone.
+            const environments = [...workflow.matchAll(/^\s*environment:(?: (.+)|\n\s*name: (.+))$/gm)].map(
+                ([, inline, named]) => inline ?? named,
+            );
+            expect(environments, file).toEqual(file === 'production.yml' ? ['production-probes'] : []);
+            expect(workflow.match(/^\s*environment:/gm) ?? [], file).toHaveLength(environments.length);
             expect(workflow, file).not.toContain('DEPLOY_SSH');
         });
     });
@@ -411,58 +401,16 @@ describe('deploy.yml — what follows a deployment', () => {
         expect(job('issues')).toMatch(/^ {8}run: bash scripts\/deployed-issues\.sh "\$RELEASE_SHA"$/m);
     });
 
+    it('probes preprod, and expects the commit just deployed', () => {
+        // The script is tested in probe-site.test.js.
+        expect(job('probe')).toMatch(
+            /^ {8}run: bash scripts\/probe-site\.sh preprod https:\/\/preprod\.cardascia-it\.org "\$RELEASE_SHA"$/m,
+        );
+    });
+
     it('installs what the probes need, without the tools of development', () => {
         expect(job('probe')).toMatch(/^ {8}run: composer install --no-dev --no-interaction --prefer-dist$/m);
     });
-});
-
-describe('deploy.yml — the probes', () => {
-    /** Runs the step the way the runner does, with `php` replaced. */
-    function probe(exit) {
-        const root = temporaryDirectory('deploy-probe');
-        const bin = join(root, 'bin');
-        const php = `${JOURNAL}\nprintf 'Smoke test\\n  %s The site answers\\n' "$STUB_EXIT"\nexit "$STUB_EXIT"\n`;
-        fillPath(bin, { real: ['bash', 'cat', 'tee'], standins: { php } });
-        writeFileSync(join(root, 'step.sh'), stepScript('Probe the site'));
-        const result = runSandboxed(join(bin, 'bash'), ['-e', join(root, 'step.sh')], {
-            cwd: root,
-            encoding: 'utf8',
-            env: {
-                PATH: bin,
-                RUNNER_TEMP: root,
-                GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
-                STUB_LOG: join(root, 'calls.log'),
-                STUB_EXIT: String(exit),
-                RELEASE_SHA: SHA,
-            },
-        });
-        return {
-            ...result,
-            summary: readFileSync(join(root, 'summary.md'), 'utf8'),
-            calls: callsIn(join(root, 'calls.log')),
-        };
-    }
-
-    it('look at preprod, and expect the commit just deployed', () => {
-        expect(probe(0).calls).toEqual([
-            ['php', 'artisan', 'deploy:smoke', '--url=https://preprod.cardascia-it.org', `--expect-release=${SHA}`],
-        ]);
-    });
-
-    it.each([0, 1, 2])(
-        'end the job with their own verdict, and leave the report on the page of the run: %i',
-        (exit) => {
-            const result = probe(exit);
-
-            expect(result.status).toBe(exit);
-            expect(result.stdout).toBe(`Smoke test\n  ${exit} The site answers\n`);
-            expect(result.summary).toBe(
-                ['### Probes — preprod', '', '```text', 'Smoke test', `  ${exit} The site answers`, '```', ''].join(
-                    '\n',
-                ),
-            );
-        },
-    );
 });
 
 describe('deploy.yml — what its step does', () => {

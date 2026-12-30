@@ -19,7 +19,7 @@ preprod ──► probe ──► green: issues   the JIRA issues move, then the
 | Job | What it does | What it holds |
 |---|---|---|
 | `preprod` | asks the server to release the commit: [the pipeline's access](pipeline.md#the-pipelines-access-to-the-server) | the SSH key, no action |
-| `probe` | runs [`deploy:smoke`](../smoke-tests/overview.md#running-it) from the outside, on that commit. Its report is on the page of the run | the password of the site, in an environment of its own |
+| `probe` | runs [`deploy:smoke`](../smoke-tests/overview.md#running-it) from the outside, on that commit, through `scripts/probe-site.sh`. Its report is on the page of the run | the password of the site, in an environment of its own |
 | `undo` | asks for the rollback, with the very step that deploys | the SSH key, no action |
 | `issues` | runs `scripts/deployed-issues.sh` | the JIRA token, and the right to write one reference |
 

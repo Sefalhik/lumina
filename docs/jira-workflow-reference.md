@@ -29,7 +29,7 @@ Workflow strict à 9 statuts. Référence des IDs pour les automatisations
 | 4 | Ouvrir PR | En cours → En review | GitHub Actions — `pull_request: opened` |
 | 5 | PR approuvée | En review → PR approuvée | GitHub Actions — PR mergée + CI verte |
 | 6 | Déployer | PR approuvée → En préproduction | GitHub Actions — déployée et vérifiée en préproduction, sondes vertes (LUMN-53) |
-| 7 | Mettre en production | En préproduction → En production | GitHub Actions — version coupée, approuvée, déployée en production, sondes vertes (LUMN-54) |
+| 7 | Mettre en production | En préproduction → En production | GitHub Actions — la production vue servir la version, sondes vertes (LUMN-252) |
 | 8 | Bloquer | (actifs) → Bloqué | Manuel |
 | 9 | Débloquer (replanifier) | Bloqué → Prêt | Manuel |
 | 10 | Débloquer (reprendre) | Bloqué → En cours | Manuel |

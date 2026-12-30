@@ -1,0 +1,187 @@
+{
+    "_source": "What JIRA Cloud really answers. Recorded on 2026-12-30 from https://ecosystem.atlassian.net, a public site of Atlassian's, asked without an account; `gateway` from api.atlassian.com, with credentials that do not exist. `transitions` is the example of Atlassian's own description of the API: they are not shown without an account.",
+    "versions": [
+        {
+            "self": "https://ecosystem.atlassian.net/rest/api/3/version/26280",
+            "id": "26280",
+            "name": "1.0.0",
+            "archived": false,
+            "released": true,
+            "releaseDate": "2014-03-24",
+            "userReleaseDate": "23/Mar/14",
+            "projectId": 14472
+        },
+        {
+            "self": "https://ecosystem.atlassian.net/rest/api/3/version/36781",
+            "id": "36781",
+            "name": "1.1.0-rc.4",
+            "archived": false,
+            "released": true,
+            "projectId": 14472
+        }
+    ],
+    "count": {
+        "self": "https://ecosystem.atlassian.net/rest/api/3/version/62584",
+        "issuesUnresolvedCount": 0,
+        "issuesCount": 0
+    },
+    "fetch": {
+        "expand": "names,schema",
+        "issues": [
+            {
+                "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+                "id": "21629",
+                "self": "https://ecosystem.atlassian.net/rest/api/3/issue/21629",
+                "key": "AMPS-1",
+                "fields": {
+                    "resolution": {
+                        "self": "https://ecosystem.atlassian.net/rest/api/3/resolution/1",
+                        "id": "1",
+                        "description": "A fix for this issue is checked into the tree and tested.",
+                        "name": "Fixed"
+                    },
+                    "fixVersions": [
+                        {
+                            "self": "https://ecosystem.atlassian.net/rest/api/3/version/11227",
+                            "id": "11227",
+                            "description": "Public Codegiest release",
+                            "name": "3.0-beta1",
+                            "archived": false,
+                            "released": true,
+                            "releaseDate": "2009-08-31"
+                        }
+                    ],
+                    "status": {
+                        "self": "https://ecosystem.atlassian.net/rest/api/3/status/10023",
+                        "description": "Ticket is completed.",
+                        "iconUrl": "https://ecosystem.atlassian.net/images/icons/subtask.gif",
+                        "name": "Done",
+                        "id": "10023",
+                        "statusCategory": {
+                            "self": "https://ecosystem.atlassian.net/rest/api/3/statuscategory/3",
+                            "id": 3,
+                            "key": "done",
+                            "colorName": "green",
+                            "name": "Done"
+                        }
+                    }
+                }
+            },
+            {
+                "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+                "id": "1497714",
+                "self": "https://ecosystem.atlassian.net/rest/api/3/issue/1497714",
+                "key": "AMPS-1776",
+                "fields": {
+                    "resolution": null,
+                    "fixVersions": [
+                        {
+                            "self": "https://ecosystem.atlassian.net/rest/api/3/version/83545",
+                            "id": "83545",
+                            "name": "8.2.3",
+                            "archived": false,
+                            "released": true,
+                            "releaseDate": "2021-04-14"
+                        }
+                    ],
+                    "status": {
+                        "self": "https://ecosystem.atlassian.net/rest/api/3/status/14236",
+                        "description": "",
+                        "iconUrl": "https://ecosystem.atlassian.net/images/icons/statuses/generic.png",
+                        "name": "Needs Triage",
+                        "id": "14236",
+                        "statusCategory": {
+                            "self": "https://ecosystem.atlassian.net/rest/api/3/statuscategory/2",
+                            "id": 2,
+                            "key": "new",
+                            "colorName": "blue-gray",
+                            "name": "To Do"
+                        }
+                    }
+                }
+            }
+        ],
+        "issueErrors": []
+    },
+    "fetchNone": {
+        "expand": "names,schema",
+        "issues": [],
+        "issueErrors": []
+    },
+    "status": {
+        "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+        "id": "21629",
+        "self": "https://ecosystem.atlassian.net/rest/api/3/issue/21629",
+        "key": "AMPS-1",
+        "fields": {
+            "status": {
+                "self": "https://ecosystem.atlassian.net/rest/api/3/status/10023",
+                "description": "Ticket is completed.",
+                "iconUrl": "https://ecosystem.atlassian.net/images/icons/subtask.gif",
+                "name": "Done",
+                "id": "10023",
+                "statusCategory": {
+                    "self": "https://ecosystem.atlassian.net/rest/api/3/statuscategory/3",
+                    "id": 3,
+                    "key": "done",
+                    "colorName": "green",
+                    "name": "Done"
+                }
+            }
+        }
+    },
+    "transitions": {
+        "expand": "transitions",
+        "transitions": [
+            {
+                "id": "2",
+                "name": "Close Issue",
+                "to": {
+                    "description": "The issue is currently being worked on.",
+                    "iconUrl": "https://your-domain.atlassian.net/images/icons/progress.gif",
+                    "id": "10000",
+                    "name": "In Progress",
+                    "self": "https://your-domain.atlassian.net/rest/api/3/status/10000",
+                    "statusCategory": {
+                        "colorName": "yellow",
+                        "id": 1,
+                        "key": "in-flight",
+                        "name": "In Progress",
+                        "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/1"
+                    }
+                },
+                "hasScreen": false
+            }
+        ]
+    },
+    "refusals": [
+        {
+            "what": "a bare list",
+            "status": 400,
+            "body": ["At least one issue 'ID' or 'key' is required."]
+        },
+        {
+            "what": "an object",
+            "status": 404,
+            "body": {
+                "errorMessages": ["Could not find version for id '999999999'"],
+                "errors": {}
+            }
+        },
+        {
+            "what": "an object without its second half",
+            "status": 400,
+            "body": {
+                "errorMessages": ["There was an error parsing JSON. Check that your request body is valid."]
+            }
+        },
+        {
+            "what": "gateway",
+            "status": 401,
+            "body": {
+                "code": 401,
+                "message": "Unauthorized"
+            }
+        }
+    ]
+}

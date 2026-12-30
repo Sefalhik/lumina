@@ -1,16 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CURL_REQUEST, JOURNAL, callsIn, fillPath, locate, runSandboxed } from './support/sandbox.js';
-import { git as gitIn } from './support/site.js';
-import { temporaryDirectory } from './support/temporary.js';
+import { issueScript } from './support/issue-script.js';
+import { CURL_REQUEST, JOURNAL, locate } from './support/sandbox.js';
 
-/**
- * The real script, the real jira-transition.sh and the real git, on a repository made for each test with an
- * origin of its own. Only JIRA is played, by a stand-in for curl that remembers where each issue stands.
- */
+// On a repository made for each test with an origin of its own. JIRA remembers where each issue stands.
 const SCRIPT = fileURLToPath(new URL('../deployed-issues.sh', import.meta.url));
 const MARKER = 'refs/deploy/preprod-verified';
 const APPROVED = 'PR approuvée';
@@ -47,74 +43,35 @@ exit 3
  * @param {{issues?: Record<string, string>, bodies?: Record<string, string>}} [world]  where each issue stands
  */
 function repository(titles, { issues = {}, bodies = {} } = {}) {
-    const root = temporaryDirectory('deployed-issues');
-    const [bin, home, clone, origin, jira] = ['bin', 'home', 'clone', 'origin', 'issues'].map((name) =>
-        join(root, name),
-    );
-    [home, jira].forEach((directory) => mkdirSync(directory));
-    fillPath(bin, {
-        real: ['bash', 'sh', 'git', 'jq', 'mktemp', 'rm', 'tee'],
-        standins: { curl: CURL },
-    });
-    const git = (...args) => gitIn(clone, ...args);
-    mkdirSync(clone);
-    git('init', '--quiet', '--initial-branch=main');
+    const {
+        root,
+        git,
+        breakGit,
+        commit: commitWith,
+        run,
+    } = issueScript(SCRIPT, { name: 'deployed-issues', curl: CURL });
+    const [origin, jira] = ['origin', 'issues'].map((name) => join(root, name));
+    mkdirSync(jira);
     git('init', '--quiet', '--bare', origin);
     git('remote', 'add', 'origin', origin);
-    const commit = (title) => {
-        git('commit', '--quiet', '--allow-empty', '-m', title, ...(bodies[title] ? ['-m', bodies[title]] : []));
-        return git('rev-parse', 'HEAD');
-    };
+    const commit = (title) => commitWith(title, bodies[title]);
     const commits = titles.map(commit);
     git('push', '--quiet', 'origin', 'main', `${commits[0]}:${MARKER}`);
-    Object.entries(issues).forEach(([key, status]) => writeFileSync(join(jira, key), status));
+    const move = (key, status) => writeFileSync(join(jira, key), status);
+    Object.entries(issues).forEach(([key, status]) => move(key, status));
 
-    const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
-    const log = join(root, 'calls.log');
-    const summary = join(root, 'summary.md');
     return {
         git,
         commit,
         commits,
         origin,
-        move: (key, status) => writeFileSync(join(jira, key), status),
-        /** From now on, the script's git fails at one command, as it does on a damaged repository. */
-        break(command) {
-            rmSync(join(bin, 'git'));
-            const broken = `#!${locate('bash')}\n[[ "$1" == ${command} ]] && exit 128\nexec ${locate('git')} "$@"\n`;
-            writeFileSync(join(bin, 'git'), broken, { mode: 0o755 });
-        },
+        move,
+        breakGit,
         marker: () => git('ls-remote', 'origin', MARKER).split('\t')[0],
         run(args = [commits.at(-1)], overrides = {}) {
-            [log, summary].forEach((path) => rmSync(path, { force: true }));
-            const result = runSandboxed(join(bin, 'bash'), [SCRIPT, ...args], {
-                cwd: clone,
-                encoding: 'utf8',
-                env: {
-                    PATH: bin,
-                    // Nothing of the developer's own git.
-                    HOME: home,
-                    GIT_CONFIG_NOSYSTEM: '1',
-                    TMPDIR: root,
-                    STUB_LOG: log,
-                    STUB_ISSUES: jira,
-                    STUB_DOWN: '',
-                    STUB_MEANWHILE: '',
-                    GITHUB_STEP_SUMMARY: summary,
-                    JIRA_EMAIL: 'pipeline@example.org',
-                    JIRA_API_TOKEN: 'token-123',
-                    ...overrides,
-                },
-            });
-            const requests = callsIn(log).filter(([tool]) => tool === 'curl');
-            const keyOf = (call) => /\/issue\/([A-Z]+-\d+)/.exec(call.at(-1))[1];
-            return {
-                ...result,
-                summary: read(summary),
-                errors: result.stdout.split('\n').filter((line) => line.startsWith('::error')),
-                asked: [...new Set(requests.map(keyOf))],
-                moved: requests.filter((call) => call[call.indexOf('-X') + 1] === 'POST').map(keyOf),
-            };
+            const result = run(args, { STUB_ISSUES: jira, STUB_DOWN: '', STUB_MEANWHILE: '', ...overrides });
+            const asked = result.requests.map(({ path }) => /^\/issue\/([A-Z]+-\d+)/.exec(path)[1]);
+            return { ...result, asked: [...new Set(asked)] };
         },
     };
 }
@@ -393,13 +350,17 @@ describe('deployed-issues.sh — what keeps it from its work', () => {
 
     it('never takes a history git cannot read for one that delivers nothing', () => {
         const site = repository(['Start', '[LUMN-2] One'], { issues: { 'LUMN-2': APPROVED } });
-        site.break('log');
+        site.breakGit('log');
 
         const result = site.run();
 
         expect(result.status).not.toBe(0);
         expect(result.asked).toEqual([]);
         expect(site.marker()).toBe(site.commits[0]);
+        // Git said nothing, nor did the script: GitHub would only show the exit status.
+        expect(result.errors).toEqual([
+            `${ERROR}The script stopped without saying why (exit status 128): read the end of its log. The marker stays on ${short(site.commits[0])}.`,
+        ]);
     });
 
     it('leaves the marker where another run has put it meanwhile', () => {

@@ -6,7 +6,7 @@
 # A token cannot be judged from where it was made: it is written into GitHub by a person, and nobody
 # reads it again. This asks JIRA instead, each time the token or its scopes change:
 #   1. what the pipeline has to do is accepted: move an issue there and back, attach it to a version
-#      and detach it, create, rename and publish a version;
+#      and detach it, find it again among the issues of that version, create, rename and publish a version;
 #   2. what it must never do is refused: delete an issue, delete a version, change the project;
 #   3. what it did is signed by the service account, and by nobody else.
 # Every write is read back: an answer that says yes is not the change.
@@ -22,7 +22,6 @@ source "$SCRIPTS/lib/jira.sh"
 
 # The issue nobody works on, and the version that announces nothing.
 ISSUE=LUMN-167
-PROJECT_ID=10033
 VERSION='Sonde du pipeline'
 RENAMED='Sonde du pipeline, renommée'
 ACCOUNT='Lumina Pipeline'
@@ -30,24 +29,11 @@ BACKLOG=10038
 CANCELLED=10077
 # An issue that does not exist: if the token could delete, JIRA would look for it and answer 404.
 NO_SUCH_ISSUE=LUMN-999999999
+# How long a count may be late, in seconds, before it is wrong.
+PATIENCE=60
 
 SUBJECT=$ISSUE
 jira_ready
-
-# Usage: expect <code> <method> <path> [<json body>] — the request, and the only answer that will do.
-expect() {
-  local wanted=$1
-  shift
-  request "$1" "${API}$2" "${@:3}"
-  [[ "$CODE" == "$wanted" ]] && return
-  # JIRA does not say "you may not": to whom may not manage the versions of a project, it answers that
-  # there is nothing there (404), or that the request is wrong (400).
-  if [[ "$2" == */version* && ("$CODE" == 404 || "$CODE" == 400) ]]; then
-    fail "JIRA answered HTTP ${CODE} to ${1} ${2}: the account may not manage the versions of the project." \
-      "It has to be in the group of the Jira administrators: docs/jira-pipeline-identity.md."
-  fi
-  refuse_answer
-}
 
 # Usage: expect_refused <what> <method> <path> [<json body>] — what the token must not be allowed to do.
 expect_refused() {
@@ -66,11 +52,9 @@ attached() {
     fail "JIRA's answer for ${ISSUE} carries no list of versions this script reads."
 }
 
-# Usage: change_version <json body> <jq condition> <what it did> — writes the version, reads it back.
-change_version() {
-  expect 200 PUT "/version/${VERSION_ID}" "$1"
-  expect 200 GET "/version/${VERSION_ID}"
-  jq -e "$2" "$BODY" >/dev/null 2>&1 || fail "JIRA accepted the change, and the version is as it was: not ${3}."
+# Usage: put_version <json body> <jq condition> <what it did>
+put_version() {
+  change_version "$VERSION_ID" "$@"
   printf '✓ version %s.\n' "$3"
 }
 
@@ -99,17 +83,32 @@ if [[ -z "$VERSION_ID" ]]; then
   VERSION_ID=$(read_body '.id | strings' 'version id')
   printf '✓ version created.\n'
 fi
-change_version "{\"name\":\"${VERSION}\",\"archived\":false,\"released\":false}" '.archived == false and .released == false' 'open'
+put_version "{\"name\":\"${VERSION}\",\"archived\":false,\"released\":false}" '.archived == false and .released == false' 'open'
 
 expect 204 PUT "/issue/${ISSUE}" "{\"fields\":{\"fixVersions\":[{\"id\":\"${VERSION_ID}\"}]}}"
 [[ "$(attached)" == "$VERSION_ID" ]] || fail "JIRA accepted the change, and ${ISSUE} is not in the version."
 printf '✓ %s attached to it.\n' "$ISSUE"
+# What released-issues.sh reads: the issues asked for by their key, one that does not exist included, then the count.
+fetch_issues "$ISSUE" "$NO_SUCH_ISSUE"
+FOUND=$(jq -r --arg id "$VERSION_ID" '[.issues[] | select(any(.fields.fixVersions[]; .id == $id)) | .key] | join(" ")' "$BODY")
+[[ "$FOUND" == "$ISSUE" ]] || fail "${ISSUE} is in the version, and JIRA gives back « ${FOUND} »."
+# The count comes from an index, late by a moment: asked within the second, it said none on 2026-12-30.
+for ((waited = 0; waited <= PATIENCE; waited += 2)); do
+  count_issues "$VERSION_ID"
+  ((ISSUES != 1)) || break
+  sleep 2
+done
+((ISSUES == 1)) || fail "JIRA counts ${ISSUES} issue(s) in the version after ${PATIENCE} seconds, and it holds ${ISSUE} alone."
+printf '✓ %s found in it, and counted after %s second(s).\n' "$ISSUE" "$waited"
 expect 204 PUT "/issue/${ISSUE}" '{"fields":{"fixVersions":[]}}'
 [[ -z "$(attached)" ]] || fail "JIRA accepted the change, and ${ISSUE} is still in a version."
 printf '✓ %s detached from it.\n' "$ISSUE"
 
-change_version "{\"name\":\"${RENAMED}\"}" ".name == \"${RENAMED}\"" 'renamed'
-change_version '{"released":true}' '.released == true' 'published'
+put_version "{\"name\":\"${RENAMED}\"}" ".name == \"${RENAMED}\"" 'renamed'
+# As released-issues.sh does it.
+TODAY=$(TZ=Europe/Paris date +%F)
+release_version "$VERSION_ID" "$TODAY"
+printf '✓ version released, on %s.\n' "$TODAY"
 
 # ── 4. What it must not be able to do ───────────────────────────────────────────
 # The account is an administrator of Jira, for want of a smaller right on the free plan: its token is what
@@ -118,5 +117,5 @@ expect_refused 'delete an issue' DELETE "/issue/${NO_SUCH_ISSUE}"
 expect_refused 'delete a version' DELETE "/version/${VERSION_ID}"
 expect_refused 'change the project' PUT "/project/${PROJECT_ID}" '{}'
 
-change_version "{\"name\":\"${VERSION}\",\"released\":false,\"archived\":true}" ".name == \"${VERSION}\" and .archived == true" 'put away'
+put_version "{\"name\":\"${VERSION}\",\"released\":false,\"archived\":true}" ".name == \"${VERSION}\" and .archived == true" 'put away'
 printf 'The token does what the pipeline needs, and no more.\n'

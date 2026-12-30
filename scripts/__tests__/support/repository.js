@@ -83,6 +83,29 @@ export function jobOf(workflow, name) {
 }
 
 /**
+ * The script of a step, as the runner would receive it: the block under its `run: |`, unindented.
+ *
+ * @param {string} workflow
+ * @param {string} name  a step there is one of
+ * @returns {string}
+ */
+export function stepScriptOf(workflow, name) {
+    const lines = workflow.split('\n');
+    const named = lines.flatMap((line, index) => (line === `      - name: ${name}` ? [index] : []));
+    if (named.length !== 1) throw new Error(`${named.length} steps "${name}" in this workflow, not one.`);
+    const start = lines.findIndex((line, index) => index > named[0] && /^\s*(run: \||- .*)$/.test(line));
+    if (!/run: \|$/.test(lines[start] ?? '')) throw new Error(`The step "${name}" has no \`run: |\`.`);
+    const indent = /^\s*/.exec(lines[start])[0].length + 2;
+    const end = lines.findIndex(
+        (line, index) => index > start && line.trim() !== '' && /^\s*/.exec(line)[0].length < indent,
+    );
+    return lines
+        .slice(start + 1, end === -1 ? undefined : end)
+        .map((line) => line.slice(indent))
+        .join('\n');
+}
+
+/**
  * The events that start a workflow: what `on:` declares, at its first level.
  *
  * @param {string} workflow

@@ -21,27 +21,16 @@ MARKER=refs/deploy/preprod-verified
 # « Déployer », and « En préproduction » where it leads: docs/jira-workflow-reference.md.
 TRANSITION=6
 TARGET=10042
-# What jira-transition.sh answers when the matter is this issue and not JIRA.
-STANDS_ELSEWHERE=2
 
 # Every character is listed: what a range covers depends on the locale.
 KEY_PATTERN='^\[(LUMN-[123456789][0123456789]*)\] '
 # Meant as a key, and not one: said, never passed over.
 ALMOST_A_KEY='^[^[:alnum:]]*lumn'
 
-SCRIPTS=${BASH_SOURCE[0]%/*}
-SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
-
-# Usage: say_wrong <what> — on the page of the run, twice: as an annotation, and in the list.
-say_wrong() {
-  printf '::error title=JIRA — preprod::%s\n' "$1"
-  printf -- '- ❌ %s\n' "$1" >> "$SUMMARY"
-}
-
-fail() {
-  say_wrong "$1"
-  exit 1
-}
+TITLE='JIRA — preprod'
+# shellcheck source=scripts/lib/issue-moves.sh
+source "${BASH_SOURCE[0]%/*}/lib/issue-moves.sh"
+trap finish EXIT
 
 # Usage: is_ancestor <commit> <commit> — git answers 0 for yes, 1 for no, and anything else when it cannot
 # tell, which is not a no.
@@ -57,7 +46,7 @@ if [[ $# -ne 1 || -z "$1" || "$(git rev-parse --verify --quiet "$1^{commit}")" !
   fail 'Usage: bash scripts/deployed-issues.sh <full SHA of the commit deployed>'
 fi
 DEPLOYED=$1
-printf '### JIRA — preprod\n\n' >> "$SUMMARY"
+printf '### %s\n\n' "$TITLE" >> "$SUMMARY"
 
 # ── 1. What this deployment delivers ────────────────────────────────────────────
 VERIFIED=$(git ls-remote origin "$MARKER") || fail "origin could not be asked for ${MARKER}."
@@ -71,8 +60,9 @@ if is_ancestor "$DEPLOYED" "$VERIFIED"; then
 fi
 is_ancestor "$VERIFIED" "$DEPLOYED" || fail "${MARKER} is on ${VERIFIED:0:7}, which ${DEPLOYED:0:7} does not come from."
 
+UNFINISHED="The marker stays on ${VERIFIED:0:7}"
+
 KEYS=()
-PROBLEMS=()
 declare -A SEEN=()
 TITLES=$(git log --reverse --format='%h %s' "${VERIFIED}..${DEPLOYED}")
 while read -r commit title; do
@@ -87,27 +77,8 @@ done <<< "$TITLES"
 printf '%s..%s delivers %s issue(s).\n' "${VERIFIED:0:7}" "${DEPLOYED:0:7}" "${#KEYS[@]}" | tee -a "$SUMMARY"
 
 # ── 2. The moves ────────────────────────────────────────────────────────────────
-for key in "${KEYS[@]}"; do
-  status=0
-  answer=$(bash "${SCRIPTS}/jira-transition.sh" "$key" "$TRANSITION" "$TARGET" 2>&1) || status=$?
-  printf '%s\n' "$answer"
-  said=${answer%%$'\n'*}
-  said=${said#Error: }
-  case "$status" in
-    0) printf -- '- %s\n' "$said" >> "$SUMMARY" ;;
-    # Named with the others: one run says everything there is to set right.
-    "$STANDS_ELSEWHERE") PROBLEMS+=("$said") ;;
-    # JIRA itself: the next issues would only wait for it in turn.
-    *) fail "${said} The marker stays on ${VERIFIED:0:7}: start this job again." ;;
-  esac
-done
-
-if ((${#PROBLEMS[@]} > 0)); then
-  for problem in "${PROBLEMS[@]}"; do
-    say_wrong "$problem"
-  done
-  fail "${#PROBLEMS[@]} to set right by hand, then start this job again. The marker stays on ${VERIFIED:0:7}."
-fi
+move_issues "$TRANSITION" "$TARGET" "${KEYS[@]}"
+stop_on_problems
 
 # ── 3. The marker ───────────────────────────────────────────────────────────────
 # Never forced: git then refuses to take it back, whoever moved it meanwhile.
