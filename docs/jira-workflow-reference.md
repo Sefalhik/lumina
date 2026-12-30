@@ -126,18 +126,29 @@ Un ticket en `Annulé` sans résolution reste « non résolu » : il remonte dan
 résolution l'ignorent. Le statut est vert, la colonne est la bonne, et rien n'est clos.
 
 Les transitions qui terminent un ticket portent donc une **post-fonction** qui renseigne la
-résolution :
+résolution, et celle qui en rouvre un l'efface :
 
-| Transition | Résolution posée |
+| Transition | Résolution |
 |------------|------------------|
+| 7 — Mettre en production | `Done` |
 | 16 — Annulé | `Won't Do` |
-| 7 — Mettre en production | à poser, même principe |
+| 17 — Réactivation | effacée, avec sa date |
+
+Mesuré le 2026-12-30 sur LUMN-167, le ticket d'essai, mené d'un bout à l'autre du workflow (LUMN-22). Avant,
+un ticket réactivé restait `Won't Do` : à faire sur le tableau, abandonné dans les rapports.
 
 **Une post-fonction ne s'applique qu'aux transitions futures.** Un ticket annulé avant son ajout
 reste sans résolution ; il faut le repasser par la transition (d'où l'utilité de l'auto-boucle).
 
-Vérification par l'API plutôt que par l'écran — c'est la couleur verte du statut qui masque
-l'absence de résolution :
+Pour tout le projet, cette recherche ne doit rien remonter :
+
+```
+project = LUMN AND ((statusCategory = Done AND resolution IS EMPTY)
+                 OR (statusCategory != Done AND resolution IS NOT EMPTY))
+```
+
+Pour un ticket, vérification par l'API plutôt que par l'écran — c'est la couleur verte du statut qui
+masque l'absence de résolution :
 
 ```bash
 curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
