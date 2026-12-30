@@ -98,7 +98,7 @@ test.describe('animations stopped by the visitor', () => {
         expect(glow).not.toBe('none');
         // The glow is the pulse's brightest moment: four layers, the first at 8px.
         expect(glow.match(/px/g).length).toBeGreaterThanOrEqual(12);
-        expect(cursor).toEqual({ content: '"█"', opacity: '1' });
+        expect(cursor).toEqual({ content: '"█" / ""', opacity: '1' });
     });
 
     test('hover and focus transitions stay', async ({ page }) => {

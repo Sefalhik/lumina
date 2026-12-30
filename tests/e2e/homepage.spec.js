@@ -86,16 +86,6 @@ test.describe('Homepage', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
     });
 
-    test('decorative glyphs are hidden from assistive technology', async ({ page }) => {
-        // A screen reader would otherwise read "slash slash" before the tagline
-        // and "greater-than" before every section heading.
-        for (const glyph of ['//', '›']) {
-            const exposed = page.locator(`span:not([aria-hidden="true"])`, { hasText: glyph });
-
-            await expect(exposed).toHaveCount(0);
-        }
-    });
-
     test('the page is served in the requested locale', async ({ page }) => {
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 

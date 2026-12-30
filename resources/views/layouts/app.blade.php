@@ -67,7 +67,7 @@
              halves let a full one spill over its neighbour (LUMN-174). --}}
         <div class="navbar-start w-auto min-w-max flex-1">
             <a href="{{ route('home') }}" class="font-display text-primary text-xl tracking-widest hover:glow-primary transition-all">
-                CARDASCIA<span class="text-secondary">::</span>IT
+                <x-brand/>
             </a>
         </div>
 
@@ -94,7 +94,7 @@
                         <li><a href="{{ route('cv') }}">{{ __('nav.cv') }}</a></li>
                         @auth
                         <li class="border-t border-primary/20 mt-1 pt-1">
-                            <span class="text-base-content/60 text-[10px] px-3">⬡ {{ auth()->user()->name }}</span>
+                            <span class="text-base-content/60 text-[10px] px-3"><x-decor>⬡</x-decor> {{ auth()->user()->name }}</span>
                         </li>
                         @role('admin')
                         <li>
@@ -127,7 +127,7 @@
             <div class="dropdown dropdown-end hidden lg:block">
                 <button tabindex="0"
                         class="btn btn-ghost btn-sm font-mono text-xs tracking-wider border border-primary/20 hover:border-primary/60 gap-2">
-                    ⬡ {{ auth()->user()->name }}
+                    <x-decor>⬡</x-decor> {{ auth()->user()->name }}
                 </button>
                 <ul tabindex="0"
                     class="dropdown-content menu bg-base-200 border border-primary/30 w-52 mt-2 text-xs tracking-wider">
@@ -192,9 +192,9 @@
             <p class="font-mono text-sm tracking-widest text-base-content/70">
                 &copy; {{ date('Y') }}@if (! empty($siteName)) {{ $siteName }}@endif
                 @if (! empty($siteJobTitle))
-                <span class="text-primary/70" aria-hidden="true">::</span> <span class="text-base-content/70">{{ $siteJobTitle }}</span>
+                <x-decor class="text-primary/70">::</x-decor> <span class="text-base-content/70">{{ $siteJobTitle }}</span>
                 @endif
-                <span class="text-primary/70" aria-hidden="true">::</span> <span class="text-primary">cardascia-it.org</span>
+                <x-decor class="text-primary/70">::</x-decor> <span class="text-primary">cardascia-it.org</span>
             </p>
 
             @include('layouts.partials.legal-link', ['legalLinkClass' => 'mt-4'])

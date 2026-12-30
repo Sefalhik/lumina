@@ -3,14 +3,9 @@
 
 @section('content')
 
-<div class="mb-10">
-    <p class="text-base-content/70 text-xs tracking-[0.3em] uppercase mb-3 font-mono">
-        <span class="text-primary opacity-60">//</span> {{ __('admin.experience_index_subtitle') }}
-    </p>
-    <h1 class="font-display text-3xl font-bold tracking-wider neon-pulse">
-        {{ __('admin.experience_index_heading') }}
-    </h1>
-</div>
+<x-admin.heading :kicker="__('admin.experience_index_subtitle')"
+                 :heading="__('admin.experience_index_heading')"
+                 tone="text-base-content/70"/>
 
 <div class="mb-8">
     <a href="{{ route('admin.experiences.create') }}"

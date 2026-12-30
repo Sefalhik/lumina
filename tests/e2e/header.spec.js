@@ -304,7 +304,7 @@ test.describe('from the keyboard', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 4)).toEqual(['Aller au contenu', 'CARDASCIA::IT', 'motion', 'Menu']);
+        expect(await stops(page, 4)).toEqual(['Aller au contenu', 'CARDASCIA:: IT', 'motion', 'Menu']);
     });
 
     test('on a desk, the folded menu leaves no stop behind it', async ({ page }) => {
@@ -313,7 +313,7 @@ test.describe('from the keyboard', () => {
 
         expect(await stops(page, 6)).toEqual([
             'Aller au contenu',
-            'CARDASCIA::IT',
+            'CARDASCIA:: IT',
             'Accueil',
             'CV',
             'motion',

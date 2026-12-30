@@ -447,7 +447,7 @@ $neon-glow-peak:
 .cursor-blink::after {
     animation: cursor 1s step-end infinite;
     color: var(--color-primary);
-    content: '█';
+    content: '█' / ''; // the empty text silences it: a screen reader would say its name
 }
 
 // Stopped: the cursor shown, without blinking — the boot sequence's

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', '// Secure Access') | cardascia-it</title>
+    <title>@yield('title', 'Secure Access') | cardascia-it</title>
 
     @include('layouts.partials.restore-preferences')
 
@@ -26,7 +26,7 @@
     <div class="w-full max-w-md">
         <div class="text-center mb-8">
             <a href="/" class="font-display text-primary text-2xl tracking-widest hover:glow-primary transition-all">
-                CARDASCIA<span class="text-secondary">::</span>IT
+                <x-brand/>
             </a>
         </div>
 

@@ -12,7 +12,7 @@
 
     <header class="cv-panel">
         <p class="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-base-content/70">
-            <span class="text-primary" aria-hidden="true">//</span> {{ __('cv.subtitle') }}
+            <x-decor class="text-primary">//</x-decor> {{ __('cv.subtitle') }}
         </p>
         {{-- Smaller on the narrowest phones: "Yrkesbakgrund" is one word, and left its frame at 320 pixels. Cut when
              the visitor spreads the letters (WCAG 1.4.12). --}}

@@ -11,6 +11,7 @@ use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class CvPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -32,15 +33,6 @@ class CvPageTest extends TestCase
     private function page(string $locale = 'fr'): HTMLDocument
     {
         return HTMLDocument::createFromString((string) $this->get("/{$locale}/cv")->assertOk()->getContent(), LIBXML_NOERROR);
-    }
-
-    /** @return list<string> what each element found says, its spaces collapsed */
-    private function texts(HTMLDocument|Element $in, string $selector): array
-    {
-        return array_map(
-            static fn (Element $element): string => trim((string) preg_replace('/\s+/u', ' ', (string) $element->textContent)),
-            array_values(iterator_to_array($in->querySelectorAll($selector))),
-        );
     }
 
     /** @return list<string|null> */

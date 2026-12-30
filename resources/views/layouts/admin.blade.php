@@ -29,7 +29,7 @@
         <div class="navbar-start w-auto min-w-max flex-1">
             <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
                class="font-display text-primary tracking-widest hover:glow-primary transition-all">
-                CARDASCIA<span class="text-secondary">::</span>IT
+                <x-brand/>
                 <span class="text-xs text-secondary ml-2 tracking-wider uppercase max-sm:sr-only">{{ __('admin.brand_suffix') }}</span>
             </a>
         </div>
@@ -42,12 +42,12 @@
                 <div id="language-switcher"></div>
                 <div id="theme-switcher"></div>
                 <span class="max-w-36 truncate text-xs text-base-content/70 max-lg:max-w-none max-lg:px-3 max-lg:py-2 xl:max-w-none font-mono tracking-wider">
-                    ⬡ {{ auth()->user()->name }}
+                    <x-decor>⬡</x-decor> {{ auth()->user()->name }}
                 </span>
                 <a href="{{ route('home', ['lang' => app()->getLocale()]) }}"
                    target="_blank" rel="noopener noreferrer"
                    class="btn btn-ghost btn-xs font-display tracking-widest uppercase text-xs border border-primary/20 hover:border-primary/60">
-                    {{ __('admin.view_site') }}
+                    <span><x-decor>‹</x-decor> {{ __('admin.view_site') }}</span>
                 </a>
                 <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
                     @csrf
@@ -63,7 +63,7 @@
     <main id="main-content" class="container mx-auto px-4 py-10">
         @if (session('success'))
         <div class="mb-6 border border-primary/40 bg-primary/10 px-5 py-3 font-mono text-xs tracking-widest text-primary uppercase">
-            ◈ {{ session('success') }}
+            <x-decor>◈</x-decor> {{ session('success') }}
         </div>
         @endif
 

@@ -3,22 +3,10 @@
 
 @section('content')
 
-<div class="mb-10">
-    <p class="text-secondary text-xs tracking-[0.3em] uppercase mb-3 font-mono">
-        <span class="text-primary opacity-60">//</span> {{ __('admin.identity_edit_subtitle') }}
-    </p>
-    <h1 class="font-display text-3xl font-bold tracking-wider neon-pulse">
-        {{ __('admin.identity_edit_heading') }}
-    </h1>
-</div>
+<x-admin.heading :kicker="__('admin.identity_edit_subtitle')"
+                 :heading="__('admin.identity_edit_heading')"/>
 
-@if ($errors->any())
-<div class="mb-6 border border-error/40 bg-error/10 px-5 py-3 font-mono text-xs tracking-widest text-error uppercase">
-    @foreach ($errors->all() as $error)
-    <p>✗ {{ $error }}</p>
-    @endforeach
-</div>
-@endif
+<x-admin.errors/>
 
 <form method="POST" action="{{ route('admin.identity.update', ['lang' => app()->getLocale()]) }}">
     @csrf
@@ -28,7 +16,7 @@
     <div class="mb-8">
         <label class="block text-[10px] tracking-[0.3em] uppercase text-base-content/60 mb-2 font-mono"
                for="full_name">
-            › {{ __('admin.identity_field_full_name') }}
+            <x-decor>›</x-decor> {{ __('admin.identity_field_full_name') }}
         </label>
         <input id="full_name" type="text" name="full_name"
                value="{{ old('full_name', $identity->full_name) }}"
@@ -40,7 +28,7 @@
     <div class="mb-8">
         <label class="block text-[10px] tracking-[0.3em] uppercase text-base-content/60 mb-2 font-mono"
                for="job_title">
-            › {{ __('admin.identity_field_job_title') }}
+            <x-decor>›</x-decor> {{ __('admin.identity_field_job_title') }}
         </label>
         <input id="job_title" type="text" name="job_title"
                value="{{ old('job_title', $identity->job_title) }}"
@@ -55,7 +43,7 @@
     <div class="mb-8">
         <label class="block text-[10px] tracking-[0.3em] uppercase text-base-content/60 mb-2 font-mono"
                for="contact_email">
-            › {{ __('admin.identity_field_contact_email') }}
+            <x-decor>›</x-decor> {{ __('admin.identity_field_contact_email') }}
         </label>
         <input id="contact_email" type="email" name="contact_email"
                value="{{ old('contact_email', $identity->contact_email) }}"
@@ -74,7 +62,7 @@
     <div class="mb-8">
         <label class="block text-[10px] tracking-[0.3em] uppercase text-base-content/60 mb-2 font-mono"
                for="{{ $field }}">
-            › {{ $label }}
+            <x-decor>›</x-decor> {{ $label }}
         </label>
         <input id="{{ $field }}" type="url" name="{{ $field }}"
                value="{{ old($field, $identity->{$field}) }}"

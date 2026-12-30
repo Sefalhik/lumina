@@ -46,7 +46,7 @@ the development server runs, and where the fonts come from.
 | `app/Models/Experience.php` | One position in the CV timeline. Partially translated: prose only — `job_title` is a cross-reference key, not prose |
 | `app/Http/Controllers/Public/CvController.php` | Public CV page — queries, delegates shaping to `CvService` |
 | `app/Http/Controllers/Admin/ExperienceController.php` | CV timeline CRUD — validates, delegates to `ExperienceService`, persists |
-| `resources/views/` | Blade templates |
+| `resources/views/` | Blade templates. `components/`: what several share — `<x-decor>`, a symbol never said |
 | `resources/views/errors/`, `resources/views/layouts/error.blade.php`, `app/Services/ErrorPageService.php` | The error pages: one layout, no query, session or island — any may be what broke (LUMN-105) |
 | `resources/js/` | Vue islands + utilities — [JavaScript](javascript.md) |
 | `resources/js/utils/` | Pure JS utility modules (unit-tested) |
@@ -123,8 +123,7 @@ request to Google's font hosts (LUMN-102).
 
 The fonts come from [Fontsource](https://fontsource.org) packages, imported at the top of
 `resources/css/app.css` — the one stylesheet every layout loads, the authentication one included,
-which loads no JavaScript. Vite fingerprints the files, and Renovate updates the packages under the
-same release age as every other dependency.
+which loads no JavaScript. Vite fingerprints the files, and Renovate updates the packages.
 
 | Font | Package | Used for | Licence |
 |---|---|---|---|

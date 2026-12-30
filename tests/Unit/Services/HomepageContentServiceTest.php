@@ -88,6 +88,32 @@ class HomepageContentServiceTest extends TestCase
         $this->assertSame(['Deuxième.', 'Troisième.'], $result['body']);
     }
 
+    /** @return array<string, array{string, list<string>}> */
+    public static function subtitles(): array
+    {
+        return [
+            'two strokes on their own' => ['Tech Lead // Interfaces', ['Tech Lead', 'Interfaces']],
+            'several times' => ['A // B // C', ['A', 'B', 'C']],
+            'none' => ['Tech Lead', ['Tech Lead']],
+            'a non-breaking space around them' => ["Tech Lead\u{00A0}//\u{00A0}Interfaces", ['Tech Lead', 'Interfaces']],
+            'an address keeps its own' => ['Voir https://example.test // Paris', ['Voir https://example.test', 'Paris']],
+            'glued to a word' => ['Tech//Lead', ['Tech//Lead']],
+            'one stroke' => ['PHPUnit / Vitest', ['PHPUnit / Vitest']],
+            'three strokes' => ['A /// B', ['A /// B']],
+            'at the start and at the end, still drawn' => ['// Tech Lead //', ['', 'Tech Lead', '']],
+            'empty' => ['', ['']],
+            'a text that is not UTF-8 is left whole' => ["\xC3 // B", ["\xC3 // B"]],
+            'over two lines, and too many spaces' => ["  A \n //   B ", ['A', 'B']],
+        ];
+    }
+
+    /** @param list<string> $parts */
+    #[DataProvider('subtitles')]
+    public function test_the_subtitle_is_cut_where_it_pauses(string $subtitle, array $parts): void
+    {
+        $this->assertSame($parts, $this->service->subtitle($subtitle));
+    }
+
     /**
      * The invariant the method's simplification rests on.
      *
