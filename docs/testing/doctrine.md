@@ -78,6 +78,20 @@ Two rules of practice:
   must turn red. Otherwise another guard is doing the refusing, and the test passes with or without
   the fix.
 
+### A stand-in is held to what it stands for
+
+Mutations check the code against the tests, never the tests against the world. A service played from
+memory proves the memory of whoever wrote it. So:
+
+- **record the real answers first**, refusals included, and fail on a stand-in that departs from
+  them — `unlikeJira()`, in `scripts/__tests__/support/jira-cloud.js`;
+- **play what nobody expects**: no answer, an empty one, cut short, of the wrong kind, late, or at
+  odds with another;
+- **make the same calls for real** where it can be done — `scripts/jira-probe.sh`.
+
+LUMN-252 is the measured case. 93 cases, each seen red, and a script that missed an issue whenever
+JIRA counted late. JIRA did, the first time it was really asked.
+
 ### The mechanical pass
 
 Mutations chosen by hand are chosen by whoever wrote the tests, and share their blind spots.
@@ -175,7 +189,7 @@ A covered line is one that ran, not one that is tested. Line coverage is blind t
 - **several rules on one line.** A validation array is covered by any request and exercised by
   none: one case per rule;
 - **a fake that looks like coverage.** A test that reaches an endpoint through a faked response
-  never reached the endpoint;
+  never reached it: [A stand-in](#a-stand-in-is-held-to-what-it-stands-for);
 - **the seam between two files** — a file name, a cache key, a path written on both sides. Each
   side is at 100% and nothing checks they agree. A seam gets a test of its own;
 - **a tolerance that stops halfway.** What one layer accepts must hold all the way down. Assert the

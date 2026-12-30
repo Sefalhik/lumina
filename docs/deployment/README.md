@@ -17,6 +17,7 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
 | [candidates-and-switches.md](candidates-and-switches.md) | Candidates and switches |
 | [pipeline.md](pipeline.md) | The pipeline's access to the server |
 | [continuous.md](continuous.md) | From a request to the issues: deploy, probe, undo, move the issues |
+| [production.md](production.md) | Production: once a version is there, its issues and its release in JIRA |
 | [postgresql-version.md](postgresql-version.md) | The PostgreSQL version: production is the reference, and how a major changes |
 | [history.md](history.md) | What the first deployments taught |
 

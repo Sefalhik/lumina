@@ -29,6 +29,6 @@ fi
 # The date is what a person wrote: the token itself is asked too.
 SUBJECT='the project'
 jira_ready
-request GET "${API}/project/10033/versions"
+request GET "${API}/project/${PROJECT_ID}/versions"
 [[ "$CODE" == 200 ]] || refuse_answer
 printf '✓ the JIRA token answers, and expires on %s: %s days left.\n' "$EXPIRES" "$DAYS"

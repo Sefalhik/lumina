@@ -50,7 +50,7 @@ export default defineConfig({
             // (LUMN-159): a helper that got something wrong let every test built on it pass without
             // checking anything — a lock read as held when it could not be read, on 2026-12-07. Its
             // test files are not measured: Vitest leaves out every test file, whatever the include.
-            // site.js, launches.js, coverage-scope.js, repository.js, javascript-build.js, nested-vitest.js and
+            // site.js, launches.js, coverage-scope.js, repository.js, issue-script.js, javascript-build.js, nested-vitest.js and
             // temporary.js are held to 100%. sandbox.js
             // may leave one line, statement and branch uncovered, no more: the rethrow in signalGroup
             // of an error other than ESRCH, kept without a test by decision — only an EPERM, which no test can
@@ -162,6 +162,12 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/__tests__/support/repository.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/__tests__/support/issue-script.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,

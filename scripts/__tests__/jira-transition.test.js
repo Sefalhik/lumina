@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { JIRA_CLOUD, unlikeJira } from './support/jira-cloud.js';
 import { workflows } from './support/repository.js';
 import { CURL_REQUEST, JOURNAL, callsIn, fillPath, runSandboxed } from './support/sandbox.js';
 import { temporaryDirectory } from './support/temporary.js';
@@ -220,7 +221,61 @@ describe('jira-transition.sh — what JIRA answers', () => {
         const message = 'JIRA refused the credentials for LUMN-17 (HTTP 401).';
 
         expect(stderr.split(message)).toHaveLength(2);
-        expect(stderr.match(/^ {2}→ /gm)).toHaveLength(1);
+        expect(stderr.match(/^ {2}→ /gm)).toHaveLength(2);
+    });
+
+    it.each([
+        ['a bare list', "At least one issue 'ID' or 'key' is required."],
+        ['an object', "Could not find version for id '999999999'"],
+        [
+            'an object without its second half',
+            'There was an error parsing JSON. Check that your request body is valid.',
+        ],
+        ['gateway', 'Unauthorized'],
+    ])('gives the words of JIRA, in each shape it was seen to give them: %s', (what, words) => {
+        const { status, body } = JIRA_CLOUD.refusals.find((refusal) => refusal.what === what);
+
+        expect(run({ issue: JSON.stringify(body), codes: { issue: status } }).stderr).toContain(words);
+    });
+
+    it.each([
+        [
+            'a field',
+            { errorMessages: [], errors: { resolution: 'It is required.' } },
+            'HTTP 400 for LUMN-17: resolution: It is required.\n',
+        ],
+        ['several, the first three', { errorMessages: ['A', 'B', 'C', 'D'] }, 'for LUMN-17: A B C.\n'],
+        ['two lines, the second one a command', ['One\n::error::Two'], 'for LUMN-17: One ::error::Two.\n'],
+        ['none', {}, 'HTTP 400 for LUMN-17.\n'],
+        ['a number', 12, 'HTTP 400 for LUMN-17.\n'],
+        ['no text among them', { errorMessages: [null, 3], message: { a: 1 } }, 'HTTP 400 for LUMN-17.\n'],
+    ])('keeps them on one line, and says nothing in their place: %s', (_, body, message) => {
+        expect(run({ issue: JSON.stringify(body), codes: { issue: 400 } }).stderr).toContain(message);
+    });
+
+    it('says what a page, or an empty answer, does not', () => {
+        ['<html>', ''].forEach((issue) =>
+            expect(run({ issue, codes: { issue: 403 } }).stderr).toContain('  → JIRA says: nothing\n'),
+        );
+    });
+
+    it('says that JIRA is asked too much, and what to do of it', () => {
+        const { stderr, status } = run({ codes: { issue: 429 } });
+
+        expect(status).toBe(1);
+        expect(stderr).toContain('refuses to go on with LUMN-17 (HTTP 429).\n  → Wait a minute, and start again.');
+    });
+
+    it('is seen on the page of the run when GitHub runs it, and there alone', () => {
+        const annotation = '::error title=JIRA::JIRA refused the credentials for LUMN-17 (HTTP 401).\n';
+
+        expect(run({ codes: { issue: 401 }, env: { GITHUB_ACTIONS: 'true' } }).stderr).toContain(annotation);
+        expect(run({ codes: { issue: 401 } }).stderr).not.toContain('::error');
+    });
+
+    it('is tried on a JIRA that answers nothing JIRA Cloud would not', () => {
+        expect(unlikeJira(JSON.parse(issueAt(IN_PROGRESS)), JIRA_CLOUD.status)).toEqual([]);
+        expect(unlikeJira(JSON.parse(offering(['4', IN_REVIEW])), JIRA_CLOUD.transitions)).toEqual([]);
     });
 
     it.each([
