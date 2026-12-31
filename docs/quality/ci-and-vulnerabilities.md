@@ -148,16 +148,16 @@ exactly as the audit prints it — `GHSA-vfj7-8cjw-p6xm`, not a URL and not in a
 spelled differently would accept nothing while looking as if it did, so it is refused. Both dates
 are real calendar dates, and the review cannot come before the acceptance.
 
-**A reason that rests on a fact gets a test of that fact.** The acceptances of the `glob` and
-`minimatch` flaws, first written in 2026-11 and reviewed in 2026-12, rest on two. The flawed copies
-are reached through `js-beautify` alone: an acceptance holds for an advisory and a package, whatever
-path the package arrives by, so a build tool that came to require one would be covered without a
-word. `scripts/lock-requirers.js` reads `package-lock.json` and names any copy below its fixed
-version — read from the reason, "Fixed in … only" — that something outside that chain requires
-(LUMN-163). And `@vue/test-utils` bundles the code of `js-beautify` and never loads the installed
-package: `scripts/__tests__/advisory-premises.test.js` reads every built file of `@vue/test-utils`
-and fails the day one loads it (LUMN-152). The update that breaks either fact fails that test, and
-so says the reasons need reviewing.
+**A flaw is fixed, not accepted.** Nothing is accepted since 2026-12-31: `js-beautify` 2.1.0 closed the last five, one
+day after it came out. Accept only what has no fix to install, and say so in the reason.
+
+**A reason that rests on a fact gets a test of that fact**, in `scripts/__tests__/advisory-premises.test.js`, on the
+installed tree. Two instruments are there for it. `scripts/lock-requirers.js` reads `package-lock.json` and names any
+copy below its fixed version — read from the reason, "Fixed in … only" — that something outside the chain accepted
+requires: an acceptance holds for an advisory and a package, whatever path the package arrives by, so a build tool that
+came to require one would be covered without a word (LUMN-163). `scripts/loads-module.js` says whether a file loads a
+package, for a flaw said to be never loaded (LUMN-152). The update that breaks the fact then fails the test, and the
+reason is reviewed. `git show 4c37e17:scripts/__tests__/advisory-premises.test.js` has both at work.
 
 **`reviewBy` is the last day the acceptance holds.** Until then the advisory is silent; from the
 next day the audit fails on it every morning, until the entry is removed — the flaw is fixed — or
