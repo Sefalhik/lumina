@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { chooseLanguage, chooseTheme, themeList } from './helpers/header.js';
 import { expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
 import { holdTime } from './helpers/time.js';
 
@@ -29,8 +30,6 @@ function uncaught(page) {
 }
 
 const motionToggle = (page) => page.locator('[data-motion-toggle]');
-const themeButton = (page) => page.getByRole('button', { name: 'Changer de thème' });
-const themeList = (page) => page.getByRole('listbox', { name: /Thème actuel/ });
 
 test.describe('storage that cannot be read', () => {
     test('the page shows in its default theme, without the boot sequence, and throws nothing', async ({ page }) => {
@@ -55,10 +54,9 @@ test.describe('storage that cannot be read', () => {
         await motionToggle(page).click();
         await expect(motionToggle(page)).toHaveAttribute('aria-pressed', 'false');
 
-        await themeButton(page).click();
-        await themeList(page).getByRole('option', { name: /steam/i }).getByRole('button').click();
+        await chooseTheme(page, 'steampunk');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'steampunk');
-        await expect(themeList(page)).toHaveAccessibleName('Thème actuel : steampunk');
+        await expect(themeList(page, 'steampunk')).toBeVisible();
 
         expect(errors).toEqual([]);
     });
@@ -88,11 +86,10 @@ test.describe('storage that refuses to keep anything', () => {
         await page.goto('/fr/');
         await skipBootSequence(page);
 
-        await themeButton(page).click();
-        await themeList(page).getByRole('option', { name: /sprawl/i }).getByRole('button').click();
+        await chooseTheme(page, 'sprawl');
 
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
-        await expect(themeList(page)).toHaveAccessibleName('Thème actuel : sprawl');
+        await expect(themeList(page, 'sprawl')).toBeVisible();
         expect(errors).toEqual([]);
     });
 
@@ -121,13 +118,7 @@ test.describe('storage that refuses to keep anything', () => {
         const errors = uncaught(page);
         await page.goto('/fr/');
 
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
-        await page
-            .getByRole('listbox', { name: 'Changer de langue' })
-            .getByRole('option')
-            .filter({ hasText: 'Deutsch' })
-            .first()
-            .click();
+        await chooseLanguage(page, 'Deutsch');
 
         await expect(page).toHaveURL(/\/de\/$/);
         expect(errors).toEqual([]);

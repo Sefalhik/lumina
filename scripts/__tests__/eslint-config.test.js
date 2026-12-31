@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { eslint, ROOT } from './support/project-eslint.js';
 
 /**
  * eslint.config.js, held where it is decided (LUMN-62): the project's own configuration lints code
@@ -12,9 +11,6 @@ import { describe, expect, it } from 'vitest';
  * The presets are not tested here — their rules are their maintainers' work. What is tested is that
  * each one is plugged in, through one rule it brings.
  */
-
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const eslint = new ESLint({ cwd: ROOT });
 
 /** The rules a piece of code breaks, linted as if it lived at `path`. */
 async function broken(code, path) {

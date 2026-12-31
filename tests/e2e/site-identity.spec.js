@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_IDENTITY_SESSION } from './helpers/auth.js';
 
 /**
@@ -26,7 +27,7 @@ test.describe('Footer — site identity', () => {
         await page.goto('/fr/');
     });
 
-    const contactNav = (page) => page.getByRole('navigation', { name: 'Contact' });
+    const contactNav = (page) => page.getByRole('navigation', { name: label('footer.contact_label') });
 
     test('every seeded network is linked', async ({ page }) => {
         for (const network of NETWORKS) {
@@ -65,9 +66,13 @@ test.describe('Footer — site identity', () => {
         // The menu indices must never end up in the accessible name, and the text shown must (LUMN-244).
         const links = contactNav(page).getByRole('link');
         const names = [
-            ...NETWORKS.map((network) => `Profil ${network} (nouvelle fenêtre)`),
+            ...NETWORKS.map((network) => label('footer.social_aria', 'fr', { network })),
             // Browsers do not agree on the space between two pieces of a name.
-            /^Contact ?, Envoyer un e-mail à contact@example\.test$/,
+            new RegExp(
+                [label('footer.contact_label'), label('footer.email_aria', 'fr', { email: 'contact@example.test' })]
+                    .map((piece) => RegExp.escape(piece))
+                    .join(' ?, '),
+            ),
         ];
         const count = await links.count();
 
@@ -139,6 +144,12 @@ test.describe('Homepage hero — profile links', () => {
 test.describe('Admin — site identity form', () => {
     test.use({ adminSession: ADMIN_IDENTITY_SESSION });
 
+    /** The page it comes back to has the address of the form. */
+    async function save(page) {
+        await page.getByRole('button', { name: label('admin.identity_save') }).click();
+        await page.waitForURL('**/fr/admin/identity');
+    }
+
     let original;
 
     test.beforeAll(async ({ request }) => {
@@ -158,7 +169,7 @@ test.describe('Admin — site identity form', () => {
 
     test('the dashboard links to the identity editor', async ({ page }) => {
         await page.goto('/fr/admin');
-        await page.getByRole('link', { name: /identité du site/i }).click();
+        await page.getByRole('link', { name: label('admin.identity_nav') }).click();
 
         await expect(page).toHaveURL(/\/fr\/admin\/identity$/);
     });
@@ -181,10 +192,9 @@ test.describe('Admin — site identity form', () => {
         await page.locator('#job_title').fill('Tech Lead');
         await page.locator('#github_url').fill('https://github.com/Sefalhik');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
-        await page.waitForURL('**/fr/admin/identity');
+        await save(page);
 
-        await expect(page.getByText(/identité sauvegardée/i)).toBeVisible();
+        await expect(page.getByText(label('admin.identity_saved'))).toBeVisible();
     });
 
     test('a server-side rejection is actually shown to the user', async ({ page }) => {
@@ -194,10 +204,9 @@ test.describe('Admin — site identity form', () => {
         // on the session could never catch a template that forgot to render them.
         await page.locator('#github_url').fill('https://www.linkedin.com/in/someone/');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
-        await page.waitForURL('**/fr/admin/identity');
+        await save(page);
 
-        await expect(page.getByText(/doit pointer vers github\.com/i)).toBeVisible();
+        await expect(page.getByText(label('admin.identity_url_wrong_host', 'fr', { host: 'github.com' }))).toBeVisible();
     });
 
     test('a rejected submission keeps what the user typed', async ({ page }) => {
@@ -206,8 +215,7 @@ test.describe('Admin — site identity form', () => {
         await page.locator('#full_name').fill('Laurent Bernard-Cardascia');
         await page.locator('#github_url').fill('https://github.com/');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
-        await page.waitForURL('**/fr/admin/identity');
+        await save(page);
 
         await expect(page.locator('#full_name')).toHaveValue('Laurent Bernard-Cardascia');
         await expect(page.locator('#github_url')).toHaveValue('https://github.com/');
@@ -219,8 +227,7 @@ test.describe('Admin — site identity form', () => {
         await page.locator('#full_name').fill('Identité Modifiée');
         await page.locator('#mastodon_url').fill('https://piaille.fr/@quelquun');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
-        await page.waitForURL('**/fr/admin/identity');
+        await save(page);
 
         await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
         await page.goto('/fr/');
@@ -235,8 +242,7 @@ test.describe('Admin — site identity form', () => {
     test('clearing a field removes it from the footer and the hero', async ({ page }) => {
         await page.locator('#mastodon_url').fill('');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
-        await page.waitForURL('**/fr/admin/identity');
+        await save(page);
 
         await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
         await page.goto('/fr/');

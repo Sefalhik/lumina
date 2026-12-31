@@ -34,9 +34,11 @@ async function fillForm(page, { employer, jobTitle, startedAt, endedAt = '' }) {
     await page.locator('#ended_at').fill(endedAt);
 }
 
+const save = (page) => page.getByRole('button', { name: label('admin.experience_save') }).click();
+
 test('the list is reachable from the dashboard', async ({ page }) => {
     await page.goto('/fr/admin');
-    await page.getByRole('link', { name: /parcours professionnel/i }).click();
+    await page.getByRole('link', { name: label('admin.experience_nav') }).click();
 
     await expect(page).toHaveURL(/\/fr\/admin\/experiences$/);
 });
@@ -51,10 +53,10 @@ test('creating an experience publishes it on the CV page', async ({ page }) => {
     });
     await page.locator('#description').fill('Pilotage de la suite de bout en bout.');
 
-    await page.getByRole('button', { name: /enregistrer/i }).click();
+    await save(page);
     await page.waitForURL('**/fr/admin/experiences');
 
-    await expect(page.getByText(/expérience ajoutée/i)).toBeVisible();
+    await expect(page.getByText(label('admin.experience_created'))).toBeVisible();
     await expect(page.getByText(EMPLOYER)).toBeVisible();
 
     // The point of the whole ticket: it reaches the public page.
@@ -67,11 +69,11 @@ test('creating an experience publishes it on the CV page', async ({ page }) => {
 
 test('the position just created was given an identifier, which the form explains', async ({ page }) => {
     await page.goto('/fr/admin/experiences');
-    await page.getByRole('listitem').filter({ hasText: JOB_TITLE }).getByRole('link', { name: /modifier/i }).click();
+    await page.getByRole('listitem').filter({ hasText: JOB_TITLE }).getByRole('link', { name: label('admin.experience_edit_heading') }).click();
 
-    const slug = page.getByRole('textbox', { name: /identifiant/i });
+    const slug = page.getByRole('textbox', { name: label('admin.experience_field_slug') });
     await expect(slug).toHaveValue('playwright-holdings-2022');
-    await expect(slug).toHaveAccessibleDescription(/laissé vide/i);
+    await expect(slug).toHaveAccessibleDescription(label('admin.experience_hint_slug'));
 });
 
 test('an open-ended position is shown as current', async ({ page }) => {
@@ -83,7 +85,7 @@ test('an open-ended position is shown as current', async ({ page }) => {
     const entry = page.getByRole('listitem').filter({ hasText: JOB_TITLE });
 
     await expect(entry).toContainText(label('cv.current_badge'));
-    await expect(entry.getByText(/aujourd/i)).toBeVisible();
+    await expect(entry.getByText(label('cv.period_present'))).toBeVisible();
 });
 
 test('setting an end date removes the current marker', async ({ page }) => {
@@ -91,11 +93,11 @@ test('setting an end date removes the current marker', async ({ page }) => {
     await page
         .getByRole('listitem')
         .filter({ hasText: EMPLOYER })
-        .getByRole('link', { name: /modifier/i })
+        .getByRole('link', { name: label('admin.experience_edit_heading') })
         .click();
 
     await page.locator('#ended_at').fill('2024-03-31');
-    await page.getByRole('button', { name: /enregistrer/i }).click();
+    await save(page);
     await page.waitForURL('**/fr/admin/experiences');
 
     await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
@@ -104,7 +106,7 @@ test('setting an end date removes the current marker', async ({ page }) => {
     const entry = page.getByRole('listitem').filter({ hasText: JOB_TITLE });
 
     await expect(entry).toBeVisible();
-    await expect(entry.getByText(/en poste/i)).toHaveCount(0);
+    await expect(entry.getByText(label('cv.current_badge'))).toHaveCount(0);
 });
 
 test('a server-side rejection is shown to the user', async ({ page }) => {
@@ -118,9 +120,9 @@ test('a server-side rejection is shown to the user', async ({ page }) => {
         endedAt: '2023-01-01',
     });
 
-    await page.getByRole('button', { name: /enregistrer/i }).click();
+    await save(page);
 
-    await expect(page.getByText(/date de fin ne peut pas précéder/i)).toBeVisible();
+    await expect(page.getByText(label('admin.experience_end_before_start'))).toBeVisible();
 });
 
 test('deleting an experience removes it from the CV page', async ({ page }) => {
@@ -129,11 +131,11 @@ test('deleting an experience removes it from the CV page', async ({ page }) => {
     await page
         .getByRole('listitem')
         .filter({ hasText: EMPLOYER })
-        .getByRole('button', { name: /supprimer/i })
+        .getByRole('button', { name: label('admin.experience_delete') })
         .click();
 
     await page.waitForURL('**/fr/admin/experiences');
-    await expect(page.getByText(/expérience supprimée/i)).toBeVisible();
+    await expect(page.getByText(label('admin.experience_deleted'))).toBeVisible();
 
     // The seeded row stays: it is what the axe-core scan of /cv inspects.
     await expect(page.getByText(SEEDED_EMPLOYER)).toBeVisible();

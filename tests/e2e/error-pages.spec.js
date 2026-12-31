@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 
 /**
  * LUMN-105: an error page belongs to the site — the visitor's theme, readable, with a way out — and moves for three
@@ -247,7 +248,7 @@ test('the screen never flashes more than three times in a second', async ({ page
 test('the way out leads home, in the language of the page', async ({ page }) => {
     await open(page, 'sprawl');
 
-    await page.getByRole('link', { name: 'Revenir à l’accueil' }).click();
+    await page.getByRole('link', { name: label('errors.home') }).click();
 
     await expect(page).toHaveURL(/\/fr$/);
 });

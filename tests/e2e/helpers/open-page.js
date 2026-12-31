@@ -22,3 +22,20 @@ export async function openPage(page, path, { theme = 'sprawl', motion = null, bo
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await pageReady(page);
 }
+
+/**
+ * Two tabs of one browser, the boot sequence seen: what is chosen in the first reaches the second, which follows from its
+ * islands — they are mounted, or it would hear nothing.
+ *
+ * @param {import('@playwright/test').BrowserContext} context
+ * @param {string} [other] where the second tab is
+ * @returns {Promise<import('@playwright/test').Page[]>}
+ */
+export async function openTwoTabs(context, other = '/fr/') {
+    await context.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    const tabs = [await context.newPage(), await context.newPage()];
+    await tabs[0].goto('/fr/');
+    await tabs[1].goto(other);
+    await pageReady(tabs[1]);
+    return tabs;
+}

@@ -89,11 +89,14 @@ test.describe('the header never covers what the keyboard has reached (WCAG 2.4.1
         test.use({ adminSession: ADMIN_KEYBOARD_SESSION });
 
         // Long forms, and a date: it gives the focus to a part of itself.
-        for (const path of ['/fr/admin/homepage', '/fr/admin/experiences/create']) {
+        for (const [path, save] of [
+            ['/fr/admin/homepage', label('admin.homepage_save')],
+            ['/fr/admin/experiences/create', label('admin.experience_save')],
+        ]) {
             test(`${path}, on the way back, on a phone`, async ({ page }) => {
                 await page.setViewportSize(PHONE);
                 await openPage(page, path);
-                await page.getByRole('button', { name: 'Enregistrer' }).focus();
+                await page.getByRole('button', { name: save }).focus();
 
                 expect(await walk(page, 'Shift+Tab')).toBeGreaterThanOrEqual(5);
             });
@@ -146,7 +149,7 @@ test.describe('the first Tab offers to skip the header (WCAG 2.4.1)', () => {
             await openPage(page, '/fr/admin/homepage');
             await enterTheContent(page);
 
-            await expect(page.getByRole('textbox', { name: 'Accroche' })).toBeFocused();
+            await expect(page.getByRole('textbox', { name: label('admin.homepage_field_tagline') })).toBeFocused();
         });
     });
 });

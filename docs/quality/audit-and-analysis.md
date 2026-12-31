@@ -71,7 +71,8 @@ the tooling that decides whether the audit can be trusted was the one JS nobody 
 
 `tests/e2e/**/*.js` — the way the browser tests wait (LUMN-180), through `eslint-plugin-playwright`: seven rules, listed
 in the configuration, and `eslint:recommended`. No threshold yet, nor Prettier: LUMN-109. See
-[How a test waits](../testing/playwright.md#playwright--how-a-test-waits).
+[How a test waits](../testing/playwright.md#playwright--how-a-test-waits). And one rule of ours, `scripts/eslint/copied-label.js`:
+[The texts of the site](../testing/playwright.md#playwright--the-texts-of-the-site).
 
 ### Rule sets (in order)
 1. `@eslint/js` — `eslint:recommended`

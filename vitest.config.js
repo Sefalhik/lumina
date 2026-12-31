@@ -46,6 +46,9 @@ export default defineConfig({
             // scripts/lock-requirers.js holds the other half (LUMN-163) — the flawed copies reached
             // through one chain alone — for the same reason. 100%.
             //
+            // scripts/eslint/copied-label.js refuses a text of the site copied into a browser test (LUMN-255), and
+            // tests/e2e/helpers/labels.js is what it compares with: a case missed goes quiet. 100%.
+            //
             // scripts/__tests__/support/ builds the sandboxes the tests of the shell scripts run in
             // (LUMN-159): a helper that got something wrong let every test built on it pass without
             // checking anything — a lock read as held when it could not be read, on 2026-12-07. Its
@@ -70,6 +73,8 @@ export default defineConfig({
                 'scripts/e2e-jobs.js',
                 'scripts/loads-module.js',
                 'scripts/lock-requirers.js',
+                'scripts/eslint/copied-label.js',
+                'tests/e2e/helpers/labels.js',
                 'scripts/__tests__/support/**/*.js',
             ],
             thresholds: {
@@ -138,6 +143,18 @@ export default defineConfig({
                     lines: 100,
                 },
                 'scripts/lock-requirers.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'scripts/eslint/copied-label.js': {
+                    statements: 100,
+                    branches: 100,
+                    functions: 100,
+                    lines: 100,
+                },
+                'tests/e2e/helpers/labels.js': {
                     statements: 100,
                     branches: 100,
                     functions: 100,

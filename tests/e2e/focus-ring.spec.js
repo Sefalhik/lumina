@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_FOCUS_SESSION } from './helpers/auth.js';
 import { walkTheRings } from './helpers/focus-ring.js';
 import { openPage } from './helpers/open-page.js';
@@ -29,7 +30,7 @@ for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
         // the menus, whose ring DaisyUI removes. The other entries are of the same kinds: of the themes, the one in
         // use and the first of the others.
         const otherTheme = theme === 'neon-noir' ? /Sprawl/ : /Neon Noir/;
-        for (const name of ['Mon CV', 'LinkedIn', 'Accueil', /GitHub/, /Български/, otherTheme]) {
+        for (const name of [RegExp.escape(label('home.cta_cv')), 'LinkedIn', RegExp.escape(label('nav.home')), /GitHub/, /Български/, otherTheme]) {
             expect(seen).toContainEqual(expect.stringMatching(name));
         }
     });
@@ -54,7 +55,7 @@ test.describe('the login form, on a screen of double density', () => {
         const { seen, faults } = await walkTheRings(page);
 
         expect(faults).toEqual([]);
-        expect(seen).toEqual(expect.arrayContaining(['email', 'remember', '› Connexion']));
+        expect(seen).toEqual(expect.arrayContaining(['email', 'remember', `› ${label('auth.login_submit')}`]));
     });
 });
 
@@ -86,7 +87,7 @@ test.describe('the administration', () => {
         const { seen, faults } = await walkTheRings(page, 'main');
 
         expect(faults).toEqual([]);
-        expect(seen).toEqual(expect.arrayContaining(['tagline[fr]', '⠿', 'Enregistrer']));
+        expect(seen).toEqual(expect.arrayContaining(['tagline[fr]', '⠿', label('admin.homepage_save')]));
     });
 
     test('a card lights up under the keyboard as it does under the pointer', async ({ page }) => {

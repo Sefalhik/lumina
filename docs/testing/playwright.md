@@ -141,15 +141,28 @@ import { label } from './helpers/labels.js';
 await page.getByRole('link', { name: label('nav.home'), exact: true }).click(); // lang/fr/nav.php
 await expect(page.getByRole('button', { name: label('js.theme_switcher.label') })).toBeVisible(); // an island
 await expect(page.getByRole('link', { name: label('nav.cv', 'de') })).toBeVisible();
+const profile = label('footer.social_aria', 'fr', { network: 'GitHub' }); // « Profil :network (nouvelle fenêtre) »
 ```
 
 On 2026-12-31, fourteen labels were changed as a trial: 49 browser tests out of 546 broke, with no defect, against four in
-PHP, which already asks `__()`. A key that does not exist is refused: « undefined » would find nothing, and a test that
-expects nothing would pass.
+PHP, which already asks `__()`. `anyLabel('js.skills_editor.remove_category')` finds
+every « Supprimer la catégorie {n} ». A key that does not exist is refused, and so is a hole left empty: « undefined » would find
+nothing, and a test that expects nothing would pass.
+
+**What several specs press or read is found in one place**: the switchers, the menu and the navigation in
+`helpers/header.js` (`chooseTheme(page, 'sprawl')`), two tabs of one browser with `openTwoTabs()` in `helpers/open-page.js`.
+
+**A copied text fails `npm run lint:js`** (LUMN-255), which names the key to ask for: the rule `lumina/copied-label`
+compares the tests with the files of French and German. A name every language writes alike, « LinkedIn », passes in a longer
+text. When the wording is what is tested, say so — an exception with no reason after its `--` fails the tests:
+
+```js
+// eslint-disable-next-line lumina/copied-label -- the translation is what is tested
+```
 
 **What it does not prove**: that the text is the right one. `TranslationCompletenessTest` holds that every language has it.
-A few tests write a text out on purpose, because it is what they check: the page in German, a rule of `SpokenTextService`.
-The specs older than that day still write theirs.
+**What the rule does not see**: a text built from pieces, or a part of one in a table. The proof is the trial: on
+2026-12-31, all 824 texts of French and German were changed, and one test broke — a button grown too long left the screen.
 
 ## Playwright — misc patterns
 - `fill()` respects HTML `maxlength` — use `locator.evaluate((el) => { el.value = '...' })` to bypass it in tests that check server-side max-length validation
@@ -175,5 +188,5 @@ play, use `expectNoBootSequence()`: [Testing that something is absent](../javasc
 
 When asserting on `[role="option"]`, always scope to the target listbox to avoid matching options from other components on the page:
 ```js
-page.getByRole('listbox', { name: 'Changer de langue' }).getByRole('option')
+languageList(page).getByRole('option') // helpers/header.js
 ```
