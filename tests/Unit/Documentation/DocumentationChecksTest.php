@@ -119,6 +119,37 @@ class DocumentationChecksTest extends TestCase
         ];
     }
 
+    /** @param list<string> $expected */
+    #[DataProvider('secretTables')]
+    public function test_a_secret_without_a_full_row_is_named(string $document, array $expected): void
+    {
+        $this->assertSame($expected, $this->checks->secretsWithoutRow(['APP_KEY', 'DB_PASSWORD'], $document));
+    }
+
+    /** @return array<string, array{string, list<string>}> */
+    public static function secretTables(): array
+    {
+        return [
+            'a row each' => ["| `APP_KEY` | here | so |\n| `DB_PASSWORD` | there | so |", []],
+            'one row for both' => ['| `APP_KEY`, `DB_PASSWORD` | here | so |', []],
+            'one has none' => ['| `APP_KEY` | here | so |', ['DB_PASSWORD']],
+            'no table' => ['`APP_KEY` and `DB_PASSWORD` are secrets.', ['APP_KEY', 'DB_PASSWORD']],
+            'an empty document' => ['', ['APP_KEY', 'DB_PASSWORD']],
+            'named in another cell' => ['| `APP_KEY` | beside `DB_PASSWORD` | so |', ['DB_PASSWORD']],
+            'a cell left empty' => ['| `APP_KEY`, `DB_PASSWORD` | here |  |', ['APP_KEY', 'DB_PASSWORD']],
+            'a cell that only holds a dash' => ['| `APP_KEY`, `DB_PASSWORD` | here | — |', ['APP_KEY', 'DB_PASSWORD']],
+            'a cell that only asks' => ['| `APP_KEY`, `DB_PASSWORD` | ??? | so |', ['APP_KEY', 'DB_PASSWORD']],
+            'a dash, then words' => ['| `APP_KEY`, `DB_PASSWORD` | here | — nothing today |', []],
+            'the line endings of Windows' => ["| `APP_KEY` | here | so |\r\n| `DB_PASSWORD` | here | so |\r\n", []],
+            'a row left empty, then a full one' => ["| `APP_KEY`, `DB_PASSWORD` | |\n| `APP_KEY` | here |", ['DB_PASSWORD']],
+            'a row of a single cell' => ['| `APP_KEY`, `DB_PASSWORD` |', ['APP_KEY', 'DB_PASSWORD']],
+            'a name that only starts the same' => ['| `APP_KEYS`, `OLD_APP_KEY`, `DB_PASSWORD` | here | so |', ['APP_KEY']],
+            'a name that is not in code' => ['| APP_KEY, `DB_PASSWORD` | here | so |', ['APP_KEY']],
+            'a sentence that holds a bar' => [' `APP_KEY`, `DB_PASSWORD` | or so ', ['APP_KEY', 'DB_PASSWORD']],
+            'a table shown as an example' => ["```\n| `APP_KEY`, `DB_PASSWORD` | here | so |\n```", ['APP_KEY', 'DB_PASSWORD']],
+        ];
+    }
+
     #[DataProvider('texts')]
     public function test_lines_are_counted_the_last_one_included(string $content, int $expected): void
     {

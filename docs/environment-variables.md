@@ -11,6 +11,9 @@ must **never** exist on a server — a group rather than a footnote.
 `tests/Feature/Documentation/EnvironmentVariablesTest.php` fails on a variable declared in
 `.env.example` and missing here, and on a credential carrying a value in the example file.
 
+A credential also has its row in [Security incident](security-incident.md#3-replace): where it lives, how to change it,
+what that breaks.
+
 Related: [Deployment](deployment/README.md) for the sequence and the server settings,
 [the preprod `.env` ready to fill](deployment/environments.md#the-preprod-env-ready-to-fill), and
 [One driver everywhere](deployment/environments.md#one-driver-everywhere) for why session, cache and queue are

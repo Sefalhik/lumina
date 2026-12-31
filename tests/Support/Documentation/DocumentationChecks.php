@@ -102,6 +102,32 @@ final class DocumentationChecks
         return $oversized;
     }
 
+    /**
+     * The secrets that no table of a document gives a row to: named in code in its first cell, and every other cell
+     * saying something. A name met elsewhere in the text, or beside an empty cell, a dash or a question mark, tells
+     * nobody what to do with it.
+     *
+     * @param  list<string>  $secrets
+     * @return list<string>
+     */
+    public function secretsWithoutRow(array $secrets, string $document): array
+    {
+        $documented = [];
+        foreach (explode("\n", $this->withoutCodeBlocks($document)) as $line) {
+            if (! str_starts_with($line, '|')) {
+                continue;
+            }
+            $cells = array_map(trim(...), explode('|', substr(rtrim($line), 1, -1)));
+            if (count($cells) < 2 || ! array_all($cells, static fn (string $cell): bool => preg_match('/\pL/u', $cell) === 1)) {
+                continue;
+            }
+            preg_match_all('/`([^`]+)`/', $cells[0], $names);
+            $documented = [...$documented, ...$names[1]];
+        }
+
+        return array_values(array_diff($secrets, $documented));
+    }
+
     /** Lines of a text, the last one counted even without a final newline. */
     public function lineCount(string $content): int
     {
