@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'CV',
     'meta_description' => 'Gairm bheatha Laurent Bernard-Cardascia, Tech Lead: taithí, teicneolaíochtaí agus baint amach.',
     'heading' => 'Gairm bheatha',
     'subtitle' => 'Curriculum vitae',

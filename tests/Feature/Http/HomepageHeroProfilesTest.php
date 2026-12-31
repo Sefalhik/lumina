@@ -8,6 +8,7 @@ use App\Models\SiteIdentity;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -23,7 +24,7 @@ use Tests\TestCase;
  */
 class HomepageHeroProfilesTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     private const string LINKEDIN = 'https://www.linkedin.com/in/someone/';
 
@@ -73,7 +74,7 @@ class HomepageHeroProfilesTest extends TestCase
         );
         $this->assertSame(
             ['LinkedIn', 'Mastodon'],
-            array_map(fn (Element $link): string => trim((string) $link->textContent), $links),
+            $this->texts($this->read($this->get('/fr/')->getContent()), '#hero-profiles a'),
         );
     }
 
@@ -93,15 +94,11 @@ class HomepageHeroProfilesTest extends TestCase
     {
         $this->identity(['linkedin_url' => self::LINKEDIN]);
 
-        [$fr] = $this->heroLinks('/fr/');
-        [$de] = $this->heroLinks('/de/');
+        $said = fn (string $path): array => $this->said($this->read($this->get($path)->getContent()), '#hero-profiles a');
 
-        $this->assertSame('Profil LinkedIn (nouvelle fenêtre)', $fr->getAttribute('aria-label'));
-        $this->assertSame(
-            trans('footer.social_aria', ['network' => 'LinkedIn'], 'de'),
-            $de->getAttribute('aria-label'),
-        );
-        $this->assertNotSame($fr->getAttribute('aria-label'), $de->getAttribute('aria-label'));
+        $this->assertSame([__('footer.social_aria', ['network' => 'LinkedIn'])], $said('/fr/'));
+        $this->assertSame([trans('footer.social_aria', ['network' => 'LinkedIn'], 'de')], $said('/de/'));
+        $this->assertNotSame($said('/fr/'), $said('/de/'));
     }
 
     public function test_an_empty_profile_has_no_button(): void

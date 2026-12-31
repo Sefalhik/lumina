@@ -150,7 +150,7 @@ class CvPageTest extends TestCase
         $this->career();
         $page = $this->page();
 
-        $this->assertStringContainsString(__('cv.title'), $this->texts($page, 'title')[0]);
+        $this->assertSame([__('cv.subtitle').' — Laurent Bernard-Cardascia'], $this->texts($page, 'title'));
         $this->assertSame([__('cv.meta_description')], $this->attributes($page, 'meta[name="description"]', 'content'));
         $this->assertSame(['// '.__('cv.subtitle')], $this->texts($page, 'main header:has(h1) > p'));
         $this->assertSame([
@@ -234,7 +234,7 @@ class CvPageTest extends TestCase
 
         // Neither a place, nor a duration before its first day, nor an empty frame.
         $this->assertSame(['Bare', '01/2030 — aujourd’hui', 'En poste'], $this->texts($page, '#bare header p'));
-        $this->assertSame(['En poste'], $this->texts($page, '#bare header span'));
+        $this->assertSame(['En poste'], $this->texts($page, '#bare header p + p > span'));
         $this->assertCount(0, $page->querySelectorAll('#bare .cv-position-body'));
         $this->assertSame(['Un seul paragraphe.'], $this->texts($page, '#told .cv-position-body > *'));
         $this->assertCount(0, $page->querySelectorAll('#told .cv-hook'));

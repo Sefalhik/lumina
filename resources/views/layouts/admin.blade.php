@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', __('admin.title_default')) | cardascia-it</title>
+    <title>@yield('title', __('admin.title_default')) — cardascia-it</title>
     <link rel="icon" id="favicon" type="image/svg+xml" href="{{ config('themes.default_favicon') }}">
 
     @include('layouts.partials.restore-preferences')

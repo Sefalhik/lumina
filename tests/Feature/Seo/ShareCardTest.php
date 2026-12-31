@@ -138,7 +138,7 @@ class ShareCardTest extends TestCase
             foreach (['', '/cv', '/legal'] as $page) {
                 $title = $this->card($this->document($this->get("/{$locale}{$page}")))['og:title'] ?? '';
 
-                $this->assertStringEndsWith(' | Laurent Bernard-Cardascia', $title);
+                $this->assertStringEndsWith(' — Laurent Bernard-Cardascia', $title);
                 $this->assertSame(1, substr_count($title, 'Cardascia'), "/{$locale}{$page}: {$title}");
             }
         }

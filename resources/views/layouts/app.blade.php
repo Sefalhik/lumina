@@ -6,7 +6,7 @@
     {{-- Read once, written twice: for the page and for the card of a shared link. yieldContent() is what
          @yield calls, and returns them already escaped. --}}
     @php
-        $pageTitle = $__env->yieldContent('title', 'cardascia-it').' | Laurent Bernard-Cardascia';
+        $pageTitle = $__env->yieldContent('title', 'cardascia-it').' — Laurent Bernard-Cardascia';
         $pageDescription = $__env->yieldContent('meta_description') ?: 'Laurent Bernard-Cardascia — Tech Lead';
     @endphp
     <meta name="description" content="{!! $pageDescription !!}">
@@ -75,8 +75,8 @@
             <ul class="menu menu-horizontal gap-1 text-sm tracking-widest uppercase">
                 {{-- Projects and blog come back with their pages (LUMN-104): see
                      UnfinishedPagesTest, which forbids any link to them meanwhile. --}}
-                <li><a href="{{ route('home') }}" class="hover:text-primary transition-colors">{{ __('nav.home') }}</a></li>
-                <li><a href="{{ route('cv') }}" class="hover:text-primary transition-colors">{{ __('nav.cv') }}</a></li>
+                <li><a href="{{ route('home') }}" class="hover:text-primary transition-colors"><x-said :text="__('nav.home')"/></a></li>
+                <li><a href="{{ route('cv') }}" class="hover:text-primary transition-colors"><x-said :text="__('nav.cv')"/></a></li>
             </ul>
         </nav>
 
@@ -90,29 +90,13 @@
                 <nav class="lg:hidden" aria-label="{{ __('nav.main_label') }}">
                     <ul id="mobile-menu" class="menu w-full p-0 text-sm tracking-widest uppercase">
                         {{-- Same as the navigation above: projects and blog return with their pages. --}}
-                        <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
-                        <li><a href="{{ route('cv') }}">{{ __('nav.cv') }}</a></li>
+                        <li><a href="{{ route('home') }}"><x-said :text="__('nav.home')"/></a></li>
+                        <li><a href="{{ route('cv') }}"><x-said :text="__('nav.cv')"/></a></li>
                         @auth
                         <li class="border-t border-primary/20 mt-1 pt-1">
-                            <span class="text-base-content/60 text-[10px] px-3"><x-decor>⬡</x-decor> {{ auth()->user()->name }}</span>
+                            <span class="text-base-content/60 text-[10px] px-3"><x-decor>⬡</x-decor> <x-said :text="auth()->user()->name"/></span>
                         </li>
-                        @role('admin')
-                        <li>
-                            <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
-                               target="_blank" rel="noopener noreferrer"
-                               class="hover:text-primary">
-                                {{ __('nav.admin_panel') }}
-                            </a>
-                        </li>
-                        @endrole
-                        <li>
-                            <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
-                                @csrf
-                                <button type="submit" class="hover:text-primary w-full text-left">
-                                    {{ __('nav.logout') }}
-                                </button>
-                            </form>
-                        </li>
+                        <x-account-links/>
                         @endauth
                     </ul>
                 </nav>
@@ -131,23 +115,7 @@
                 </button>
                 <ul tabindex="0"
                     class="dropdown-content menu bg-base-200 border border-primary/30 w-52 mt-2 text-xs tracking-wider">
-                    @role('admin')
-                    <li>
-                        <a href="{{ route('admin.dashboard', ['lang' => app()->getLocale()]) }}"
-                           target="_blank" rel="noopener noreferrer"
-                           class="hover:text-primary uppercase">
-                            {{ __('nav.admin_panel') }}
-                        </a>
-                    </li>
-                    @endrole
-                    <li>
-                        <form method="POST" action="{{ route('logout', ['lang' => app()->getLocale()]) }}">
-                            @csrf
-                            <button type="submit" class="hover:text-primary uppercase w-full text-left">
-                                {{ __('nav.logout') }}
-                            </button>
-                        </form>
-                    </li>
+                    <x-account-links/>
                 </ul>
             </div>
             @endauth
@@ -173,8 +141,8 @@
                    rel="me noopener noreferrer"
                    class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) ($siteIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                    <span class="glitch-hover px-2.5 py-1" data-text="{{ $siteLink['label'] }}" aria-hidden="true">{{ $siteLink['label'] }}</span>
-                    <span class="sr-only">{{ __('footer.social_aria', ['network' => $siteLink['label']]) }}</span>
+                    <x-said class="glitch-hover px-2.5 py-1" data-text="{{ $siteLink['label'] }}"
+                            :text="$siteLink['label']" :as="__('footer.social_aria', ['network' => $siteLink['label']])"/>
                 </a>
                 @endforeach
 
@@ -182,8 +150,8 @@
                 <a href="mailto:{{ $siteEmail }}"
                    class="fn-item inline-flex items-stretch bg-base-200/40 text-base-content/70 transition-colors duration-300 hover:text-primary">
                     <span class="fn-key px-1.5 py-1 font-bold" aria-hidden="true">{{ str_pad((string) (count($siteSocialLinks ?? []) + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                    <span class="glitch-hover px-2.5 py-1" data-text="{{ __('footer.contact_label') }}">{{ __('footer.contact_label') }}</span>
-                    <span class="sr-only">, {{ __('footer.email_aria', ['email' => $siteEmail]) }}</span>
+                    <x-said class="glitch-hover px-2.5 py-1" data-text="{{ __('footer.contact_label') }}"
+                            :text="__('footer.contact_label')" :as="__('footer.contact_label').', '.__('footer.email_aria', ['email' => $siteEmail])"/>
                 </a>
                 @endif
             </nav>

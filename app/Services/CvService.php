@@ -35,7 +35,7 @@ class CvService
      *
      * @param  Collection<int, Experience>  $experiences
      * @param  CarbonInterface  $today  where a position still held stops being counted
-     * @return list<array{slug: string, employer: string, job_title: string, location: string|null, period: string, duration: string|null, is_current: bool, is_beside: bool, hook: string|null, paragraphs: list<string>, achievements: list<string>}>
+     * @return list<array{slug: string, employer: string, job_title: string, location: string|null, workplace: array{drawn: string, said: string}, period: string, duration: string|null, is_current: bool, is_beside: bool, hook: string|null, paragraphs: list<string>, achievements: list<string>}>
      */
     public function timeline(Collection $experiences, CarbonInterface $today): array
     {
@@ -55,6 +55,7 @@ class CvService
                 'employer' => $experience->employer,
                 'job_title' => $experience->job_title,
                 'location' => $this->cleaned($experience->location),
+                'workplace' => $this->workplace($experience),
                 'period' => $this->period($experience),
                 'duration' => $this->duration($experience, $today),
                 'is_current' => $experience->isCurrent(),
@@ -67,6 +68,18 @@ class CvService
         // array_values() rather than Collection::values(): the declared return
         // type is a list, and only re-indexing here proves it to the analyser.
         return array_values($rows);
+    }
+
+    /**
+     * Who the position was for and where: apart for the eye, with a pause for the ear.
+     *
+     * @return array{drawn: string, said: string}
+     */
+    private function workplace(Experience $experience): array
+    {
+        $parts = array_filter([$experience->employer, $this->cleaned($experience->location)], static fn (?string $part): bool => $part !== null);
+
+        return ['drawn' => implode(' · ', $parts), 'said' => implode(', ', $parts)];
     }
 
     /**

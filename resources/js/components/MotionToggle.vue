@@ -10,6 +10,7 @@
  */
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import SaidText from './SaidText.vue';
 import { chooseMotion, pageMotion, toggledMotion, watchMotion } from '../utils/motion.js';
 
 const { t } = useI18n();
@@ -45,11 +46,11 @@ onUnmounted(() => stopWatching?.());
         data-motion-toggle
         @click="toggle"
     >
-        <span class="text-primary" aria-hidden="true">{{ motion === 'on' ? '▶' : '■' }}</span>
-        <!-- In words where there is room: not on a phone, nor where the bar has just unfolded (LUMN-174). -->
-        <span class="sr-only sm:not-sr-only lg:sr-only xl:not-sr-only text-base-content/70">{{
-            t('motion_toggle.label')
+        <span class="text-primary" aria-hidden="true" data-a11y-role="decorative">{{
+            motion === 'on' ? '▶' : '■'
         }}</span>
+        <!-- In words where there is room: not on a phone, nor where the bar has just unfolded (LUMN-174). -->
+        <SaidText class="hidden sm:inline lg:hidden xl:inline text-base-content/70" :text="t('motion_toggle.label')" />
         <span class="hidden sm:inline lg:hidden xl:inline text-base-content/70" aria-hidden="true">{{
             motion === 'on' ? t('motion_toggle.on') : t('motion_toggle.off')
         }}</span>

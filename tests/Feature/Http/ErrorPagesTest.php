@@ -180,7 +180,7 @@ class ErrorPagesTest extends TestCase
         // Without this, a missing text falls back on the French one, and the page passes for translated.
         $this->assertTrue(Lang::hasForLocale("errors.{$key}", $locale), "errors.{$key} is not written in {$locale}.");
 
-        $response->assertSee(__("errors.{$key}", locale: $locale))->assertSeeHtml("<html lang=\"{$locale}\"")->assertSeeHtml('<meta name="viewport" content="width=device-width')->assertSeeHtml("<title>{$status} — {$title} | cardascia-it</title>")->assertSeeHtmlInOrder(['<h1 lang="en"', ">{$title}</h1>"])->assertSeeHtml('href="'.route('home', ['lang' => $locale]).'"')
+        $response->assertSee(__("errors.{$key}", locale: $locale))->assertSeeHtml("<html lang=\"{$locale}\"")->assertSeeHtml('<meta name="viewport" content="width=device-width')->assertSeeHtml("<title>{$status} — {$title} — cardascia-it</title>")->assertSeeHtmlInOrder(['<h1 lang="en"', ">{$title}</span>", ">{$title}</span></h1>"])->assertSeeHtml('href="'.route('home', ['lang' => $locale]).'"')
             ->assertSee(__('errors.home', locale: $locale));
     }
 

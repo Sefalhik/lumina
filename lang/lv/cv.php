@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'CV',
     'meta_description' => 'Laurent Bernard-Cardascia, Tech Lead: pieredze, tehnoloģijas un sasniegumi.',
     'heading' => 'Pieredze',
     'subtitle' => 'Curriculum vitae',

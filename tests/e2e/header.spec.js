@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
 
@@ -292,7 +293,9 @@ test.describe('from the keyboard', () => {
             const stop = await page.evaluate(() => {
                 const element = document.activeElement;
                 if (!element.closest('header, a[href="#main-content"]')) return null;
-                return element.getAttribute('aria-label') ?? (element.hasAttribute('data-motion-toggle') ? 'motion' : element.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name');
+                const shown = element.cloneNode(true);
+                shown.querySelectorAll('.sr-only').forEach((said) => said.remove());
+                return element.getAttribute('aria-label') ?? (element.hasAttribute('data-motion-toggle') ? 'motion' : shown.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name');
             });
             if (stop === null) break;
             reached.push(stop);
@@ -304,7 +307,7 @@ test.describe('from the keyboard', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 4)).toEqual(['Aller au contenu', 'CARDASCIA:: IT', 'motion', 'Menu']);
+        expect(await stops(page, 4)).toEqual([label('nav.skip_to_content'), 'CARDASCIA::IT', 'motion', label('nav.menu')]);
     });
 
     test('on a desk, the folded menu leaves no stop behind it', async ({ page }) => {
@@ -312,12 +315,12 @@ test.describe('from the keyboard', () => {
         await open(page, '/fr/', 'sprawl');
 
         expect(await stops(page, 6)).toEqual([
-            'Aller au contenu',
-            'CARDASCIA:: IT',
-            'Accueil',
-            'CV',
+            label('nav.skip_to_content'),
+            'CARDASCIA::IT',
+            label('nav.home'),
+            label('nav.cv'),
             'motion',
-            '🇫🇷fr, Changer de langue',
+            '🇫🇷FR',
         ]);
     });
 });

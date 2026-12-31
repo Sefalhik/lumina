@@ -143,6 +143,13 @@ class CvServiceTest extends TestCase
         $this->assertSame('Lille', $this->row(['location' => ' Lille '])['location']);
     }
 
+    public function test_the_workplace_is_apart_for_the_eye_and_a_pause_for_the_ear(): void
+    {
+        $this->assertSame(['drawn' => 'SNCF · Lille', 'said' => 'SNCF, Lille'], $this->row(['employer' => 'SNCF', 'location' => ' Lille '])['workplace']);
+        $this->assertSame(['drawn' => 'SNCF', 'said' => 'SNCF'], $this->row(['employer' => 'SNCF', 'location' => '  '])['workplace']);
+        $this->assertSame(['drawn' => '0 · 1', 'said' => '0, 1'], $this->row(['employer' => '0', 'location' => '1'])['workplace']);
+    }
+
     // ── The story ─────────────────────────────────────────────────────────────
 
     /** @return array<string, array{string|null, string|null, list<string>}> the prose, its hook, its paragraphs */

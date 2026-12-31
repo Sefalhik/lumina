@@ -1,3 +1,3 @@
-{{-- The name of the site, as its logo draws it and as it is said: « CARDASCIA IT », in two words. The space is one that
-     does not collapse: hiding the colons alone would glue the words together. On one line, or the logo gets a gap. --}}
-CARDASCIA<span class="text-secondary" aria-hidden="true" data-a11y-role="decorative">::</span><span class="sr-only">&nbsp;</span>IT
+{{-- The name of the site, as its logo draws it and as it is said: two words, not two colons nor nine letters spelt. On
+     one line, or the logo gets a gap. --}}
+<span aria-hidden="true">CARDASCIA<span class="text-secondary">::</span>IT</span><span class="sr-only said">Cardascia IT</span>

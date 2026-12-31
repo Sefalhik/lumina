@@ -98,8 +98,8 @@ class HomepagePublicTest extends TestCase
 
         $page = $this->read($this->get('/fr/')->assertOk()->getContent());
 
-        $this->assertSame(['METIER, // DOMAINE'], $this->texts($page, 'h1 + h2'));
-        $this->assertSame(['METIER, DOMAINE'], $this->texts($this->withoutDecoration($page), 'h1 + h2'));
+        $this->assertSame(['METIER // DOMAINE'], $this->texts($page, 'h1 + h2'));
+        $this->assertSame(['METIER, DOMAINE'], $this->said($page, 'h1 + h2'));
     }
 
     public function test_admin_supplied_tagline_and_subtitle_are_escaped(): void

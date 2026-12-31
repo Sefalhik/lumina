@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'CV',
     'meta_description' => 'Parcursul profesional al lui Laurent Bernard-Cardascia, Tech Lead: experiențe, tehnologii și realizări.',
     'heading' => 'Parcurs',
     'subtitle' => 'Curriculum vitae',

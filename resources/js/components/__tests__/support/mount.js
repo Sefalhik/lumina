@@ -13,8 +13,8 @@ export async function mounterOf(component, locale = 'fr') {
 }
 
 /**
- * What a button shows, and the name it is announced by. Computed as a browser does for a button that takes its name
- * from its content: an `aria-label` would replace it whole.
+ * What a button shows, its ornaments aside, and the name it is announced by. Computed as a browser does for a button that
+ * takes its name from its content: an `aria-label` would replace it whole.
  *
  * @param {Element} button
  * @returns {{ shown: string, name: string }}
@@ -26,7 +26,7 @@ export function textsOf(button) {
         return copy.textContent.trim();
     };
     return {
-        shown: without('.sr-only, [aria-hidden="true"]'),
+        shown: without('.sr-only, [data-a11y-role="decorative"]'),
         name: button.getAttribute('aria-label') ?? without('[aria-hidden="true"]'),
     };
 }

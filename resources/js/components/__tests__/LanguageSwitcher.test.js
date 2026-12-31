@@ -68,8 +68,8 @@ describe('LanguageSwitcher', () => {
         const button = (await mounterOf(LanguageSwitcher, code))().find('button').element;
         const { shown, name } = textsOf(button);
 
-        expect(shown).toBe(code);
-        expect(name.startsWith(code)).toBe(true);
+        expect(shown).toBe(code.toUpperCase());
+        expect(name.startsWith(`${code.toUpperCase()}, `)).toBe(true);
         expect(name.length).toBeGreaterThan(code.length + 5);
     });
 });

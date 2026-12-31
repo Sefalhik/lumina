@@ -39,3 +39,84 @@ export async function listenTo(page) {
     const said = (await page.ariaSnapshotJSON()).flatMap(textsSaid);
     return { said, symbols: said.filter((text) => symbolsIn(text).length > 0) };
 }
+
+/** A word of five letters or more: in capitals, a voice that does not know it spells it. */
+const SHOUTED = /(?<!\p{L})(?![BCDFGHJKLMNPQRSTVWXZ]+(?!\p{L}))\p{Lu}{5,}(?!\p{L})/gu;
+
+/** The acronyms of the skills that are said well as they are, heard on 2026-12-31. */
+const ACRONYMS = ['OWASP', 'SOLID'];
+
+const collapsed = (text) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * What would be said wrong of a text, between the page as it is written and the voice (LUMN-254). The browser stands in
+ * the middle: it hands over what the stylesheet draws, capitals included.
+ *
+ * @param {{ written: string | null, handed: string }} text  null when a stylesheet wrote it
+ * @returns {string[]} in words; nothing when it is right
+ */
+export function faultsOf({ written, handed }) {
+    const said = collapsed(handed);
+    const faults = [];
+    if (written !== null && !collapsed(written).includes(said)) faults.push(`changed by the style: ${said}`);
+    if (/^[\p{P}\p{S}]+$/u.test(said)) faults.push(`punctuation alone: ${said}`);
+    else faults.push(...symbolsIn(said).map((symbol) => `a symbol: ${symbol}`));
+    const words = (said.match(SHOUTED) ?? []).filter((word) => !ACRONYMS.includes(word));
+    if (words.length > 0 && faults.length === 0) faults.push(`in capitals: ${words.join(', ')}`);
+    return faults;
+}
+
+/**
+ * The texts said twice in a row: a copy made for an effect, or the text for the ear beside a drawn one left unhidden.
+ *
+ * @param {string[]} texts  in the order they are read
+ * @returns {string[]}
+ */
+export const repeatsIn = (texts) =>
+    texts
+        .map(collapsed)
+        .filter((text) => text !== '')
+        .filter((text, index, said) => text === said[index - 1])
+        .map((text) => `twice in a row: ${text}`);
+
+/**
+ * Every text the browser hands to a screen reader, beside the one the page holds. Playwright's own snapshot reads the
+ * page, and saw nothing wrong with the capitals: this asks the browser. Chromium alone answers.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<{ written: string | null, handed: string }[]>}
+ */
+export async function textsHandedOver(page) {
+    const browser = await page.context().newCDPSession(page);
+    const written = new Map();
+    const read = ({ nodeType, backendNodeId, nodeValue, children = [] }) => {
+        if (nodeType === 3) written.set(backendNodeId, nodeValue);
+        children.forEach(read);
+    };
+    read((await browser.send('DOM.getDocument', { depth: -1 })).root);
+
+    const { nodes } = await browser.send('Accessibility.getFullAXTree');
+    await browser.detach();
+    const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+    const inCode = (node) => node !== undefined && (node.role?.value === 'code' || inCode(byId.get(node.parentId)));
+
+    return nodes
+        .filter((node) => node.role?.value === 'StaticText' && !inCode(node))
+        .map((node) => ({ written: written.get(node.backendDOMNodeId) ?? null, handed: node.name.value }));
+}
+
+/**
+ * Every name the page gives apart from its texts — an `aria-label`, an `alt`, a `title`. A form's own signs aside.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string[]>}
+ */
+export const namesGiven = (page) =>
+    page.evaluate(() =>
+        ['aria-label', 'alt', 'title', 'aria-description', 'placeholder'].flatMap((attribute) =>
+            [...document.body.querySelectorAll(`[${attribute}]`)]
+                .filter((element) => element.closest('[aria-hidden="true"]') === null)
+                .map((element) => element.getAttribute(attribute))
+                .filter((name) => name.trim() !== ''),
+        ),
+    );

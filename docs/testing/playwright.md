@@ -131,6 +131,26 @@ taskset -c 0,1 npx playwright test --retries=0          # Chromium, or Firefox w
 # WebKit: --cpus=1.5 on the container, then --workers=1 — see Playwright — environments
 ```
 
+## Playwright — the texts of the site
+
+**An element is named as a visitor perceives it, and its name comes from where the site holds it**:
+
+```js
+import { label } from './helpers/labels.js';
+
+await page.getByRole('link', { name: label('nav.home'), exact: true }).click(); // lang/fr/nav.php
+await expect(page.getByRole('button', { name: label('js.theme_switcher.label') })).toBeVisible(); // an island
+await expect(page.getByRole('link', { name: label('nav.cv', 'de') })).toBeVisible();
+```
+
+On 2026-12-31, fourteen labels were changed as a trial: 49 browser tests out of 546 broke, with no defect, against four in
+PHP, which already asks `__()`. A key that does not exist is refused: « undefined » would find nothing, and a test that
+expects nothing would pass.
+
+**What it does not prove**: that the text is the right one. `TranslationCompletenessTest` holds that every language has it.
+A few tests write a text out on purpose, because it is what they check: the page in German, a rule of `SpokenTextService`.
+The specs older than that day still write theirs.
+
 ## Playwright — misc patterns
 - `fill()` respects HTML `maxlength` — use `locator.evaluate((el) => { el.value = '...' })` to bypass it in tests that check server-side max-length validation
 - `context.addInitScript()` applies to all pages created after the call; `page.addInitScript()` applies only to that page

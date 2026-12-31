@@ -59,7 +59,9 @@ for (const [theme, { signal, effects: expected }] of Object.entries(THEMES)) {
         // English and decoration: a screen reader skips it.
         await expect(signalLine).toHaveAttribute('aria-hidden', 'true');
         await expect(page.locator('#favicon')).toHaveAttribute('href', `/favicons/favicon-${theme}.svg`);
-        await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Not found');
+        await expect(
+            page.getByRole('main').getByRole('heading', { level: 1, name: 'Not found', exact: true }),
+        ).toBeVisible();
 
         // The way out is the button of the theme, not a bare link; the screen has its lines where the theme has some.
         const drawn = await page.evaluate(() => {
@@ -262,7 +264,7 @@ for (const [status, title] of [
         await settle(page);
 
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+        await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     });

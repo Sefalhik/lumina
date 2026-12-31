@@ -9,6 +9,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class CvLinksTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     private const array PLACES = [
         '#hero-actions a.btn-primary' => 'home.cta_cv',
@@ -51,7 +52,7 @@ class CvLinksTest extends TestCase
 
                 $this->assertCount(1, $links, "{$selector} in {$locale}");
                 $this->assertSame(url("/{$locale}/cv"), $links[0]->getAttribute('href'));
-                $this->assertSame(trans($key, [], $locale), trim((string) $links[0]->textContent));
+                $this->assertSame([trans($key, [], $locale)], $this->texts($this->read($this->get("/{$locale}")->getContent()), $selector));
             }
         }
     }
@@ -74,8 +75,8 @@ class CvLinksTest extends TestCase
         $buttons = $this->found('/fr', '#hero-actions a');
 
         $this->assertSame(
-            ['Mon CV', 'LinkedIn', 'Mastodon'],
-            array_map(fn (Element $button): string => trim((string) $button->textContent), $buttons),
+            [__('home.cta_cv'), 'LinkedIn', 'Mastodon'],
+            $this->texts($this->read($this->get('/fr')->getContent()), '#hero-actions a'),
         );
         // A page of this site: it opens where the visitor is, unlike the profiles beside it.
         $this->assertFalse($buttons[0]->hasAttribute('target'));

@@ -23,11 +23,10 @@ silence those it calls experimental or keeps off. What axe cannot judge is in `t
   too pale (1.4.3), a target too small (2.5.8), and Escape does not close them (1.4.13). The scans see them closed.
 - **The skills editor**, by drag and drop alone (2.1.1, 2.5.7): administration only, LUMN-136.
 
-## The name of a control holds the text it shows
+## What is heard
 
-Whoever commands by voice says what they read (2.5.3). **Never an `aria-label` on a control that shows a text**: it
-replaces it. Write the text, then what it adds in a `sr-only`: « FR, Changer de langue ». A text drawn twice by an effect
-is read twice: `content: attr(data-text) / ''` — the empty text after the slash silences the copy.
+How a text, a symbol, a name or an abbreviation is written for a screen reader, what the tests hear, and how to listen to
+a page: [Writing for screen readers](screen-readers.md).
 
 ## Color contrast — safe opacity thresholds
 
@@ -188,18 +187,3 @@ the colours split.
 the intrusion replaces in Sprawl. Its pause had never worked: an `animation-play-state` written
 before the `animation` shorthand is reset by it, and the labels glitched all the time. **Write
 `paused` inside the shorthand.**
-
-## Decorative elements — drawn, never said
-
-A screen reader names what it meets: « ⬡ Backend » is heard « white hexagon, Backend ». Nearly every line of the site
-began that way (LUMN-253), and axe had nothing to say.
-
-- **In a view, a symbol goes in `<x-decor>`**, never bare. It sets `aria-hidden="true"`, for the screen reader, and
-  `data-a11y-role="decorative"`, for `axeCheck()`: axe judges the contrast of a hidden element all the same, and WCAG
-  1.4.3 exempts decoration. A component of Vue writes both.
-- **Never in a translation**: the view adds it. **In a stylesheet**, silence it: `content: '█' / ''`.
-- **Hiding a separator glues its two words**: write what is said in its place in a `sr-only`, as `<x-brand>` does.
-- A sign with a meaning is not decoration: name it.
-
-`spoken-text.spec.js` listens to the pages and refuses whatever is neither a letter, a figure nor a punctuation mark,
-without a list; `silent-decoration.test.js` reads the views, translations and styles no test opens.

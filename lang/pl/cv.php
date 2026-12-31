@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'CV',
     'meta_description' => 'Przebieg kariery zawodowej Laurenta Bernard-Cardascia, Tech Lead: doświadczenie, technologie i osiągnięcia.',
     'heading' => 'Przebieg kariery',
     'subtitle' => 'Curriculum vitae',

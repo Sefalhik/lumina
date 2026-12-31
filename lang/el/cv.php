@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'Βιογραφικό',
     'meta_description' => 'Επαγγελματική διαδρομή του Laurent Bernard-Cardascia, Tech Lead: εμπειρίες, τεχνολογίες και επιτεύγματα.',
     'heading' => 'Διαδρομή',
     'subtitle' => 'Βιογραφικό σημείωμα',
