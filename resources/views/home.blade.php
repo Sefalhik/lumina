@@ -13,7 +13,7 @@
 
         <p class="text-secondary text-sm tracking-[0.3em] uppercase mb-6 font-pixel">
             <x-decor class="text-primary opacity-60">//</x-decor>
-            <span class="cursor-blink"> {{ $content?->getTranslation('tagline', app()->getLocale(), true) ?? __('home.fallback_tagline') }}</span>
+            <x-said class="cursor-blink" :text="$content?->getTranslation('tagline', app()->getLocale(), true) ?? __('home.fallback_tagline')"/>
         </p>
 
         <h1 class="font-display text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
@@ -23,9 +23,7 @@
 
         <h2 class="font-display text-base md:text-xl text-primary neon-pulse-slow tracking-widest uppercase mb-10">
             {{-- Each // of the text is drawn, and said as a pause (LUMN-253). --}}
-            @foreach ($subtitle as $part)
-            {{ $part }}@unless ($loop->last)<span class="sr-only">,</span> <x-decor>//</x-decor>@endunless
-            @endforeach
+            <x-said :text="$subtitle['drawn']" :as="$subtitle['said']"/>
         </h2>
 
         {{-- The hook only. The rest of the bio lives in its own section below,
@@ -43,7 +41,7 @@
              comes back with its page (LUMN-104): UnfinishedPagesTest forbids any link to it meanwhile. --}}
         <div id="hero-actions" class="flex flex-wrap gap-4">
             <a href="{{ route('cv') }}" class="btn btn-primary glow-box font-display tracking-widest uppercase text-sm">
-                {{ __('home.cta_cv') }}
+                <x-said :text="__('home.cta_cv')"/>
             </a>
             @if ($heroProfiles !== [])
             {{-- Same source and same rel as the footer: rel="me" is what lets Mastodon verify the site. --}}
@@ -52,9 +50,8 @@
                 <a href="{{ $heroProfile['url'] }}"
                    target="_blank"
                    rel="me noopener noreferrer"
-                   aria-label="{{ __('footer.social_aria', ['network' => $heroProfile['label']]) }}"
                    class="btn btn-outline btn-secondary font-display tracking-widest uppercase text-sm">
-                    {{ $heroProfile['label'] }}
+                    <x-said :text="$heroProfile['label']" :as="__('footer.social_aria', ['network' => $heroProfile['label']])"/>
                 </a>
                 @endforeach
             </div>
@@ -71,7 +68,7 @@
 <section class="container mx-auto px-4 py-20 console-panel" aria-labelledby="about-heading">
     <h2 id="about-heading"
         class="font-display text-xs tracking-[0.4em] uppercase text-primary mb-10">
-        <x-decor class="text-primary glow-primary">›</x-decor> {{ __('home.about_heading') }}
+        <x-decor class="text-primary glow-primary">›</x-decor> <x-said :text="__('home.about_heading')"/>
     </h2>
 
     <div class="max-w-2xl space-y-6">
@@ -90,7 +87,7 @@
 <section class="container mx-auto px-4 py-20 console-panel" aria-labelledby="skills-heading">
     <h2 id="skills-heading"
         class="font-display text-xs tracking-[0.4em] uppercase text-primary mb-10">
-        <x-decor class="text-primary glow-primary">›</x-decor> {{ __('home.skills_heading') }}
+        <x-decor class="text-primary glow-primary">›</x-decor> <x-said :text="__('home.skills_heading')"/>
     </h2>
 
     @if ($skills !== [])
@@ -100,13 +97,13 @@
                     hover:border-primary/60 hover:glow-box
                     transition-all duration-300 group">
             <p class="text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-3 font-mono">
-                <x-decor>{{ $category['icon'] }}</x-decor> {{ $category['name'] }}
+                <x-decor>{{ $category['icon'] }}</x-decor> <x-said :text="$category['name']"/>
             </p>
             <div class="flex flex-wrap gap-2">
                 @foreach ($category['techs'] as $tech)
                 <span class="text-xs font-mono text-primary/80 border border-primary/20 px-2 py-0.5
                              group-hover:border-primary/40 transition-colors">
-                    {{ $tech }}
+                    <x-said :text="$tech" :capitals="false"/>
                 </span>
                 @endforeach
             </div>
@@ -120,10 +117,10 @@
                     hover:border-primary/60 hover:glow-box
                     transition-all duration-300 group cursor-default">
             <p class="text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-2">
-                {{ $item['category'] }}
+                <x-said :text="$item['category']"/>
             </p>
             <p class="font-display text-sm text-primary group-hover:glow-primary transition-all">
-                <x-decor>{{ $item['icon'] }}</x-decor> {{ $item['tech'] }}
+                <x-decor>{{ $item['icon'] }}</x-decor> <x-said :text="$item['tech']" :capitals="false"/>
             </p>
         </div>
         @endforeach

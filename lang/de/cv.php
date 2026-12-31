@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'Lebenslauf',
     'meta_description' => 'Berufsweg von Laurent Bernard-Cardascia, Tech Lead: Erfahrungen, Technologien und Leistungen.',
     'heading' => 'Werdegang',
     'subtitle' => 'Lebenslauf',

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'Currículo',
     'meta_description' => 'Percurso profissional de Laurent Bernard-Cardascia, Tech Lead: experiências, tecnologias e realizações.',
     'heading' => 'Percurso',
     'subtitle' => 'Currículo',

@@ -8,6 +8,7 @@ use App\Models\SiteIdentity;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class NavigationAccessibleNamesTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     /** @return array{nav: ?string, phone: ?string, menu: ?string} */
     private function namesOn(string $path): array
@@ -78,17 +79,14 @@ class NavigationAccessibleNamesTest extends TestCase
     public function test_a_contact_link_is_named_after_what_it_shows(): void
     {
         SiteIdentity::create(['github_url' => 'https://github.com/example', 'contact_email' => 'contact@example.test']);
-        $document = HTMLDocument::createFromString((string) $this->get('/fr/')->assertOk()->getContent(), LIBXML_NOERROR);
-        $names = [];
+        $page = $this->read($this->get('/fr/')->assertOk()->getContent());
 
-        foreach ($document->querySelectorAll('footer nav a') as $link) {
-            $this->assertFalse($link->hasAttribute('aria-label'), 'A label would replace what the link shows.');
-            foreach ($link->querySelectorAll('[aria-hidden="true"]') as $ornament) {
-                $ornament->remove();
-            }
-            $names[] = trim((string) preg_replace('/\s+/', ' ', $link->textContent));
-        }
-
-        $this->assertSame(['Profil GitHub (nouvelle fenêtre)', 'Contact , Envoyer un e-mail à contact@example.test'], $names);
+        // A label would replace what the link shows.
+        $this->assertCount(0, $page->querySelectorAll('footer nav a[aria-label]'));
+        $this->assertSame(['01 GitHub', '02 '.__('footer.contact_label')], $this->texts($page, 'footer nav a'));
+        $this->assertSame([
+            __('footer.social_aria', ['network' => 'GitHub']),
+            __('footer.contact_label').', '.__('footer.email_aria', ['email' => 'contact@example.test']),
+        ], $this->said($page, 'footer nav a'));
     }
 }

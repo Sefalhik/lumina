@@ -2,7 +2,7 @@
 @props(['kicker', 'heading'])
 <div class="mb-8">
     <p class="text-secondary text-xs tracking-[0.3em] uppercase mb-3 font-mono">
-        <x-decor class="text-primary opacity-60">//</x-decor> {{ $kicker }}
+        <x-decor class="text-primary opacity-60">//</x-decor> <x-said :text="$kicker"/>
     </p>
     <h1 class="font-display text-2xl font-bold tracking-wider">
         {{ $heading }}

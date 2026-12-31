@@ -38,15 +38,18 @@ paths:
 - Every view is scanned by axe-core in all three themes: a new view or state must pass it.
 - On near-black backgrounds, small muted text takes `/60` to `/70` opacity — never `text-secondary`.
   [The thresholds](../accessibility.md#color-contrast--safe-opacity-thresholds).
-- Give a control that shows a text no `aria-label`: it replaces what is read. Add a `sr-only` after the text —
-  [The name of a control](../accessibility.md#the-name-of-a-control-holds-the-text-it-shows).
-- Draw a symbol — `⬡`, `›`, `//` — with `<x-decor>`, never bare: a screen reader says its name. In SCSS,
-  `content: '█' / ''`. In Vue, **both** `aria-hidden="true"` and `data-a11y-role="decorative"` —
-  [Decorative elements](../accessibility.md#decorative-elements--drawn-never-said).
+- **Write for the ear too** — [Writing for screen readers](../screen-readers.md), to read before a new view or
+  component. A voice gets what the stylesheet draws, and no test knows how it says it.
+  - A text drawn in capitals goes through `<x-said>`, or `SaidText.vue`: bare, it is spelt letter by letter.
+  - A symbol — `⬡`, `›`, `//` — goes in `<x-decor>`. In SCSS, `content: '█' / ''`. In Vue, **both**
+    `aria-hidden="true"` and `data-a11y-role="decorative"`.
+  - A control that shows a text takes no `aria-label`: it replaces it. Say both in one text, with `as`.
+  - No punctuation in an element of its own, and no word misspelt for a voice: braille shows it.
+  - Add a public page to `tests/e2e/helpers/public-pages.js`, and listen to it on a phone before it enters a version.
 - Never remove or redraw the focus ring: one rule draws it for the whole site. `hover:` covers keyboard focus too;
   in SCSS, write `:focus-visible` beside `:hover` — [The focus ring](../accessibility.md#the-focus-ring--where-the-keyboard-is).
 - Ship every looping effect with its stopped state, in `when-motion-stopped`: every visitor can stop
   the animations (WCAG 2.2.2) — [Motion](../accessibility.md#motion--every-visitor-can-stop-it).
 
-References: [JavaScript](../javascript.md), [accessibility](../accessibility.md), [architecture](../architecture.md),
+References: [JavaScript](../javascript.md), [accessibility](../accessibility.md), [screen readers](../screen-readers.md), [architecture](../architecture.md),
 [homepage content](../homepage-content.md), [site identity](../site-identity.md).

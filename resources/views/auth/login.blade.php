@@ -12,7 +12,7 @@
         <div class="form-control mb-4">
             <label class="label" for="email">
                 <span class="label-text font-mono text-xs tracking-widest uppercase text-base-content/60">
-                    <x-decor>›</x-decor> {{ __('auth.login_label_email') }}
+                    <x-decor>›</x-decor> <x-said :text="__('auth.login_label_email')"/>
                 </span>
             </label>
             <input type="email" id="email" name="email"
@@ -29,7 +29,7 @@
         <div class="form-control mb-6">
             <label class="label" for="password">
                 <span class="label-text font-mono text-xs tracking-widest uppercase text-base-content/60">
-                    <x-decor>›</x-decor> {{ __('auth.login_label_password') }}
+                    <x-decor>›</x-decor> <x-said :text="__('auth.login_label_password')"/>
                 </span>
             </label>
             <input type="password" id="password" name="password"
@@ -50,10 +50,7 @@
             </label>
         </div>
 
-        <button type="submit"
-                class="btn btn-primary w-full font-display tracking-widest uppercase text-sm glow-box">
-            <span><x-decor>›</x-decor> {{ __('auth.login_submit') }}</span>
-        </button>
+        <x-auth.submit :text="__('auth.login_submit')"/>
     </form>
 
 </div>

@@ -28,7 +28,9 @@ const SAME = 40 / 255;
 export async function walkTheRings(page, within = 'body') {
     const count = await page.evaluate((part) => {
         const kinds = new Set();
-        for (const element of document.querySelector(part).querySelectorAll('a[href], button, input, select, textarea')) {
+        for (const element of document
+            .querySelector(part)
+            .querySelectorAll('a[href], button, input, select, textarea')) {
             const kind = `${element.tagName} ${element.className}`;
             if (kinds.has(kind)) continue;
             element.dataset.focusKind = String(kinds.size);
@@ -43,9 +45,13 @@ export async function walkTheRings(page, within = 'body') {
         const element = page.locator(`[data-focus-kind="${kind}"]`);
         if (!(await element.isVisible())) continue;
 
-        const name = await element.evaluate((node) =>
-            (node.name || node.textContent || node.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(),
-        );
+        const name = await element.evaluate((node) => {
+            const shown = node.cloneNode(true);
+            shown.querySelectorAll('.sr-only').forEach((said) => said.remove());
+            return (node.name || shown.textContent || node.getAttribute('aria-label') || '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        });
         seen.push(name);
         for (const [side, fault] of Object.entries(await faultsAround(page, element))) {
             if (fault !== null) faults.push(`${name}, ${side}: ${fault}`);

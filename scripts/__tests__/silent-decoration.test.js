@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { symbolsIn, textsSaid } from '../../tests/e2e/helpers/spoken.js';
+import { faultsOf, repeatsIn, symbolsIn, textsSaid } from '../../tests/e2e/helpers/spoken.js';
 
 /**
  * The judgement of tests/e2e/spoken-text.spec.js (LUMN-253), then the same judgement on what no browser test opens: the
@@ -57,6 +57,52 @@ describe('what a page says', () => {
         expect(textsSaid({ role: 'option', name: '⬡ Hexagone' })).toEqual([]);
         expect(textsSaid({ role: 'code', text: 'boot_sequence_played' })).toEqual([]);
         expect(textsSaid({ role: 'textbox', name: '› Lien', text: 'https://example.test' })).toEqual(['› Lien']);
+    });
+});
+
+describe('a text handed over by the browser', () => {
+    it.each([
+        ['as it is written', 'Accueil', 'Accueil'],
+        ['its spaces collapsed', '\n    Mon  CV\n', 'Mon CV'],
+        ['cut in lines', 'un texte assez long', 'texte assez'],
+        ['written by a stylesheet', null, 'No carrier'],
+        ['an acronym', 'API REST, JWT', 'API REST, JWT'],
+        ['an acronym of five letters without a vowel', 'HTTPS', 'HTTPS'],
+        ['an acronym that is said well', 'OWASP Top 10', 'OWASP Top 10'],
+        ['a figure', '1', '1'],
+        ['nothing but a space', ' ', ' '],
+        ['capitals inside a name', 'PostgreSQL MariaDB', 'PostgreSQL MariaDB'],
+        ['capitals after a small letter', 'iPADOS', 'iPADOS'],
+    ])('is right: %s', (_, written, handed) => {
+        expect(faultsOf({ written, handed })).toEqual([]);
+    });
+
+    it.each([
+        ['put in capitals by the style', 'Accueil', 'ACCUEIL', 'changed by the style: ACCUEIL'],
+        ['put in small letters by the style', 'Vue', 'vue', 'changed by the style: vue'],
+        ['a comma alone', ' , ', ',', 'punctuation alone: ,'],
+        ['a sign alone', '+', '+', 'punctuation alone: +'],
+        ['a sign alone, written by a stylesheet', null, '—', 'punctuation alone: —'],
+        ['a symbol', '⬡ Backend', '⬡ Backend', 'a symbol: ⬡'],
+        ['a symbol alone, said once', '|', '|', 'punctuation alone: |'],
+        ['a word written in capitals', 'CYLANDE, Lille', 'CYLANDE, Lille', 'in capitals: CYLANDE'],
+        ['several', 'ALTER ENGINEERING', 'ALTER ENGINEERING', 'in capitals: ALTER, ENGINEERING'],
+        ['with an accent, or in Greek', 'ÉNERGIE ΑΘΗΝΑ', 'ÉNERGIE ΑΘΗΝΑ', 'in capitals: ÉNERGIE, ΑΘΗΝΑ'],
+        ['beside an acronym that is said well', 'OWASP CYLANDE', 'OWASP CYLANDE', 'in capitals: CYLANDE'],
+    ])('is wrong: %s', (_, written, handed, fault) => {
+        expect(faultsOf({ written, handed })).toEqual([fault]);
+    });
+});
+
+describe('what is said twice in a row', () => {
+    it.each([
+        ['nothing', [], []],
+        ['texts that differ', ['a', 'b', 'a'], []],
+        ['the same, one after the other', ['a', 'b', 'b'], ['b']],
+        ['with other spaces, or nothing between them', ['a b', ' ', '\na  b '], ['a b']],
+        ['three times', ['a', 'a', 'a'], ['a', 'a']],
+    ])('%s', (_, texts, repeats) => {
+        expect(repeatsIn(texts)).toEqual(repeats.map((text) => `twice in a row: ${text}`));
     });
 });
 

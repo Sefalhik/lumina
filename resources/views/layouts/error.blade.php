@@ -11,7 +11,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $errorStatus }} — {{ $errorTitle }} | cardascia-it</title>
+    <title>{{ $errorStatus }} — {{ $errorTitle }} — cardascia-it</title>
 
     <link rel="icon" id="favicon" type="image/svg+xml" href="{{ config('themes.default_favicon') }}">
 
@@ -34,12 +34,12 @@
         <p class="error-signal text-xs tracking-[0.3em] uppercase text-base-content/70 mb-8"
            aria-hidden="true" data-a11y-role="decorative"></p>
 
-        <h1 lang="en" class="font-display text-xl md:text-2xl tracking-widest uppercase mb-4">{{ $errorTitle }}</h1>
+        <h1 lang="en" class="font-display text-xl md:text-2xl tracking-widest uppercase mb-4"><x-said :text="$errorTitle"/></h1>
         <p class="font-body text-base-content/70 leading-relaxed mb-8">{{ $errorText }}</p>
 
         <a href="{{ route('home', ['lang' => $errorLocale]) }}"
            class="btn btn-primary glow-box font-display tracking-widest uppercase text-sm">
-            {{ $errorHome }}
+            <x-said :text="$errorHome"/>
         </a>
     </main>
 </body>

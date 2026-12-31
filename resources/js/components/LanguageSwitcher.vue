@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import SaidText from './SaidText.vue';
 import { LOCALES, urlFor, filterLocales, writeLocaleToStorage } from '../utils/language-switcher.js';
 
 const { t, locale } = useI18n();
@@ -43,9 +44,14 @@ onUnmounted(() => {
             aria-haspopup="listbox"
         >
             <!-- What it shows, then what it does: a voice says « FR », and the button answers (WCAG 2.5.3). -->
-            <span class="text-base leading-none" aria-hidden="true">{{ currentLocale?.flag }}</span>
-            <span class="font-mono text-xs tracking-widest uppercase text-primary">{{ current }}</span>
-            <span class="sr-only">, {{ t('language_switcher.aria_label') }}</span>
+            <span class="text-base leading-none" aria-hidden="true" data-a11y-role="decorative">{{
+                currentLocale?.flag
+            }}</span>
+            <SaidText
+                class="font-mono text-xs tracking-widest text-primary"
+                :text="current.toUpperCase()"
+                :as="`${current.toUpperCase()}, ${t('language_switcher.aria_label')}`"
+            />
             <svg class="w-3 h-3 opacity-50 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path
                     fill-rule="evenodd"

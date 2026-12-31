@@ -12,7 +12,7 @@
 
     <header class="console-panel">
         <p class="mb-4 font-mono text-sm uppercase tracking-[0.3em] text-base-content/70">
-            <x-decor class="text-primary">//</x-decor> {{ __('legal.kicker') }}
+            <x-decor class="text-primary">//</x-decor> <x-said :text="__('legal.kicker')"/>
         </p>
         <h1 class="font-display text-3xl font-bold leading-tight tracking-tight text-base-content [overflow-wrap:anywhere] md:text-5xl">
             {{ __('legal.title') }}
@@ -44,7 +44,7 @@
              low window, the contents scroll on their own rather than lose their last entries. --}}
         <nav data-section-spy aria-labelledby="legal-contents"
              class="console-panel mb-12 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
-            <p id="legal-contents" class="mb-4 font-mono text-xs uppercase tracking-[0.3em] text-base-content/70">{{ __('legal.contents_label') }}</p>
+            <p id="legal-contents" class="mb-4 font-mono text-xs uppercase tracking-[0.3em] text-base-content/70"><x-said :text="__('legal.contents_label')"/></p>
             <ol class="space-y-5">
                 @foreach ($notice['contents'] as $part => $sections)
                 <li>
@@ -80,7 +80,7 @@
                 <x-legal.section id="host">
                     <x-legal.text class="mb-5">{{ __('legal.host_text') }}</x-legal.text>
                     <dl class="border-b border-primary/10">
-                        <x-legal.fact label="name">{{ $notice['host']['name'] }}</x-legal.fact>
+                        <x-legal.fact label="name"><x-said :text="$notice['host']['name']" name :capitals="false"/></x-legal.fact>
                         <x-legal.fact label="address" lang="fr">{{ $notice['host']['address'] }}</x-legal.fact>
                         <x-legal.fact label="registration" lang="fr">{{ $notice['host']['registration'] }}</x-legal.fact>
                         <x-legal.fact label="phone"><x-legal.link href="{{ $notice['host']['phone_link'] }}">{{ $notice['host']['phone'] }}</x-legal.link></x-legal.fact>

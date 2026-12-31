@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
 
 /**
@@ -125,7 +126,9 @@ test.describe('Homepage — mobile', () => {
         await page.getByRole('button', { name: 'Menü' }).click();
 
         // Projects and blog are withdrawn until their pages are ready (LUMN-104).
-        await expect(navigation(page).getByRole('link')).toHaveText(['Startseite', 'Lebenslauf']);
+        await expect(navigation(page).getByRole('link')).toHaveCount(2);
+        await expect(navigation(page).getByRole('link', { name: label('nav.home', 'de'), exact: true })).toBeVisible();
+        await expect(navigation(page).getByRole('link', { name: label('nav.cv', 'de'), exact: true })).toBeVisible();
     });
 
     test('the menu leads to the CV', async ({ page }) => {

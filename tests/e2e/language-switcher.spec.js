@@ -12,7 +12,7 @@ test.describe('LanguageSwitcher', () => {
 
     test('displays the current locale flag and code in the trigger button', async ({ page }) => {
         const button = page.getByRole('button', { name: 'Changer de langue' });
-        await expect(button).toContainText('fr');
+        await expect(button).toContainText('FR');
         await expect(button).toContainText('🇫🇷');
     });
 

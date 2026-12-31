@@ -16,7 +16,7 @@
     {{-- Manual key fallback --}}
     <div class="mb-6 p-3 bg-base-300 border border-primary/20">
         <p class="text-[10px] tracking-[0.3em] uppercase text-base-content/60 font-mono mb-1">
-            {{ __('auth.setup_manual_key') }}
+            <x-said :text="__('auth.setup_manual_key')"/>
         </p>
         <p class="font-mono text-sm text-primary break-all tracking-widest select-all">
             {{ $secret }}

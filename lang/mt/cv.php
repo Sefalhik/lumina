@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'CV',
     'meta_description' => 'Il-ħajja professjonali ta\' Laurent Bernard-Cardascia, Tech Lead: esperjenzi, teknoloġiji u kisbiet.',
     'heading' => 'Ħajja professjonali',
     'subtitle' => 'Curriculum vitae',

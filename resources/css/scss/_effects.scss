@@ -689,3 +689,11 @@ $intrusion-cyan: oklch(80% 0.22 210deg);
         padding: 1.5rem 1.25rem;
     }
 }
+
+// The text for the ear, beside the one that is drawn (LUMN-254) — <x-said> and SaidText.vue, with `sr-only`. The capitals
+// of what holds it stop here: a browser hands over what is drawn, and a voice spells a word in capitals. Nor is it
+// copied: a selection would take both.
+.said {
+    text-transform: none;
+    user-select: none;
+}

@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_A11Y_SESSION } from './helpers/auth.js';
 import { pageReady } from './helpers/ready.js';
@@ -103,10 +104,15 @@ for (const theme of ['sprawl', 'neon-noir']) {
             ({ passed, wanted }) => {
                 const judged = new Set(passed.flatMap((selector) => [...document.querySelectorAll(selector)]));
                 return wanted.flatMap((selector) =>
-                    [...document.querySelectorAll(selector)].filter((element) => !judged.has(element)).map(() => selector),
+                    [...document.querySelectorAll(selector)]
+                        .filter((element) => !judged.has(element))
+                        .map(() => selector),
                 );
             },
-            { passed: targets(results.passes), wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-actions a'] },
+            {
+                passed: targets(results.passes), // Of a button, the text that is drawn: the other one is for a screen reader alone.
+                wanted: ['h1 > span', '[data-smoke="bio"]', '#hero-actions a > [aria-hidden="true"]'],
+            },
         );
         expect(unjudged).toEqual([]);
     });
@@ -118,12 +124,19 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
     // state is scanned here, with a verdict required — a text-shadow can make axe give up.
     test.use({ reducedMotion: 'reduce' });
 
-    const navigation = (page) => page.getByRole('navigation', { name: 'Navigation principale' });
-    const contacts = (page) => page.getByRole('navigation', { name: 'Contact' });
+    const navigation = (page) => page.getByRole('navigation', { name: label('nav.main_label') });
+    const contacts = (page) => page.getByRole('navigation', { name: label('footer.contact_label') });
 
     for (const [state, find] of [
-        ['hovered nav link', (page) => navigation(page).getByRole('link', { name: 'Accueil' })],
-        ['hovered hero button, the primary one', (page) => page.getByRole('link', { name: 'Mon CV' })],
+        ['hovered nav link', (page) => navigation(page).getByRole('link', { name: label('nav.home') })],
+        [
+            'hovered hero button, the primary one',
+            (page) =>
+                page
+                    .getByRole('main')
+                    .getByRole('link')
+                    .filter({ hasText: label('home.cta_cv') }),
+        ],
         ['hovered hero button, a profile', (page) => page.getByRole('main').getByRole('link', { name: 'LinkedIn' })],
         ['focused footer link', (page) => contacts(page).getByRole('link', { name: 'GitHub' })],
     ]) {

@@ -8,12 +8,13 @@ use App\Models\SiteIdentity;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /** The legal notice and the privacy policy (LUMN-123). The look of the page is tests/e2e/legal.spec.js. */
 class LegalPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsPages, RefreshDatabase;
 
     private function page(string $path = '/fr/legal'): HTMLDocument
     {
@@ -132,6 +133,16 @@ class LegalPageTest extends TestCase
         foreach (array_slice($levels, 1) as $index => $level) {
             $this->assertLessThanOrEqual($levels[$index] + 1, $level);
         }
+    }
+
+    public function test_every_fact_has_its_label_shown_and_said(): void
+    {
+        $page = $this->page('/fr/legal');
+        $labels = $this->texts($page, 'dt');
+
+        $this->assertNotSame([], $labels);
+        $this->assertSame($labels, $this->said($page, 'dt'));
+        $this->assertSame([], array_diff($labels, array_values((array) __('legal.labels'))));
     }
 
     public function test_the_contents_name_every_section_in_the_order_of_the_page(): void

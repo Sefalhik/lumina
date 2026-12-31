@@ -7,7 +7,7 @@
         <div class="min-w-0">
             <h3 id="{{ $item['slug'] }}-title" lang="en" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>
             <p class="mt-2 font-mono text-sm text-base-content/85">
-                {{ $item['employer'] }}@if ($item['location']) <x-decor>·</x-decor> {{ $item['location'] }}@endif
+                <x-said :text="$item['workplace']['drawn']" :as="$item['workplace']['said']" name :capitals="false"/>
             </p>
         </div>
         <div class="font-mono">
@@ -17,7 +17,7 @@
                 <span>{{ $item['duration'] }}</span>
                 @endif
                 @if ($item['is_current'])
-                <span class="border border-primary/40 px-2 py-0.5 text-xs uppercase tracking-widest text-primary">{{ __('cv.current_badge') }}</span>
+                <span class="border border-primary/40 px-2 py-0.5 text-xs uppercase tracking-widest text-primary"><x-said :text="__('cv.current_badge')"/></span>
                 @endif
             </p>
         </div>
@@ -38,10 +38,10 @@
 
         @if ($item['achievements'])
         <div class="cv-facts">
-            <h4 class="mb-4 font-mono text-xs font-bold uppercase tracking-[0.22em] text-primary">{{ __('cv.achievements_label') }}</h4>
+            <h4 class="mb-4 font-mono text-xs font-bold uppercase tracking-[0.22em] text-primary"><x-said :text="__('cv.achievements_label')"/></h4>
             <ul class="space-y-3">
                 @foreach ($item['achievements'] as $achievement)
-                <li class="cv-fact">{{ $achievement }}</li>
+                <li class="cv-fact"><x-said :text="$achievement" :capitals="false"/></li>
                 @endforeach
             </ul>
         </div>

@@ -1,4 +1,5 @@
 import { test, expect } from '../helpers/test.js';
+import { label } from '../helpers/labels.js';
 import { ADMIN_EXPERIENCES_SESSION } from '../helpers/auth.js';
 
 /**
@@ -81,7 +82,7 @@ test('an open-ended position is shown as current', async ({ page }) => {
     // position's badge.
     const entry = page.getByRole('listitem').filter({ hasText: JOB_TITLE });
 
-    await expect(entry.getByText(/en poste/i)).toBeVisible();
+    await expect(entry).toContainText(label('cv.current_badge'));
     await expect(entry.getByText(/aujourd/i)).toBeVisible();
 });
 

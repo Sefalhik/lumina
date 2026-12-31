@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'title' => 'Životopis',
     'meta_description' => 'Profesní kariéra Laurenta Bernarda-Cardascii, Tech Lead: zkušenosti, technologie a úspěchy.',
     'heading' => 'Kariéra',
     'subtitle' => 'Životopis',

@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_KEYBOARD_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
 import { offScreen, spreadTheText } from './helpers/text-spacing.js';
@@ -12,10 +13,10 @@ const DESK = { width: 1280, height: 720 };
 const PHONE = { width: 375, height: 667 };
 
 /** The way past the header: the first stop of every page. */
-const skip = (page) => page.getByRole('link', { name: 'Aller au contenu' });
+const skip = (page) => page.getByRole('link', { name: label('nav.skip_to_content') });
 
 /** Where the way back starts from. */
-const lastLink = (page) => page.getByRole('contentinfo').getByRole('link', { name: 'Mentions légales' });
+const lastLink = (page) => page.getByRole('contentinfo').getByRole('link', { name: label('legal.title') });
 
 /** Goes past the header, and stands on the first element of the content. */
 async function enterTheContent(page) {
@@ -117,14 +118,14 @@ for (const path of ['/fr/cv', '/fr/legal']) {
 test.describe('the first Tab offers to skip the header (WCAG 2.4.1)', () => {
     // The legal page glides towards what is asked for, and a key pressed on the way could be lost (LUMN-246).
     for (const [path, first] of [
-        ['/fr/', 'Mon CV'],
-        ['/fr/legal', 'Mentions légales'],
+        ['/fr/', label('home.cta_cv')],
+        ['/fr/legal', label('legal.notice_heading')],
     ]) {
         test(`${path}: Tab, Enter, and the next Tab is on « ${first} »`, async ({ page }) => {
             await openPage(page, path, { motion: 'on' });
             await enterTheContent(page);
 
-            await expect(page.getByRole('main').getByRole('link', { name: first, exact: true })).toBeFocused();
+            await expect(page.getByRole('main').getByRole('link').filter({ hasText: first })).toBeFocused();
         });
     }
 

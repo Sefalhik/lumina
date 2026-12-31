@@ -6,7 +6,7 @@
     <div class="form-control mb-6">
         <label class="label" for="code">
             <span class="label-text font-mono text-xs tracking-widest uppercase text-base-content/60">
-                <x-decor>›</x-decor> {{ $label }}
+                <x-decor>›</x-decor> <x-said :text="$label"/>
             </span>
         </label>
         <input type="text" id="code" name="code"
@@ -22,10 +22,7 @@
         @enderror
     </div>
 
-    <button type="submit"
-            class="btn btn-primary w-full font-display tracking-widest uppercase text-sm glow-box">
-        <span><x-decor>›</x-decor> {{ $submit }}</span>
-    </button>
+    <x-auth.submit :text="$submit"/>
 </form>
 
 <div class="mt-6 border-t border-primary/10 pt-4">

@@ -6,6 +6,7 @@
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import SaidText from './SaidText.vue';
 import { chooseTheme, currentTheme, THEMES, watchTheme } from '../utils/theme.js';
 
 const { t } = useI18n();
@@ -43,8 +44,11 @@ onUnmounted(() => stopWatching?.());
                 themeIds.find((t) => t.id === current)?.icon
             }}</span>
             <!-- What it shows, then what it does (WCAG 2.5.3), as the language switcher. -->
-            <span class="text-base-content/70">{{ t('theme_switcher.label') }}</span>
-            <span class="sr-only">, {{ t('theme_switcher.aria_label') }}</span>
+            <SaidText
+                class="text-base-content/70"
+                :text="t('theme_switcher.label')"
+                :as="`${t('theme_switcher.label')}, ${t('theme_switcher.aria_label')}`"
+            />
             <svg class="w-3 h-3 opacity-50" fill="currentColor" viewBox="0 0 20 20">
                 <path
                     fill-rule="evenodd"
@@ -72,7 +76,7 @@ onUnmounted(() => stopWatching?.());
                 >
                     <span class="text-base leading-none">{{ theme.icon }}</span>
                     <span class="flex flex-col">
-                        <span class="uppercase">{{ t(`theme_switcher.themes.${theme.id}.label`) }}</span>
+                        <SaidText class="uppercase" :text="t(`theme_switcher.themes.${theme.id}.label`)" />
                         <span class="opacity-50 normal-case text-[10px]">{{
                             t(`theme_switcher.themes.${theme.id}.hint`)
                         }}</span>

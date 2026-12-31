@@ -24,7 +24,8 @@ the development server runs, and where the fonts come from.
 | `app/Services/Auth/AdminAccountService.php` | The rules of that account and its creation, all or nothing; throws `AdminAccountRefused` with a message made to be shown |
 | `app/Services/Auth/TwoFactorService.php` | Secret generation, QR SVG, TOTP verify, DB confirm — and a code accepted once: `claim()` records its step in one conditional `UPDATE` (LUMN-91) |
 | `app/Services/Auth/AuthThrottleService.php` | Counts failed login and 2FA attempts, says when to refuse the next — keys and limits in `docs/authentication.md` |
-| `app/Services/HomepageContentService.php` | The bio split into the hero's hook and the About paragraphs, the skills read from their JSON |
+| `app/Services/HomepageContentService.php` | The bio's hook and paragraphs, the subtitle, the skills |
+| `app/Services/SpokenTextService.php`, `app/View/Components/Said.php` | What a voice says of a text it says wrong |
 | `database/data/`, `app/Services/Content/` | What a deployment seeds — homepage, CV —, 24 locales, and what writes and reads those files |
 | `app/Console/Concerns/TranslatesFromFrench.php` | What `i18n:translate` and `cms:translate` share as commands: the locales of a run, and the one question asked before spending — the work itself is in their services |
 | `app/Console/Commands/CmsExportSeed.php` | Writes them from the database; third step of the content pipeline |
@@ -36,7 +37,7 @@ the development server runs, and where the fonts come from.
 | `lang/.translation-sources.json` | The committed registry of where each translation of `lang/` and the islands comes from |
 | `app/Services/Seo/` | `LocalizedUrlService`: canonical, `hreflang`. `ShareCardService`: a shared link's card |
 | `app/Services/Http/SecurityHeaders.php` | Decides the security headers from the configuration and two facts of the request — HTTPS or not, the nonce. Refuses any value that would add a directive to a header (LUMN-37) |
-| `app/Services/Database/` | Reports a relation loaded lazily — [Database](database.md) |
+| `app/Services/Database/` | Reports lazy loading — [Database](database.md) |
 | `app/Services/Smoke/` | `deploy:smoke` — probes a deployed environment from the outside; see `docs/smoke-tests/README.md` |
 | `app/Services/SiteIdentityService.php` | Filters the `SiteIdentity` row into renderable links — footer and homepage hero today, `sameAs` next |
 | `app/Services/LegalNoticeService.php`, `app/Services/Privacy/`, `app/Http/Middleware/PruneExpiredData.php` | The facts of the legal page (`Public/LegalController`), and the deletion of a visitor's traces once their time is up — [Privacy](privacy.md) |
@@ -46,14 +47,14 @@ the development server runs, and where the fonts come from.
 | `app/Models/Experience.php` | One position in the CV timeline. Partially translated: prose only — `job_title` is a cross-reference key, not prose |
 | `app/Http/Controllers/Public/CvController.php` | Public CV page — queries, delegates shaping to `CvService` |
 | `app/Http/Controllers/Admin/ExperienceController.php` | CV timeline CRUD — validates, delegates to `ExperienceService`, persists |
-| `resources/views/` | Blade templates. `components/`: what several share — `<x-decor>`, a symbol never said |
+| `resources/views/` | Blade templates. `components/`: `<x-said>`, `<x-decor>` — [Screen readers](screen-readers.md) |
 | `resources/views/errors/`, `resources/views/layouts/error.blade.php`, `app/Services/ErrorPageService.php` | The error pages: one layout, no query, session or island — any may be what broke (LUMN-105) |
 | `resources/js/` | Vue islands + utilities — [JavaScript](javascript.md) |
 | `resources/js/utils/` | Pure JS utility modules (unit-tested) |
 | `resources/js/i18n/` | vue-i18n locale files — one JSON per locale (24 EU languages) |
 | `resources/css/app.css` | Tailwind + DaisyUI entry point (`@import`/`@plugin`); utilities come from there |
 | `resources/css/scss/` | Hand-written SCSS — themes and the `_effects.scss` glow/glitch layer |
-| `config/themes.php` | The themes — default, favicons — read from `resources/js/themes.json`: one list for the layouts, the anti-FOUC script and the islands |
+| `config/themes.php` | The themes — default, favicons — read from `resources/js/themes.json`: one list for all |
 | `config/i18n.php` | Supported locales, **indexable locales**, default locale, native names, cache path, `cms_models` list |
 | `config/seo.php` | `public_routes` allowlist — route names allowed to carry canonical/`hreflang` — and `indexable`, read from `SITE_INDEXABLE` |
 | `config/security-headers.php` | HSTS duration and the content security policy (LUMN-37) |
@@ -62,7 +63,7 @@ the development server runs, and where the fonts come from.
 | `storage/app/i18n/` | `cms-sources.json`, the registry of where each CMS translation comes from, beside the local database it describes (gitignored) |
 | `docs/` | Technical documentation: `CLAUDE.md` is the map, `docs/rules/` the rules each loaded by Claude Code when a file of its domain is read or written, the rest the references — [Rules](rules/README.md) |
 | `.claude/rules/` | Symbolic links to the rules of `docs/rules/`, which Claude Code reads there — never copies; checked by `scripts/claude-rules.js` |
-| `docs/blog-prep/` | Session brain dumps — raw material for the blog, one file per session |
+| `docs/blog-prep/` | Session brain dumps, one file per session |
 | `renovate.json5` | Renovate configuration — see `docs/dependencies/README.md` |
 | `scripts/` | Dev tooling scripts (coverage check, audit, E2E preflight, advisory audit against `accepted-advisories.json`, verified FrankenPHP update, JIRA's `jira-*.sh`, `deployed-issues.sh`, `released-issues.sh`, `version-commit.sh`, `probe-site.sh`, the deployment scripts `release.sh` → `deploy.sh`, `rollback.sh` and their SSH gate `deploy-gate.sh`, `check-deploy-key.sh`, `watch-switch.sh`, CI's `e2e-jobs.js`, `install-browser-packages.sh`, the theme contrasts `palette-contrast.js`, the check of the boot origins `verify-boot-origins.js`, Claude Code's rules `claude-rules.js`, the readers of the PostgreSQL major `postgres-version.js` and of the pinned actions `pinned-actions.js`, the age of the versions a branch adds to the lock files `lock-ages.js`, the check that a package loads another `loads-module.js`, the requirers of each locked copy `lock-requirers.js`) — linted by ESLint, tested by Vitest in `scripts/__tests__/` |
 | `app/Enums/` | PHP backed enums — single source of truth for constrained value sets, optionally shared with JS via a `forJs()` method (e.g., `SkillIcon`) |
