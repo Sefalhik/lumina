@@ -49,7 +49,8 @@ would have opened production to anyone. Two tests hold what replaced it: `AdminC
 command in a terminal with a cached configuration, and `EnvironmentReadInConfigurationOnlyTest` fails on
 any `env()` outside `config/`.
 
-There is no command to change a forgotten password, nor to reset a lost second factor.
+There is no command to change a forgotten password, nor to reset a lost second factor: the account is deleted and
+made anew — [The administrator](security-incident.md#the-administrator).
 
 ## Rate limiting
 
@@ -130,7 +131,7 @@ mistaken for a wrong code:
 | Case | How it can happen | Step logged | Way out |
 |---|---|---|---|
 | The last step on record is beyond the window ahead | the server clock went back (an NTP correction, a restored snapshot), or the row was copied from another environment | `timestep_in_future`, with both steps | wait until time catches up — codes pass again on their own — or set `users.two_factor_last_used_timestep` to `NULL` |
-| The stored secret cannot be read | `APP_KEY` rotated without re-encrypting the column, a secret Google2FA rejects, or a confirmed 2FA with no secret | `secret_unreadable`, with the exception | restore the key, or reset the 2FA of that account — there is no screen for it yet |
+| The stored secret cannot be read | `APP_KEY` rotated without re-encrypting the column, a secret Google2FA rejects, or a confirmed 2FA with no secret | `secret_unreadable`, with the exception | restore the key, or [make the account anew](security-incident.md#the-administrator) — there is no screen for it |
 
 One step ahead is not an anomaly: it is the furthest a legitimate acceptance can record, a code
 typed with the authenticator's clock slightly ahead.

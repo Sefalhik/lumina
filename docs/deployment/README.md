@@ -31,8 +31,23 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
   the mail, which moved first — see [The domain and its mail](environments.md#the-domain-and-its-mail).
 - **DMARC only observes** (`p=none`). Moving to `quarantine` is a decision to take once the
   aggregate reports show nothing but alwaysdata sending for the domain.
-- **No copy of the backups outside alwaysdata** (LUMN-171). alwaysdata makes one a day and keeps it 30
-  days, in `~/admin/backup`: the files, each PostgreSQL database and the mail. They hold the logs too,
-  so a visitor's trace outlives its own duration there: [The server's side](../privacy.md#the-servers-side).
+- **No copy of the backups outside alwaysdata** (LUMN-171): [The backups](#the-backups).
 - **Nothing distinguishes preprod from production in the logs**, since both run
   `APP_ENV=production` deliberately. A dedicated variable is needed. (LUMN-40)
+
+## The backups
+
+alwaysdata makes one a day and keeps it 30 days, in `~/admin/backup`: the files, each PostgreSQL database and the
+mail. They hold the logs too, so a visitor's trace outlives its own duration there:
+[The server's side](../privacy.md#the-servers-side).
+
+**They are in another datacenter: that answers a fire, not an intrusion.** On 2026-12-15 the databases and their thirty
+days of backups were within reach of the same person. Decided by Laurent on 2026-12-19:
+
+- **a copy of the databases is kept at home, on the developer's machine** (LUMN-171, after the opening). A second
+  provider was set aside, for its cost;
+- **home comes and fetches it, the server never pushes**: it would hold the key of the house, for the next intruder to
+  find.
+
+Until then, the only copies outside the host are those made by hand, before
+[a deployment that carries a migration](deploying.md#a-deployment-that-carries-a-migration), and brought home.

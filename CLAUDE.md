@@ -34,6 +34,7 @@ or written; and the references below, which the rules link to for the reasons an
 | Privacy and legal notice | `docs/privacy.md` | storing anything about a visitor — log, table, cookie, browser —, changing the legal text |
 | Rules | `docs/rules/README.md` | wondering which rule applies where, or adding one |
 | Quality tooling | `docs/quality/README.md` | changing the audit, a linter, PHPStan, CI |
+| Security incident | `docs/security-incident.md` | a leak or an intrusion is suspected; adding a secret, wherever it lives |
 | SEO | `docs/seo-conventions.md` | adding a public route, touching canonical / `hreflang` |
 | Smoke tests | `docs/smoke-tests/README.md` | adding a probe, running `deploy:smoke`, touching `/up` or `X-Release` |
 | Site identity | `docs/site-identity.md` | touching `SiteIdentity`, the footer links, `sameAs` |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documentation;
 
+use Tests\Support\Documentation\SecretSources;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ class EnvironmentVariablesTest extends TestCase
         $documentation = (string) file_get_contents(base_path('docs/environment-variables.md'));
         $undocumented = [];
 
-        foreach ($this->declaredVariables() as $variable) {
+        foreach (array_keys(new SecretSources()->variables($this->envExample())) as $variable) {
             // Bounded on both sides: a plain substring search calls APP_NAME documented because
             // VITE_APP_NAME is mentioned. Underscores are word characters, so \b will not do it.
             if (preg_match('/(?<![A-Z0-9_])'.preg_quote($variable, '/').'(?![A-Z0-9_])/', $documentation) !== 1) {
@@ -51,9 +52,9 @@ class EnvironmentVariablesTest extends TestCase
         // placeholder password ends up on a server.
         $secrets = [];
 
-        foreach ($this->declaredVariables(withValues: true) as $variable => $value) {
+        foreach (new SecretSources()->credentials($this->envExample()) as $variable => $value) {
             // `null` is how Laravel's own example file writes "no value", and env() casts it.
-            if (preg_match('/PASSWORD|SECRET|_KEY$|TOKEN/', $variable) === 1 && ! in_array($value, ['', 'null'], true)) {
+            if (! in_array($value, ['', 'null'], true)) {
                 $secrets[] = $variable;
             }
         }
@@ -61,19 +62,8 @@ class EnvironmentVariablesTest extends TestCase
         $this->assertSame([], $secrets, 'A credential in .env.example carries a value.');
     }
 
-    /**
-     * @return array<string, string>|list<string>
-     */
-    private function declaredVariables(bool $withValues = false): array
+    private function envExample(): string
     {
-        $contents = (string) file_get_contents(base_path('.env.example'));
-        preg_match_all('/^([A-Z][A-Z0-9_]*)=(.*)$/m', $contents, $matches, PREG_SET_ORDER);
-
-        $variables = [];
-        foreach ($matches as $match) {
-            $variables[$match[1]] = trim($match[2], " \t\"'");
-        }
-
-        return $withValues ? $variables : array_keys($variables);
+        return (string) file_get_contents(base_path('.env.example'));
     }
 }
