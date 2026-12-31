@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { mainNavigation, menuButton } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
 
@@ -26,6 +27,8 @@ import { ADMIN_SESSION } from './helpers/auth.js';
  * fixture of their own. French rendering stays covered by HomepagePublicTest.
  */
 test.describe.configure({ mode: 'serial' });
+
+const theCv = (page) => page.getByRole('heading', { level: 1, name: label('cv.heading', 'de') });
 
 test.describe('Homepage', () => {
     // The hero is the first section. Everything measured here is scoped to it.
@@ -69,22 +72,20 @@ test.describe('Homepage', () => {
     test('the button that leads to the CV is visible without scrolling, and leads there', async ({ page }) => {
         // A laptop's screen.
         await page.setViewportSize({ width: 1280, height: 720 });
-        const button = page.getByRole('link', { name: 'Mein Lebenslauf' });
+        const button = page.getByRole('link', { name: label('home.cta_cv', 'de') });
 
         await expect(button).toBeInViewport({ ratio: 1 });
         await button.click();
 
         await expect(page).toHaveURL(/\/de\/cv$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
+        await expect(theCv(page)).toBeVisible();
     });
 
     test('the navigation leads to the CV', async ({ page }) => {
-        const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-
-        await navigation.getByRole('link', { name: 'Lebenslauf' }).click();
+        await mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de') }).click();
 
         await expect(page).toHaveURL(/\/de\/cv$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
+        await expect(theCv(page)).toBeVisible();
     });
 
     test('the page is served in the requested locale', async ({ page }) => {
@@ -93,7 +94,7 @@ test.describe('Homepage', () => {
         // The French page is rendered from the same code path; asserting it here
         // would only measure whatever the admin specs left behind.
         await expect(
-            page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Startseite' }),
+            mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de') }),
         ).toBeVisible();
     });
 });
@@ -115,47 +116,44 @@ test.describe('Homepage — mobile', () => {
         expect(overflow).toBe(0);
     });
 
-    // Of the two navigations of the page, a phone shows the menu's: a hidden element has no role.
-    const navigation = (page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
-
     test('the menu opens on the links that remain, none of them empty', async ({ page }) => {
         // Closed until asked for: without its dropdown wrapper the menu would
         // sit open over the hero, and every assertion below would still pass.
-        await expect(navigation(page)).toBeHidden();
+        await expect(mainNavigation(page, 'de')).toBeHidden();
 
-        await page.getByRole('button', { name: 'Menü' }).click();
+        await menuButton(page, 'de').click();
 
         // Projects and blog are withdrawn until their pages are ready (LUMN-104).
-        await expect(navigation(page).getByRole('link')).toHaveCount(2);
-        await expect(navigation(page).getByRole('link', { name: label('nav.home', 'de'), exact: true })).toBeVisible();
-        await expect(navigation(page).getByRole('link', { name: label('nav.cv', 'de'), exact: true })).toBeVisible();
+        await expect(mainNavigation(page, 'de').getByRole('link')).toHaveCount(2);
+        await expect(mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de'), exact: true })).toBeVisible();
+        await expect(mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de'), exact: true })).toBeVisible();
     });
 
     test('the menu leads to the CV', async ({ page }) => {
-        await page.getByRole('button', { name: 'Menü' }).click();
-        await navigation(page).getByRole('link', { name: 'Lebenslauf' }).click();
+        await menuButton(page, 'de').click();
+        await mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de') }).click();
 
         await expect(page).toHaveURL(/\/de\/cv$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Werdegang' })).toBeVisible();
+        await expect(theCv(page)).toBeVisible();
     });
 
     test('the menu is operable from the keyboard alone', async ({ page }) => {
-        const menuButton = page.getByRole('button', { name: 'Menü' });
-        const menu = navigation(page);
+        const button = menuButton(page, 'de');
+        const menu = mainNavigation(page, 'de');
         const isFocused = (locator) => locator.evaluate((element) => element === document.activeElement);
 
         // Real Tab presses from the top of the page, not .focus(): the way to the content, the logo, the
         // motion switch, then the menu. It took 34 until LUMN-174, the 24 languages standing in the way.
-        for (let i = 0; i < 4 && !(await isFocused(menuButton)); i++) {
+        for (let i = 0; i < 4 && !(await isFocused(button)); i++) {
             await page.keyboard.press('Tab');
         }
-        expect(await isFocused(menuButton)).toBe(true);
+        expect(await isFocused(button)).toBe(true);
 
         // The menu opens on focus (DaisyUI's dropdown), and stays open while
         // the focus moves inside it.
         await expect(menu).toBeVisible();
 
-        const homeLink = menu.getByRole('link', { name: 'Startseite' });
+        const homeLink = menu.getByRole('link', { name: label('nav.home', 'de') });
         for (let i = 0; i < 3 && !(await isFocused(homeLink)); i++) {
             await page.keyboard.press('Tab');
         }
@@ -169,6 +167,8 @@ test.describe('Homepage — mobile', () => {
 
 test.describe('Admin — Homepage form', () => {
     test.use({ adminSession: ADMIN_SESSION });
+
+    const save = (page) => page.getByRole('button', { name: label('admin.homepage_save') }).click();
 
     let originalContent;
 
@@ -200,10 +200,10 @@ test.describe('Admin — Homepage form', () => {
         await page.locator('#meta_description_fr').fill('Ma description SEO.');
         // skills[fr] hidden input is serialized by the Vue component — default value '[]' is valid.
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
         await page.waitForURL('**/fr/admin/homepage');
 
-        await expect(page.locator('[class*="border-primary/40"]').filter({ hasText: /sauvegardé/i })).toBeVisible();
+        await expect(page.getByText(label('admin.homepage_saved'))).toBeVisible();
     });
 
     test('shows error summary when tagline is empty', async ({ page }) => {
@@ -211,7 +211,7 @@ test.describe('Admin — Homepage form', () => {
         await page.locator('#subtitle_fr').fill('Sous-titre valide');
         await page.locator('#bio_fr').fill('Bio valide');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
 
         await expect(page.locator('[class*="border-error/40"]')).toBeVisible();
     });
@@ -221,7 +221,7 @@ test.describe('Admin — Homepage form', () => {
         await page.locator('#subtitle_fr').fill('Sous-titre valide');
         await page.locator('#bio_fr').fill('Bio valide');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
 
         await expect(page.locator('#tagline_fr')).toHaveClass(/border-error/);
     });
@@ -231,7 +231,7 @@ test.describe('Admin — Homepage form', () => {
         await page.locator('#subtitle_fr').fill('Sous-titre valide');
         await page.locator('#bio_fr').fill('Bio valide');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
 
         await expect(page.locator('#subtitle_fr')).not.toHaveClass(/border-error/);
         await expect(page.locator('#bio_fr')).not.toHaveClass(/border-error/);
@@ -242,7 +242,7 @@ test.describe('Admin — Homepage form', () => {
         await page.locator('#subtitle_fr').fill('Sous-titre conservé');
         await page.locator('#bio_fr').fill('Bio conservée');
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
 
         await expect(page.locator('#subtitle_fr')).toHaveValue('Sous-titre conservé');
         await expect(page.locator('#bio_fr')).toHaveValue('Bio conservée');
@@ -257,7 +257,7 @@ test.describe('Admin — Homepage form', () => {
             el.value = 'x'.repeat(1001);
         });
 
-        await page.getByRole('button', { name: /enregistrer/i }).click();
+        await save(page);
 
         await expect(page.locator('#bio_fr')).toHaveClass(/border-error/);
     });

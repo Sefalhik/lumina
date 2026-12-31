@@ -1,4 +1,5 @@
 import { test, expect } from '../helpers/test.js';
+import { anyLabel, label } from '../helpers/labels.js';
 import { ADMIN_EDITOR_SESSION } from '../helpers/auth.js';
 
 test.describe('Admin — SkillsEditor', () => {
@@ -26,24 +27,24 @@ test.describe('Admin — SkillsEditor', () => {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     const editor      = (page)       => page.locator('#skills-editor');
-    const nameInput   = (page, n)    => page.getByRole('textbox',  { name: `Nom de la catégorie ${n}` });
-    const techInput   = (page, t, n) => page.getByRole('textbox',  { name: `Technologie ${t} de la catégorie ${n}` });
-    const iconSelect  = (page, n)    => page.getByRole('combobox', { name: `Icône de la catégorie ${n}` });
-    const addCategory = (page)       => page.getByRole('button',   { name: '+ Ajouter une catégorie' });
-    const addTech     = (page)       => page.getByRole('button',   { name: '+ Ajouter une techno' });
-    const rmCategory  = (page, n)    => page.getByRole('button',   { name: `Supprimer la catégorie ${n}` });
+    const nameInput   = (page, n)    => page.getByRole('textbox',  { name: label('js.skills_editor.name_aria', 'fr', { n }) });
+    const techInput   = (page, t, n) => page.getByRole('textbox',  { name: label('js.skills_editor.tech_aria', 'fr', { t, n }) });
+    const iconSelect  = (page, n)    => page.getByRole('combobox', { name: label('js.skills_editor.icon_aria', 'fr', { n }) });
+    const addCategory = (page)       => page.getByRole('button',   { name: label('js.skills_editor.add_category') });
+    const addTech     = (page)       => page.getByRole('button',   { name: label('js.skills_editor.add_tech') });
+    const rmCategory  = (page, n)    => page.getByRole('button',   { name: label('js.skills_editor.remove_category', 'fr', { n }) });
     // Not unique across categories: unlike "Technologie {t} de la catégorie {n}"
     // right above, the remove button's accessible name carries only the tech
     // index, so every category exposes a "Supprimer la technologie 1". Callers
     // must disambiguate — see the use below. The underlying WCAG 4.1.2 defect
     // is filed separately; this locator only works around it.
-    const rmTech      = (page, t)    => page.getByRole('button',   { name: `Supprimer la technologie ${t}` });
-    const saveBtn     = (page)       => page.getByRole('button',   { name: /enregistrer/i });
+    const rmTech      = (page, t)    => page.getByRole('button',   { name: label('js.skills_editor.remove_tech', 'fr', { t }) });
+    const saveBtn     = (page)       => page.getByRole('button',   { name: label('admin.homepage_save') });
     const errorBox    = (page)       => page.locator('[class*="border-error/40"]');
-    const successBox  = (page)       => page.locator('[class*="border-primary/40"]').filter({ hasText: /sauvegardé/i });
+    const successBox  = (page)       => page.getByText(label('admin.homepage_saved'));
 
     // Returns the current number of category rows rendered in the editor.
-    const catCount    = (page)       => page.getByRole('button', { name: /supprimer la catégorie/i }).count();
+    const catCount    = (page)       => page.getByRole('button', { name: anyLabel('js.skills_editor.remove_category') }).count();
 
     // Fills all required text fields so that the form is valid except for skills.
     async function fillRequiredFields(page) {
@@ -157,7 +158,7 @@ test.describe('Admin — SkillsEditor', () => {
         await page.setViewportSize({ width: 1280, height: 2000 });
         const before = (await submitted(page)).map(({ name }) => name);
         expect(before.length).toBeGreaterThan(1);
-        const handles = page.getByRole('button', { name: 'Glisser pour réordonner la catégorie' });
+        const handles = page.getByRole('button', { name: label('js.skills_editor.drag_category') });
 
         await drag(page, handles.nth(1), handles.nth(0));
 
@@ -169,7 +170,7 @@ test.describe('Admin — SkillsEditor', () => {
     test('a technology dragged by its handle changes place, in its category alone', async ({ page }) => {
         const [first, ...others] = await submitted(page);
         expect(first.techs.length).toBeGreaterThan(1);
-        const handles = page.getByRole('button', { name: 'Glisser pour réordonner la technologie' });
+        const handles = page.getByRole('button', { name: label('js.skills_editor.drag_tech') });
 
         await drag(page, handles.nth(1), handles.nth(0));
 

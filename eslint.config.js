@@ -4,6 +4,8 @@ import vueA11y from 'eslint-plugin-vuejs-accessibility';
 import playwright from 'eslint-plugin-playwright';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import { copiedLabel } from './scripts/eslint/copied-label.js';
+import { everyText } from './tests/e2e/helpers/labels.js';
 
 export default [
     js.configs.recommended,
@@ -79,11 +81,16 @@ export default [
         // The browser tests wait for an event, never for a duration or a silent network (LUMN-180): what Playwright
         // advises against, refused. The rules about waiting only: the rest of the linting of tests/e2e is LUMN-109.
         files: ['tests/e2e/**/*.js'],
-        plugins: { playwright },
+        plugins: {
+            playwright,
+            // The languages the browser tests read, the one the site is written in first (LUMN-255).
+            lumina: { rules: { 'copied-label': copiedLabel(() => ({ fr: everyText('fr'), de: everyText('de') })) } },
+        },
         languageOptions: {
             globals: { ...globals.node, ...globals.browser },
         },
         rules: {
+            'lumina/copied-label': 'error',
             'playwright/missing-playwright-await': 'error',
             'playwright/no-focused-test': 'error',
             'playwright/no-networkidle': 'error',

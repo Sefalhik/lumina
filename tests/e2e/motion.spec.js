@@ -1,4 +1,6 @@
 import { test, expect } from './helpers/test.js';
+import { mainNavigation } from './helpers/header.js';
+import { label } from './helpers/labels.js';
 import { ADMIN_MOTION_SESSION } from './helpers/auth.js';
 import { expectNoBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
@@ -104,8 +106,7 @@ test.describe('animations stopped by the visitor', () => {
     test('hover and focus transitions stay', async ({ page }) => {
         await open(page, '/fr/', { motion: 'off' });
 
-        const duration = await page
-            .getByRole('navigation', { name: 'Navigation principale' })
+        const duration = await mainNavigation(page)
             .getByRole('link')
             .first()
             .evaluate((element) => getComputedStyle(element).transitionDuration);
@@ -302,13 +303,13 @@ test.describe('the switch itself', () => {
     test('is a toggle button named for what it controls', async ({ page }) => {
         await open(page, '/fr/');
 
-        const button = page.getByRole('button', { name: 'Animations', exact: true });
+        const button = page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true });
         await expect(button).toHaveAttribute('aria-pressed', 'true');
 
         await button.click();
 
         // The name does not change with the state: aria-pressed carries it.
-        await expect(page.getByRole('button', { name: 'Animations', exact: true })).toHaveAttribute(
+        await expect(page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true })).toHaveAttribute(
             'aria-pressed',
             'false',
         );
@@ -317,7 +318,7 @@ test.describe('the switch itself', () => {
     test('is named in the language of the page', async ({ page }) => {
         await open(page, '/de/');
 
-        await expect(page.getByRole('button', { name: 'Animationen', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: label('js.motion_toggle.label', 'de'), exact: true })).toBeVisible();
     });
 
     test('works from the keyboard, and comes before the languages', async ({ page }) => {
@@ -347,7 +348,7 @@ test.describe('the switch itself', () => {
         await page.setViewportSize({ width: 375, height: 740 });
         await open(page, '/fr/');
 
-        await expect(page.getByRole('button', { name: 'Animations', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true })).toBeVisible();
     });
 
     test('still works when the browser refuses to store the choice', async ({ page }) => {

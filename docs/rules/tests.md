@@ -28,7 +28,7 @@ however small the change: three lines of regex are not exempt.
   `scripts/__tests__/support/`. One a second file needs moves there, and is not copied: no tool watches the
   tests — [The forms a copy takes](../quality/copies.md#the-forms-a-copy-takes).
 - Take a text of the site from the site: `__('nav.cv')` in PHP, `label('nav.cv')` in Playwright. Written out in a test, a
-  change of wording breaks it with no defect. Write it out where the wording is what is tested: a translation, a rule on
+  change of wording breaks it with no defect; ESLint refuses it in Playwright. Write it out where the wording is what is tested: a translation, a rule on
   fixed input — [The texts of the site](../testing/playwright.md#playwright--the-texts-of-the-site).
 - Ship a fix with the test that fails without it.
 - Never let a test depend on the order of execution, on what another test left, or on a date computed

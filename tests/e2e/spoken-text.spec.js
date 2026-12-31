@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { menuButton } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SPOKEN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
@@ -119,7 +120,7 @@ test.describe('what the browser hands to a screen reader', () => {
     test('so is the menu of a phone, once open', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openPage(page, '/fr/');
-        await page.getByRole('button', { name: label('nav.menu') }).click();
+        await menuButton(page).click();
         await expect(page.getByRole('link', { name: label('nav.home'), exact: true })).toBeVisible();
 
         expect(await faults(page)).toEqual([]);

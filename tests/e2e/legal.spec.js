@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
 import { playBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
@@ -31,12 +32,12 @@ test('the keyboard goes from the contents to a section, which the sticky header 
     await skipBoot(page);
     await page.goto('/fr/legal');
 
-    const entry = page.getByRole('navigation', { name: 'Sommaire' }).getByRole('link', { name: 'Vos droits' });
+    const entry = page.getByRole('navigation', { name: label('legal.contents_label') }).getByRole('link', { name: label('legal.rights_heading') });
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
     await chooseByKeyboard(page, entry);
 
     await expect(page).toHaveURL(/#rights$/);
-    const heading = page.getByRole('heading', { name: 'Vos droits' });
+    const heading = page.getByRole('heading', { name: label('legal.rights_heading') });
     await expect(heading).toBeInViewport();
 
     const header = await page.locator('body > header').boundingBox();
@@ -46,7 +47,7 @@ test('the keyboard goes from the contents to a section, which the sticky header 
 test('the contents mark the section being read, as the page scrolls and when an entry is chosen', async ({ page }) => {
     await skipBoot(page);
     await page.goto('/fr/legal');
-    const contents = page.getByRole('navigation', { name: 'Sommaire' });
+    const contents = page.getByRole('navigation', { name: label('legal.contents_label') });
     const current = contents.locator('[aria-current="location"]');
     await expect(current).toHaveCount(0);
 
@@ -54,8 +55,8 @@ test('the contents mark the section being read, as the page scrolls and when an 
     const marked = () => current.evaluateAll((links) => links.map((link) => link.hash.slice(1)));
     await readThrough(page, ids, marked, (id) => [id]);
 
-    await contents.getByRole('link', { name: 'Hébergeur' }).click();
-    await expect(current).toHaveText('Hébergeur');
+    await contents.getByRole('link', { name: label('legal.host_heading') }).click();
+    await expect(current).toHaveText(label('legal.host_heading'));
 });
 
 test.describe('choosing an entry glides to its section, unless animations are stopped', () => {
@@ -77,12 +78,13 @@ test.describe('choosing an entry glides to its section, unless animations are st
 
             // Asked of the browser, not counted on the way: a slow machine shows one place of a glide, or none.
             await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
-            await page.locator('[data-section-spy] a[href="#backups"]').click();
+            const entry = page.getByRole('link', { name: label('legal.backups_heading') });
+            await entry.click();
             // The pointer never stops the glide: only an entry reached by keyboard does, until it is chosen.
             await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
 
             await expect(page.locator('#backups')).toBeInViewport();
-            await expect(page.locator('[data-section-spy] [aria-current]')).toHaveText('Les sauvegardes');
+            await expect(entry).toHaveAttribute('aria-current', 'location');
         });
     }
 });

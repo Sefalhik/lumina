@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { languageButton, languageList, mainNavigation, menuButton, themeButton, themeList } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
@@ -127,10 +128,9 @@ test('the menu opens with its animation, and closes at once', async ({ page }) =
     const panel = page.locator('[data-header-menu]');
     // What the browser starts to play, asked in the same breath as the gesture: it lasts 0.2 s.
     const started = (gesture) =>
-        panel.evaluate((element, name) => {
-            const button = document.querySelector('header button[aria-label="Menu"]');
+        menuButton(page).evaluate((button, name) => {
             button[name]();
-            return element.getAnimations().length;
+            return document.querySelector('[data-header-menu]').getAnimations().length;
         }, gesture);
 
     expect(await started('focus')).toBe(1);
@@ -170,7 +170,7 @@ test.describe('the administration', () => {
             // Without the shudder of a hover: what scrolls under the pointer would start one, and never stand still.
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await open(page, path, 'sprawl');
-            await page.getByRole('button', { name: 'Menu', exact: true }).click();
+            await menuButton(page).click();
 
             // The panel has no role of its own; what it holds is found by its roles, whatever it comes to hold.
             const panel = page.locator('[data-header-menu]');
@@ -190,43 +190,44 @@ test.describe('the administration', () => {
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
 
-    const menu = (page) => page.getByRole('button', { name: 'Menu', exact: true });
-
     test('the animations stop without opening a menu', async ({ page }) => {
         await open(page, '/fr/', 'sprawl');
 
-        await page.getByRole('button', { name: 'Animations', exact: true }).tap();
+        await page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true }).tap();
 
         await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
     });
 
     test('the language and the theme are put away, and change from the menu', async ({ page }) => {
         await open(page, '/fr/', 'sprawl');
-        const language = page.getByRole('button', { name: 'Changer de langue' });
-        const theme = page.getByRole('button', { name: 'Changer de thème' });
+        const language = languageButton(page);
+        const theme = themeButton(page);
         await expect(language).toBeHidden();
         await expect(theme).toBeHidden();
         // Its three bars are all a sighted visitor has of it: the name is for a screen reader.
-        await expect(menu(page).locator('path')).toBeVisible();
+        await expect(menuButton(page).locator('path')).toBeVisible();
 
-        await menu(page).tap();
+        await menuButton(page).tap();
         await theme.tap();
-        await page.getByRole('listbox', { name: /Thème actuel/ }).getByRole('button', { name: /Neon/i }).tap();
+        await themeList(page, 'sprawl').getByRole('button', { name: /Neon/i }).tap();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
 
         await language.tap();
-        await page.getByRole('listbox', { name: 'Changer de langue' }).getByRole('link', { name: 'Deutsch' }).tap();
+        await languageList(page).getByRole('link', { name: 'Deutsch' }).tap();
         await expect(page).toHaveURL(/\/de\/?$/);
     });
 
-    for (const name of ['Changer de langue', 'Changer de thème']) {
-        test(`the whole list stays on the screen, wide enough to read: ${name}`, async ({ page }) => {
+    for (const [what, button, its] of [
+        ['languages', languageButton, languageList],
+        ['themes', themeButton, (page) => themeList(page, 'sprawl')],
+    ]) {
+        test(`the whole list stays on the screen, wide enough to read: the ${what}`, async ({ page }) => {
             await open(page, '/fr/', 'sprawl');
 
-            await menu(page).tap();
-            await page.getByRole('button', { name }).tap();
+            await menuButton(page).tap();
+            await button(page).tap();
 
-            const list = page.getByRole('listbox', { name: name === 'Changer de langue' ? name : /Thème actuel/ });
+            const list = its(page);
             await expect(list).toBeVisible();
             await expect(list).toBeInViewport({ ratio: 1 });
             // As wide as the menu: squeezed under its button, it would fit the screen and cut every name.
@@ -236,9 +237,6 @@ test.describe('on a phone', () => {
 });
 
 test.describe('the menu, under 1024 pixels', () => {
-    const menu = (page) => page.getByRole('button', { name: 'Menu', exact: true });
-    const languages = (page) => page.getByRole('listbox', { name: 'Changer de langue' });
-
     for (const [screen, width, height] of [
         ['a phone lying down', 568, 320],
         ['a small phone', 320, 480],
@@ -248,10 +246,10 @@ test.describe('the menu, under 1024 pixels', () => {
             // The header sticks to the top: what hangs below the screen cannot be scrolled to.
             await page.setViewportSize({ width, height });
             await open(page, '/fr/', 'sprawl');
-            await menu(page).click();
-            await page.getByRole('button', { name: 'Changer de langue' }).click();
+            await menuButton(page).click();
+            await languageButton(page).click();
 
-            const last = languages(page).getByRole('link').last();
+            const last = languageList(page).getByRole('link').last();
             await last.scrollIntoViewIfNeeded();
             await expect(last).toBeInViewport({ ratio: 1 });
             await last.click();
@@ -263,7 +261,7 @@ test.describe('the menu, under 1024 pixels', () => {
     test('a press anywhere else closes it', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 700 });
         await open(page, '/fr/', 'sprawl');
-        await menu(page).click();
+        await menuButton(page).click();
         await expect(page.locator('[data-header-menu]')).toBeVisible();
 
         await page.mouse.click(30, 600);
@@ -277,9 +275,9 @@ test.describe('the menu, under 1024 pixels', () => {
         await page.goto('/fr/');
         await expect(page.locator('[data-header-menu]')).toBeHidden();
 
-        await menu(page).click();
+        await menuButton(page).click();
 
-        await expect(page.locator('[data-header-menu]').getByRole('link', { name: 'Accueil' })).toBeVisible();
+        await expect(mainNavigation(page).getByRole('link', { name: label('nav.home') })).toBeVisible();
         await context.close();
     });
 });

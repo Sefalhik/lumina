@@ -1,5 +1,7 @@
 import { test, expect } from './helpers/test.js';
-import { pageReady } from './helpers/ready.js';
+import { label } from './helpers/labels.js';
+import { chooseLanguage, languageButton, languageList } from './helpers/header.js';
+import { openTwoTabs } from './helpers/open-page.js';
 
 test.describe('LanguageSwitcher', () => {
     test.beforeEach(async ({ page }) => {
@@ -7,36 +9,35 @@ test.describe('LanguageSwitcher', () => {
         await page.goto('/fr/');
     });
 
-    const langOptions = (page) =>
-        page.getByRole('listbox', { name: 'Changer de langue' }).getByRole('option');
+    const langOptions = (page) => languageList(page).getByRole('option');
 
     test('displays the current locale flag and code in the trigger button', async ({ page }) => {
-        const button = page.getByRole('button', { name: 'Changer de langue' });
+        const button = languageButton(page);
         await expect(button).toContainText('FR');
         await expect(button).toContainText('🇫🇷');
     });
 
     test('filter reduces the visible options', async ({ page }) => {
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
+        await languageButton(page).click();
 
         await expect(langOptions(page)).toHaveCount(24);
 
-        await page.getByPlaceholder('Filtrer…').fill('deu');
+        await page.getByPlaceholder(label('js.language_switcher.filter_placeholder')).fill('deu');
 
         await expect(langOptions(page)).toHaveCount(1);
         await expect(langOptions(page)).toContainText('Deutsch');
     });
 
     test('shows a no-results message when the filter matches nothing', async ({ page }) => {
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
-        await page.getByPlaceholder('Filtrer…').fill('zzz');
+        await languageButton(page).click();
+        await page.getByPlaceholder(label('js.language_switcher.filter_placeholder')).fill('zzz');
 
         await expect(langOptions(page)).toHaveCount(0);
-        await expect(page.getByRole('listbox', { name: 'Changer de langue' })).toContainText('Aucun résultat');
+        await expect(languageList(page)).toContainText(label('js.language_switcher.no_results'));
     });
 
     test('marks the current locale as selected', async ({ page }) => {
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
+        await languageButton(page).click();
 
         const currentOption = page.getByRole('option', { name: /Français/ });
         await expect(currentOption).toHaveAttribute('aria-selected', 'true');
@@ -44,8 +45,7 @@ test.describe('LanguageSwitcher', () => {
     });
 
     test('switching locale reloads the page with the correct html[lang]', async ({ page }) => {
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
-        await page.getByRole('option', { name: /Deutsch/ }).locator('a').click();
+        await chooseLanguage(page, 'Deutsch');
 
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
         await expect(page).toHaveURL(/\/de\//);
@@ -53,8 +53,7 @@ test.describe('LanguageSwitcher', () => {
 
     test('switching locale preserves the current sub-path', async ({ page }) => {
         await page.goto('/fr/cv');
-        await page.getByRole('button', { name: 'Changer de langue' }).click();
-        await page.getByRole('option', { name: /English/ }).locator('a').click();
+        await chooseLanguage(page, 'English');
 
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page).toHaveURL(/\/en\/cv/);
@@ -63,36 +62,20 @@ test.describe('LanguageSwitcher', () => {
 
 test.describe('LanguageSwitcher — cross-tab sync', () => {
     test('locale change propagates to another open tab', async ({ context }) => {
-        await context.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        const [page, other] = await openTwoTabs(context);
 
-        const page1 = await context.newPage();
-        const page2 = await context.newPage();
+        await chooseLanguage(page, 'Deutsch');
 
-        await page1.goto('/fr/');
-        await page2.goto('/fr/');
-        await pageReady(page2);
-
-        await page1.getByRole('button', { name: 'Changer de langue' }).click();
-        await page1.getByRole('option', { name: /Deutsch/ }).locator('a').click();
-
-        await expect(page2).toHaveURL(/\/de\//);
-        await expect(page2.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(other).toHaveURL(/\/de\//);
+        await expect(other.locator('html')).toHaveAttribute('lang', 'de');
     });
 
     test('other tab navigates to the equivalent sub-path in the new locale', async ({ context }) => {
-        await context.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        const [page, other] = await openTwoTabs(context, '/fr/cv');
 
-        const page1 = await context.newPage();
-        const page2 = await context.newPage();
+        await chooseLanguage(page, 'English');
 
-        await page1.goto('/fr/');
-        await page2.goto('/fr/cv');
-        await pageReady(page2);
-
-        await page1.getByRole('button', { name: 'Changer de langue' }).click();
-        await page1.getByRole('option', { name: /English/ }).locator('a').click();
-
-        await expect(page2).toHaveURL(/\/en\/cv/);
-        await expect(page2.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(other).toHaveURL(/\/en\/cv/);
+        await expect(other.locator('html')).toHaveAttribute('lang', 'en');
     });
 });

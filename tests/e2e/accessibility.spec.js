@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { test, expect } from './helpers/test.js';
+import { mainNavigation, menuButton } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_A11Y_SESSION } from './helpers/auth.js';
@@ -124,7 +125,7 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
     // state is scanned here, with a verdict required — a text-shadow can make axe give up.
     test.use({ reducedMotion: 'reduce' });
 
-    const navigation = (page) => page.getByRole('navigation', { name: label('nav.main_label') });
+    const navigation = (page) => mainNavigation(page);
     const contacts = (page) => page.getByRole('navigation', { name: label('footer.contact_label') });
 
     for (const [state, find] of [
@@ -197,9 +198,9 @@ test.describe('Accessibility — home page, mobile menu open', () => {
             await page.goto('/fr/');
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-            const menu = page.getByRole('navigation', { name: 'Navigation principale' });
-            await page.getByRole('button', { name: 'Menu' }).click();
-            await expect(menu.getByRole('link', { name: 'Accueil' })).toBeVisible();
+            const menu = mainNavigation(page);
+            await menuButton(page).click();
+            await expect(menu.getByRole('link', { name: label('nav.home') })).toBeVisible();
             // The premise of the scan, checked rather than assumed: nothing in the menu is moving.
             // Without it, losing the reduced motion would fail at random, and only on a fast machine.
             expect(await menu.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);

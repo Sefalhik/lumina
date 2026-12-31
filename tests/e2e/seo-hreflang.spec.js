@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { languageButton } from './helpers/header.js';
 
 /**
  * Guards against divergence between the TWO implementations of "what is this
@@ -32,13 +33,13 @@ const headAlternates = (page) =>
     );
 
 const switcherHrefs = async (page) => {
-    await page.getByRole('button', { name: 'Changer de langue' }).click();
+    await languageButton(page).click();
 
     return page.evaluate(() =>
         Object.fromEntries(
             [
                 ...document.querySelectorAll(
-                    'ul[role="listbox"][aria-label="Changer de langue"] a[hreflang]',
+                    '#language-switcher [role="listbox"] a[hreflang]',
                 ),
             ].map((el) => [el.getAttribute('hreflang'), el.href]),
         ),

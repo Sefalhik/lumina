@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { languageButton, themeButton } from './helpers/header.js';
 import { expectBootSequenceGone, expectNoBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { e2eMode } from './helpers/workers.js';
@@ -95,7 +96,7 @@ test.describe('a file that does not come', () => {
         await page.route(/\/de-[^/]+\.js$/, (route) => route.abort());
         await page.goto('/de/');
 
-        await expect(page.getByRole('button', { name: 'Changer de thème' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Changer de langue' })).toBeVisible();
+        await expect(themeButton(page)).toBeVisible();
+        await expect(languageButton(page)).toBeVisible();
     });
 });
