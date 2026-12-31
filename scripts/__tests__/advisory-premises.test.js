@@ -1,21 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loadsModule, withoutComments } from '../loads-module.js';
 import { copiesReachedOutside, fixedVersions, isBelow, nameAt, resolveFrom } from '../lock-requirers.js';
 
 /**
- * The premise of the tolerated advisories (accepted-advisories.json, LUMN-152, LUMN-163): the flaws
- * of glob and minimatch sit under js-beautify alone, and @vue/test-utils, the one package that depends
- * on it, bundles its code and never loads it. Proven by hand on 2026-11-21 — the package made unfindable, the component
- * tests passed. Held here, so that the @vue/test-utils update that breaks it fails, and their reasons
- * are reviewed, instead of standing on a fact that stopped being true.
+ * The two instruments that hold the reason of an accepted advisory to its facts (LUMN-152, LUMN-163): a package that
+ * nothing loads, a flawed copy that nothing else reaches. No advisory is accepted today, so nothing is held: the last
+ * ones went on 2026-12-31, with js-beautify 2.1.0. The next acceptance adds its own check here, on the installed tree.
  */
-
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const testUtils = resolve(repository, 'node_modules/@vue/test-utils/dist');
 
 describe('loadsModule', () => {
     it.each([
@@ -49,22 +41,6 @@ describe('loadsModule', () => {
 
     it('keeps a comment marker that sits inside a string', () => {
         expect(withoutComments("const url = 'https://example.test'; require('x');")).toContain("require('x')");
-    });
-});
-
-describe('the premise, on the installed @vue/test-utils', () => {
-    const files = readdirSync(testUtils).filter((name) => /\.(c|m)?js$/.test(name));
-
-    it('reads every built file of the package', () => {
-        expect(files).toEqual(expect.arrayContaining(['vue-test-utils.cjs.js', 'vue-test-utils.esm-bundler.mjs']));
-    });
-
-    it.each(files)('%s never loads js-beautify', (name) => {
-        expect(loadsModule(readFileSync(resolve(testUtils, name), 'utf8'), 'js-beautify')).toBe(false);
-    });
-
-    it('does bundle its code, so the check reads the right files', () => {
-        expect(readFileSync(resolve(testUtils, 'vue-test-utils.cjs.js'), 'utf8')).toContain('html_beautify');
     });
 });
 
@@ -310,20 +286,5 @@ describe('fixedVersions', () => {
         expect(() => fixedVersions([{ package: 'glob', reason }], ['glob'])).toThrow(
             'The acceptance of glob does not begin',
         );
-    });
-});
-
-describe('the premise, on the installed tree', () => {
-    const accepted = JSON.parse(readFileSync(resolve(repository, 'accepted-advisories.json'), 'utf8'));
-    const lock = JSON.parse(readFileSync(resolve(repository, 'package-lock.json'), 'utf8'));
-    const flawed = fixedVersions(accepted, ['glob', 'minimatch']);
-
-    it('reads a fixed version for both packages from the acceptances', () => {
-        // The day both acceptances go, the flaws are fixed: this premise goes with them.
-        expect(Object.keys(flawed).sort()).toEqual(['glob', 'minimatch']);
-    });
-
-    it('reaches the flawed copies of glob and minimatch through js-beautify alone', () => {
-        expect(copiesReachedOutside(lock, 'js-beautify', flawed)).toEqual([]);
     });
 });

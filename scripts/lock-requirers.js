@@ -1,10 +1,10 @@
 // Lock requirers — which installed packages require each copy of a package, read from
 // package-lock.json (LUMN-163). Imported by scripts/__tests__/advisory-premises.test.js.
 //
-// The tolerated advisories of glob and minimatch (accepted-advisories.json) say the flawed copies
-// are reached through js-beautify alone. An acceptance holds for an advisory and a package, whatever
-// path the package arrives by: the day a build tool requires a flawed glob, the acceptance would
-// cover it without a word. This finds the copies that break that claim.
+// An advisory may be accepted (accepted-advisories.json) because the flawed copies are reached through one
+// chain alone: js-beautify's, until 2026-12-31. An acceptance holds for an advisory and a package, whatever
+// path the package arrives by: the day a build tool requires a flawed glob, the acceptance would cover it
+// without a word. This finds the copies that break that claim.
 
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 const FOLDER = 'node_modules/';

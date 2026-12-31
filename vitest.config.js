@@ -41,10 +41,10 @@ export default defineConfig({
             // scripts/lock-ages.js says whether a branch may be merged under the release age (LUMN-165): a
             // version it passed over would be vouched for. 100%.
             //
-            // scripts/loads-module.js holds the premise of the tolerated advisories (LUMN-152): a load
-            // it missed would leave a reason standing on a fact that stopped being true. 100%.
+            // scripts/loads-module.js holds the reason of an accepted advisory (LUMN-152): a load it
+            // missed would leave that reason standing on a fact that stopped being true. 100%.
             // scripts/lock-requirers.js holds the other half (LUMN-163) — the flawed copies reached
-            // through js-beautify alone — for the same reason. 100%.
+            // through one chain alone — for the same reason. 100%.
             //
             // scripts/__tests__/support/ builds the sandboxes the tests of the shell scripts run in
             // (LUMN-159): a helper that got something wrong let every test built on it pass without
