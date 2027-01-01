@@ -2,6 +2,37 @@
 
 Part of [Deployment](README.md).
 
+## The production site
+
+In service since 2026-12-25, on a provisional address behind a password, so that the surprises of the server came early. It is
+[set up](server.md#setting-up-a-site) as preprod is, beside it, and shares nothing with it but the account:
+
+| | Preprod | Production |
+|---|---|---|
+| Directory | `~/lumina/preprod` | `~/lumina/prod` |
+| Root of the site | `lumina/preprod/current/public` | `lumina/prod/current/public` |
+| Database, and its user | `cardascia-it_preprod` | `cardascia-it_prod`: one cannot read the other |
+| `APP_KEY` | its own | its own, **never copied**: it signs the sessions and encrypts the second factor |
+| `APP_URL`, `SESSION_DOMAIN` | `preprod.cardascia-it.org` | `prod.cardascia-it.org`, then the domain: [the switch](domain.md#the-switch) |
+| What is deployed | the head of `main`, by a workflow | [a version](versions.md), by hand |
+| The key of the pipeline | held to its gate | **not there**: no job of GitHub reaches it, until LUMN-54 |
+| Password in front | always | until the domain moves |
+
+The rest of its `.env` is [that of preprod](environments.md#the-preprod-env-ready-to-fill). `ANTHROPIC_API_KEY` is in
+neither. `SITE_INDEXABLE` is absent from both, which means out of the index.
+
+**Its administrator** was created in a terminal on the server, `php artisan admin:create`, and enrolled the second factor at
+once: until then, the password alone opens the account. Its address is one that is published nowhere.
+
+**What the footer and the legal notice say** — name, contact, profiles — is in the database, written in the administration.
+
+| To | Read |
+|---|---|
+| put a version there, or take it back | [Cutting a version](versions.md) |
+| move the domain, or move it back | [The domain](domain.md) |
+| restore its database | [Restoring one](restoring.md) |
+| know whether it was broken into | [Security incident](../security-incident.md) |
+
 ## A version in production, told to JIRA
 
 A version is put in production by hand, on the server. What follows is asked from GitHub (LUMN-252):
