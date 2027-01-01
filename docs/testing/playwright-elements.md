@@ -21,10 +21,11 @@ and the CV will be laid out again; a test that aims at the structure breaks then
 
 | Helper | Holds |
 |---|---|
-| `helpers/header.js` | the switchers, the menu, the navigation, the contact links: `chooseTheme(page, 'sprawl')` |
+| `helpers/header.js` | the switchers, the menu, the navigation, the contact links: `chooseTheme(page, 'sprawl')`, `unfold(page, 'languages')` |
 | `helpers/homepage.js` | the subtitle, the button to the CV, the profiles |
 | `helpers/forms.js` | the fields of the administration: `fill(page, HOMEPAGE, { tagline: '…', bio: '…' })` |
 | `helpers/open-page.js` | what a visitor brings with them, a page opened as they come back to it, two tabs of one browser |
+| `helpers/axe.js` | the scan of a page by axe, and its verdict in words |
 | `helpers/keyboard.js` | Tab, until an element has the focus |
 | `helpers/unnamed.js` | **what no role can name**, each with its reason |
 

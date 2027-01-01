@@ -16,6 +16,7 @@ drawn and hidden from the voice, one said and seen by nobody.
 | `class="uppercase"` around a bare text | « N, E, U, R, O… »: a voice takes a word in capitals that it does not know for an acronym | [`<x-said>`](#two-texts-x-said) |
 | `CARDASCIA`, a name typed in capitals | the same | `<x-said … name>`, or type it as a name |
 | `⬡ Backend`, `› Login`, `//` | « white hexagon, Backend » | [`<x-decor>`](#symbols-x-decor) |
+| a flag, `🇫🇷 Français` | « emoji », or the name of the country, before each name | the same |
 | a comma in an element of its own | « comma » | one text: `:as="'Tech Lead, Interfaces'"` |
 | two words parted by a hidden symbol | one word, glued | say what parts them: `Elosi, Lille` |
 | `content: '█'` in a stylesheet | « full block » | `content: '█' / ''`: the text after the slash is what is said |

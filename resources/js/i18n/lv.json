@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Motīvs",
         "aria_label": "Mainīt motīvu",
-        "current_aria": "Pašreizējais motīvs: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

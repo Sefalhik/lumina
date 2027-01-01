@@ -16,6 +16,7 @@ export const ENGINE_SPECS = [
     'header.spec.js',
     'cv.spec.js',
     'keyboard.spec.js',
+    'menus.spec.js',
     'dead-channel.spec.js',
     'sprawl-intrusion.spec.js',
     'fonts.spec.js',

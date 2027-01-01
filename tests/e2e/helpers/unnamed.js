@@ -79,3 +79,17 @@ export const placeOf = (page, address) => page.locator(address);
  */
 // eslint-disable-next-line playwright/no-raw-locators -- getByRole() has no filter for aria-current, and which one it is, is the question
 export const entryBeingRead = (contents) => contents.locator('[aria-current="location"]');
+
+/**
+ * A menu, by the panel it opens: whichever it is, its name is not known.
+ *
+ * @param {Page} page
+ * @param {string} panelId
+ * @returns {{ button: Locator, panel: Locator }}
+ */
+export const menuOf = (page, panelId) => ({
+    // eslint-disable-next-line no-restricted-syntax -- found by its role already: this is how to come back to it
+    button: page.locator(`[aria-controls="${panelId}"]`),
+    // eslint-disable-next-line no-restricted-syntax -- a box that opens: its button has the name, not the box
+    panel: page.locator(`#${panelId}`),
+});

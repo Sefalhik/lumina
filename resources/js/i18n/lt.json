@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Tema",
         "aria_label": "Keisti temą",
-        "current_aria": "Dabartinė tema: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

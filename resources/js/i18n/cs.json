@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Motiv",
         "aria_label": "Změnit motiv",
-        "current_aria": "Aktuální motiv: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

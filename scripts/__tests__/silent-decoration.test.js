@@ -53,10 +53,22 @@ describe('what a page says', () => {
         expect(textsSaid({ role: 'button', text: '✗' })).toEqual(['✗']);
     });
 
-    it('leaves out a sign to choose, a word of code and what was typed, but not the name of the field', () => {
-        expect(textsSaid({ role: 'option', name: '⬡ Hexagone' })).toEqual([]);
+    it('leaves out a word of code', () => {
         expect(textsSaid({ role: 'code', text: 'boot_sequence_played' })).toEqual([]);
-        expect(textsSaid({ role: 'textbox', name: '› Lien', text: 'https://example.test' })).toEqual(['› Lien']);
+    });
+
+    it.each(['textbox', 'searchbox', 'combobox'])(
+        'is the name of a %s, not what was typed or can be chosen',
+        (role) => {
+            const field = { role, name: '› Lien', text: '⬡', children: [{ role: 'option', name: '⬡ Hexagone' }] };
+
+            expect(textsSaid(field)).toEqual(['› Lien']);
+        },
+    );
+
+    // LUMN-112: every option was let off, and the 24 flags of the languages were read out behind it.
+    it('holds an option to silence like the rest, out of a field', () => {
+        expect(textsSaid({ role: 'option', name: '🇫🇷 Français' })).toEqual(['🇫🇷 Français']);
     });
 });
 

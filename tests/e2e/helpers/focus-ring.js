@@ -19,7 +19,7 @@ const SAME = 40 / 255;
  *
  * Pixels, not computed styles: the ring was always in the styles, and nobody saw it (LUMN-27).
  *
- * In the order of the page: a menu shows its entries while the focus is on its button, or among them.
+ * In the order of the page, opening each menu it meets: its entries come next, and it closes once they are left.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} within  the part of the page to walk through: a screenshot each, and a slow machine counts them
@@ -31,7 +31,8 @@ export async function walkTheRings(page, within = 'body') {
         for (const element of document
             .querySelector(part)
             .querySelectorAll('a[href], button, input, select, textarea')) {
-            const kind = `${element.tagName} ${element.className}`;
+            // Two buttons drawn alike open two menus, and each has its entries.
+            const kind = `${element.tagName} ${element.className} ${element.getAttribute('aria-controls')}`;
             if (kinds.has(kind)) continue;
             element.dataset.focusKind = String(kinds.size);
             kinds.add(kind);
@@ -57,6 +58,7 @@ export async function walkTheRings(page, within = 'body') {
         for (const [side, fault] of Object.entries(await faultsAround(page, element))) {
             if (fault !== null) faults.push(`${name}, ${side}: ${fault}`);
         }
+        if ((await element.getAttribute('aria-expanded')) === 'false') await page.keyboard.press('Enter');
     }
     return { seen, faults };
 }

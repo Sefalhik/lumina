@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Θέμα",
         "aria_label": "Αλλαγή θέματος",
-        "current_aria": "Τρέχον θέμα: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

@@ -35,7 +35,7 @@ describe('ThemeSwitcher', () => {
     it('applies theme, updates data-theme attribute, localStorage and favicon on click', async () => {
         const wrapper = mountWithI18n();
 
-        await wrapper.findAll('[role="option"] button')[2].trigger('click'); // steampunk
+        await wrapper.findAll('li button')[2].trigger('click'); // steampunk
 
         expect(wrapper.vm.current).toBe('steampunk');
         expect(document.documentElement.getAttribute('data-theme')).toBe('steampunk');
@@ -43,9 +43,19 @@ describe('ThemeSwitcher', () => {
         expect(favicon.getAttribute('href')).toContain('favicon-steampunk.svg');
     });
 
+    it('marks the theme in use, and no other', async () => {
+        const wrapper = mountWithI18n();
+        const marks = () => wrapper.findAll('li button').map((button) => button.attributes('aria-current'));
+        expect(marks()).toEqual(['true', undefined, undefined]);
+
+        await wrapper.findAll('li button')[1].trigger('click');
+
+        expect(marks()).toEqual([undefined, 'true', undefined]);
+    });
+
     it('switches to each theme without error', async () => {
         const wrapper = mountWithI18n();
-        const buttons = wrapper.findAll('[role="option"] button');
+        const buttons = wrapper.findAll('li button');
 
         for (const [index, id] of ['neon-noir', 'sprawl', 'steampunk'].entries()) {
             await buttons[index].trigger('click');

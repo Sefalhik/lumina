@@ -31,6 +31,7 @@ or written; and the references below, which the rules link to for the reasons an
 | JIRA, the pipeline's identity | `docs/jira-pipeline-identity.md` | touching what writes to JIRA, its token or its scopes, renewing it |
 | JIRA workflow | `docs/jira-workflow-reference.md` | creating, estimating or transitioning a ticket, touching `jira-sync.yml` |
 | Logging | `docs/logging-conventions.md` | writing any log call |
+| Menus | `docs/menus.md` | adding a button that opens something, or touching one |
 | Privacy and legal notice | `docs/privacy.md` | storing anything about a visitor — log, table, cookie, browser —, changing the legal text |
 | Rules | `docs/rules/README.md` | wondering which rule applies where, or adding one |
 | Quality tooling | `docs/quality/README.md` | changing the audit, a linter, PHPStan, CI |

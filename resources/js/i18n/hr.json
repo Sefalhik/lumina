@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Tema",
         "aria_label": "Promijeni temu",
-        "current_aria": "Trenutna tema: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

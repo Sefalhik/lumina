@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { label } from './labels.js';
 
 /**
@@ -9,23 +10,38 @@ import { label } from './labels.js';
 export const languageButton = (page) => page.getByRole('button', { name: label('js.language_switcher.aria_label') });
 
 /** @param {import('@playwright/test').Page} page */
-export const languageList = (page) => page.getByRole('listbox', { name: label('js.language_switcher.aria_label') });
+export const languageList = (page) => page.getByRole('list', { name: label('js.language_switcher.aria_label') });
 
 /** @param {import('@playwright/test').Page} page */
 export const themeButton = (page) => page.getByRole('button', { name: label('js.theme_switcher.aria_label') });
 
+/** @param {import('@playwright/test').Page} page */
+export const themeList = (page) => page.getByRole('list', { name: label('js.theme_switcher.aria_label') });
+
+/** The lists that unfold from the header, each with its button. */
+const LISTS = { languages: [languageButton, languageList], themes: [themeButton, themeList] };
+
 /**
- * Named after the theme it says is in use: to find it is to check it.
+ * Unfolds a list as a visitor does: on a phone, its button is in the menu.
  *
  * @param {import('@playwright/test').Page} page
- * @param {string} current
+ * @param {'languages' | 'themes'} which
+ * @returns {Promise<import('@playwright/test').Locator>} the list, shown
  */
-export const themeList = (page, current) =>
-    page.getByRole('listbox', { name: label('js.theme_switcher.current_aria', 'fr', { theme: current }), exact: true });
+export async function unfold(page, which) {
+    const [button, list] = LISTS[which];
+    if (page.viewportSize().width < 1024) await menuButton(page).click();
+    await button(page).click();
+    await expect(list(page)).toBeVisible();
+    return list(page);
+}
 
 /** The button that opens the menu, on a phone. */
 export const menuButton = (page, locale = 'fr') =>
     page.getByRole('button', { name: label('nav.menu', locale), exact: true });
+
+/** The button of the account, beside the switchers on a desk: it shows a name. @param {import('@playwright/test').Page} page */
+export const accountButton = (page) => page.getByRole('banner').getByRole('button', { name: 'E2E Admin' });
 
 /** The switch that stops the animations: on every page, outside the menu. @param {import('@playwright/test').Page} page */
 export const motionSwitch = (page, locale = 'fr') =>
@@ -54,7 +70,7 @@ export async function chooseLanguage(page, language) {
  * @param {'sprawl' | 'steampunk' | 'neon-noir'} theme
  */
 export const themeChoice = (page, theme) =>
-    page.getByRole('option', { name: label(`js.theme_switcher.themes.${theme}.label`) }).getByRole('button');
+    themeList(page).getByRole('button', { name: label(`js.theme_switcher.themes.${theme}.label`) });
 
 /** @param {import('@playwright/test').Page} page @param {'sprawl' | 'steampunk' | 'neon-noir'} theme */
 export async function chooseTheme(page, theme) {

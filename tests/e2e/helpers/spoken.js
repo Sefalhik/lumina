@@ -14,11 +14,14 @@ export const symbolsIn = (text) => text.match(SYMBOL) ?? [];
 /** Said by their name alone: whatever is drawn inside them is replaced by it. */
 const SAID_BY_NAME = ['button', 'checkbox', 'heading', 'link'];
 
-/** Where a symbol is what is meant, not decoration: a sign to choose from a list, a word of code. */
-const MEANT_AS_WRITTEN = ['option', 'code'];
+/** Where a symbol is what is meant, not decoration. */
+const MEANT_AS_WRITTEN = ['code'];
+
+/** Of a field, its name: what was typed or chosen in it is not ours to judge, the sign of a skill among others. */
+const FIELDS = ['textbox', 'searchbox', 'combobox'];
 
 /**
- * Every text of a page, in the order it is read. Of a field, its name: what was typed in it is not ours to judge.
+ * Every text of a page, in the order it is read.
  *
  * @param {object | string} node  of `page.ariaSnapshotJSON()`
  * @returns {string[]}
@@ -27,7 +30,7 @@ export function textsSaid(node) {
     if (typeof node === 'string') return [node];
     const { role, name = '', text = '', children = [] } = node;
     if (MEANT_AS_WRITTEN.includes(role)) return [];
-    if (role === 'textbox' || (name !== '' && SAID_BY_NAME.includes(role))) return [name];
+    if (FIELDS.includes(role) || (name !== '' && SAID_BY_NAME.includes(role))) return [name];
     return [name, text, ...children.flatMap(textsSaid)].filter((said) => said !== '');
 }
 

@@ -1,3 +1,4 @@
+import { LOCALES } from '../../resources/js/utils/language-switcher.js';
 import { test, expect } from './helpers/test.js';
 import { root } from './helpers/unnamed.js';
 import { label } from './helpers/labels.js';
@@ -10,7 +11,7 @@ test.describe('LanguageSwitcher', () => {
         await page.goto('/fr/');
     });
 
-    const langOptions = (page) => languageList(page).getByRole('option');
+    const langOptions = (page) => languageList(page).getByRole('link');
 
     test('displays the current locale flag and code in the trigger button', async ({ page }) => {
         const button = languageButton(page);
@@ -34,15 +35,16 @@ test.describe('LanguageSwitcher', () => {
         await page.getByPlaceholder(label('js.language_switcher.filter_placeholder')).fill('zzz');
 
         await expect(langOptions(page)).toHaveCount(0);
-        await expect(languageList(page)).toContainText(label('js.language_switcher.no_results'));
+        await expect(page.getByRole('status')).toHaveText(label('js.language_switcher.no_results'));
     });
 
-    test('marks the current locale as selected', async ({ page }) => {
+    test('marks the current locale, and no other', async ({ page }) => {
         await languageButton(page).click();
 
-        const currentOption = page.getByRole('option', { name: /Français/ });
-        await expect(currentOption).toHaveAttribute('aria-selected', 'true');
-        await expect(currentOption).toContainText('✓');
+        const french = langOptions(page).filter({ hasText: LOCALES.find(({ code }) => code === 'fr').name });
+        await expect(french).toHaveAttribute('aria-current', 'true');
+        await expect(french).toContainText('✓');
+        await expect(langOptions(page).filter({ hasText: '✓' })).toHaveCount(1);
     });
 
     test('switching locale reloads the page with the correct html[lang]', async ({ page }) => {

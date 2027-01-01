@@ -156,8 +156,9 @@ test.describe('Homepage — mobile', () => {
         await tabTo(page, button, 4);
         await expect(button).toBeFocused();
 
-        // The menu opens on focus (DaisyUI's dropdown), and stays open while
-        // the focus moves inside it.
+        // Opened when it is asked to, and open as long as the focus moves inside it.
+        await expect(menu).toBeHidden();
+        await page.keyboard.press('Enter');
         await expect(menu).toBeVisible();
 
         const homeLink = menu.getByRole('link', { name: label('nav.home', 'de') });

@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Tema",
         "aria_label": "Bidel it-tema",
-        "current_aria": "It-tema attwali: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

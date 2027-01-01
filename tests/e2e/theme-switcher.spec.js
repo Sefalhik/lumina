@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { favicon, root } from './helpers/unnamed.js';
-import { chooseTheme, themeButton, themeList } from './helpers/header.js';
+import { chooseTheme, themeButton, themeChoice } from './helpers/header.js';
 import { arrive, openTwoTabs } from './helpers/open-page.js';
 import { pageReady } from './helpers/ready.js';
 
@@ -72,6 +72,6 @@ test.describe('ThemeSwitcher — cross-tab sync', () => {
 
         await expect(root(other)).toHaveAttribute('data-theme', 'neon-noir');
         await themeButton(other).click();
-        await expect(themeList(other, 'neon-noir')).toBeVisible();
+        await expect(themeChoice(other, 'neon-noir')).toHaveAttribute('aria-current', 'true');
     });
 });

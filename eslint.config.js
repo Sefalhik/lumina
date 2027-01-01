@@ -107,7 +107,7 @@ export default [
             // Said by name: an assertion made in a helper of ours.
             'playwright/expect-expect': [
                 'error',
-                { assertFunctionNames: ['expectNoBootSequence', 'skipBootSequence'] },
+                { assertFunctionNames: ['expectClosed', 'expectNoBootSequence', 'expectOpen', 'skipBootSequence'] },
             ],
             // Skipped for the browser or the mode of the run, which the run says: never for good.
             'playwright/no-skipped-test': ['error', { allowConditional: true }],

@@ -1,5 +1,5 @@
 <!--
-  Sept cases, pas douze : une liste trop longue se coche sans être lue, ce qui
+  Huit cases, pas douze : une liste trop longue se coche sans être lue, ce qui
   reproduit exactement le défaut qu'elle prétend éviter. Chacune vient d'un
   défaut réellement survenu sur ce projet.
 
@@ -30,6 +30,7 @@
 - [ ] **Code modifié couvert à 100 %, et prouvé par mutation** : le saboter fait tomber un test, et le bon
 - [ ] **Rien d'écrit deux fois** : ni logique, ni aide de test, recopiée d'ailleurs ou d'un fichier à l'autre de cette PR
 - [ ] **Composants créés documentés** dans `docs/architecture.md` — vérifié par `grep`, pas de mémoire
+- [ ] **Vue, composant ou menu nouveau : parcouru au clavier et écouté au téléphone** — `docs/screen-readers.md`, et `docs/menus.md` pour ce qui s'ouvre
 - [ ] **Locales régénérées** si une clé de traduction a changé, et le registre `lang/.translation-sources.json` avec
 - [ ] **`npm run check:full` : 10/10**
 - [ ] **Décisions écartées consignées** dans le code ou le ticket, avec leur motif
