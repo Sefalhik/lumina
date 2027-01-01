@@ -98,7 +98,10 @@ animation. A flaw in any other is seen on `main`, after the merge and before a v
 two processors a test. Four tests at a time, as for the others, left it four frames in five seconds on
 2026-12-25: six tests failed and five needed a retry, none of them for a fault of the site. To see it on a fast
 machine, slow the container below with `--cpus=2`. A run with fewer workers prepares fewer sessions too
-(`slotsUsedBy()`): thirty-two of them, for the eight one worker uses, took longer than a test is given.
+(`slotsUsedBy()`).
+
+**Firefox runs the whole suite in two jobs on `main`**: from five to ten minutes for the same tests, as the machine lent by
+GitHub goes.
 
 A run has one engine, Chromium unless `E2E_BROWSER` names another; any other value is refused.
 

@@ -23,7 +23,7 @@ test.describe.configure({ mode: 'serial' });
 ```
 
 ## Playwright — one admin session per spec file
-`auth.setup.js` creates **one isolated server-side session per spec file that loads admin pages**, per slot, each from its own browser context (`tests/e2e/helpers/auth.js`):
+`auth.setup.js` creates **one isolated server-side session per spec file that loads admin pages**, per slot (`tests/e2e/helpers/auth.js`). It asks for them without opening a page: a session is a cookie, and forty-four dashboards to draw took Firefox past the time of a test (2027-01-01):
 
 | Session group | Constant | Used by |
 |---------------|----------|---------|

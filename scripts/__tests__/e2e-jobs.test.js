@@ -45,7 +45,15 @@ describe.each(['push', 'workflow_dispatch'])('e2eJobs, on %s', (event) => {
 
     it('runs the whole suite under every engine: a version is cut on such a commit', () => {
         expect(of(jobs, 'chromium')).toEqual([{ browser: 'chromium', check: 'E2E — Playwright', options: '' }]);
-        expect(of(jobs, 'firefox')).toEqual([{ browser: 'firefox', check: 'E2E — Firefox', options: '' }]);
+        expect(of(jobs, 'firefox').length).toBeGreaterThan(0);
+        expect(of(jobs, 'webkit').length).toBeGreaterThan(0);
+    });
+
+    it('cuts it in two for Firefox, and loses no part', () => {
+        expect(of(jobs, 'firefox')).toEqual([
+            { browser: 'firefox', check: 'E2E — Firefox 1/2', options: '--shard=1/2' },
+            { browser: 'firefox', check: 'E2E — Firefox 2/2', options: '--shard=2/2' },
+        ]);
     });
 
     it('cuts it in three for Safari, one test at a time, and loses no part', () => {

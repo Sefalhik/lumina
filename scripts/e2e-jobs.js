@@ -28,6 +28,17 @@ export const ENGINE_SPECS = [
 const SAFARI_WORKERS = '--workers=1';
 const SAFARI_PARTS = 3;
 
+/** Firefox took from five to ten minutes for the same suite, as the machine it was lent went (2027-01-01). */
+const FIREFOX_PARTS = 2;
+
+/** The whole suite of a browser, in as many jobs as it has parts. */
+const inParts = (browser, name, parts, options = '') =>
+    Array.from({ length: parts }, (_, index) => `${index + 1}/${parts}`).map((part) => ({
+        browser,
+        check: `E2E — ${name} ${part}`,
+        options: `${options} --shard=${part}`.trim(),
+    }));
+
 /**
  * @param {string} event the event that started the workflow, as GitHub names it
  * @returns {{ browser: string, check: string, options: string }[]} `check` is the name of the job
@@ -49,12 +60,8 @@ export function e2eJobs(event) {
         case 'workflow_dispatch':
             return [
                 chromium,
-                { browser: 'firefox', check: 'E2E — Firefox', options: '' },
-                ...Array.from({ length: SAFARI_PARTS }, (_, index) => `${index + 1}/${SAFARI_PARTS}`).map((part) => ({
-                    browser: 'webkit',
-                    check: `E2E — Safari ${part}`,
-                    options: `${SAFARI_WORKERS} --shard=${part}`,
-                })),
+                ...inParts('firefox', 'Firefox', FIREFOX_PARTS),
+                ...inParts('webkit', 'Safari', SAFARI_PARTS, SAFARI_WORKERS),
             ];
         default:
             throw new Error(`No browser jobs for the event "${event}": decide what it runs in scripts/e2e-jobs.js.`);
