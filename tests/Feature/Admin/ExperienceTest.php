@@ -764,14 +764,14 @@ class ExperienceTest extends TestCase
             'ended_at' => '2026-09-01',
         ]);
 
-        $expected = '04/2024 — 09/2026';
+        $list = $this->actingAs($this->admin)->get('/fr/admin/experiences')->assertOk();
+        $page = $this->get('/fr/cv')->assertOk();
 
-        $this->actingAs($this->admin)
-            ->get('/fr/admin/experiences')
-            ->assertOk()
-            ->assertSee($expected);
-
-        $this->get('/fr/cv')->assertOk()->assertSee($expected);
+        // Drawn, then said.
+        foreach (['04/2024 — 09/2026', 'avril 2024 — septembre 2026'] as $expected) {
+            $list->assertSee($expected);
+            $page->assertSee($expected);
+        }
     }
 
     public function test_the_admin_list_names_a_position_still_held(): void

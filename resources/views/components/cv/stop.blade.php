@@ -5,7 +5,7 @@
 <a href="#{{ $item['slug'] }}" @class(['cv-stop', 'cv-stop-side' => $item['is_beside']])>
     <i class="cv-stop-track"></i><i class="cv-stop-mark"></i>
     <span class="cv-stop-name"><x-said :text="$item['employer']" name :capitals="false"/></span>
-    <span class="block font-mono text-xs text-base-content/75">{{ $item['period'] }}</span>
+    <span class="block font-mono text-xs text-base-content/75"><x-said :text="$item['period']" :capitals="false"/></span>
     @if ($item['is_beside'])
     <span class="block font-mono text-xs text-base-content/75">{{ __('cv.side_line') }}</span>
     @endif

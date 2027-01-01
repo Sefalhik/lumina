@@ -60,17 +60,15 @@ class HomepageContentService
     /**
      * The subtitle, as it is drawn and as it is said (LUMN-253): each `//` that stands on its own is two strokes for
      * the eye, and a pause for the ear. Those of an address, « https://… », are part of its word and stay in it.
-     *
-     * @return array{drawn: string, said: string}
      */
-    public function subtitle(string $subtitle): array
+    public function subtitle(string $subtitle): TwoTexts
     {
         $parts = array_map(mb_trim(...), preg_split('~(?<!\S)//(?!\S)~u', $subtitle) ?: [$subtitle]);
 
-        return [
-            'drawn' => $subtitle,
-            'said' => implode(', ', array_filter($parts, static fn (string $part): bool => $part !== '')),
-        ];
+        return new TwoTexts(
+            drawn: $subtitle,
+            said: implode(', ', array_filter($parts, static fn (string $part): bool => $part !== '')),
+        );
     }
 
     /**

@@ -125,7 +125,8 @@ class ExportExperiencesTest extends TestCase
         Experience::query()->delete();
         $this->seed(ExperienceSeeder::class);
 
-        $this->assertSame($here, $timeline());
+        // As JSON: it compares the objects by what they hold, and still tells null from an empty text.
+        $this->assertSame(json_encode($here, JSON_THROW_ON_ERROR), json_encode($timeline(), JSON_THROW_ON_ERROR));
     }
 
     public function test_dry_run_writes_nothing(): void

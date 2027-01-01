@@ -25,7 +25,7 @@ the development server runs, and where the fonts come from.
 | `app/Services/Auth/TwoFactorService.php` | Secret generation, QR SVG, TOTP verify, DB confirm — and a code accepted once: `claim()` records its step in one conditional `UPDATE` (LUMN-91) |
 | `app/Services/Auth/AuthThrottleService.php` | Counts failed login and 2FA attempts, says when to refuse the next — keys and limits in `docs/authentication.md` |
 | `app/Services/HomepageContentService.php` | The bio's hook and paragraphs, the subtitle, the skills |
-| `app/Services/SpokenTextService.php`, `app/View/Components/Said.php` | What a voice says of a text it says wrong |
+| `app/Services/SpokenTextService.php`, `TwoTexts.php`, `app/View/Components/Said.php` | What a voice is given to say |
 | `database/data/`, `app/Services/Content/` | What a deployment seeds — homepage, CV —, 24 locales, and what writes and reads those files |
 | `app/Console/Concerns/TranslatesFromFrench.php` | What `i18n:translate` and `cms:translate` share as commands: the locales of a run, and the one question asked before spending — the work itself is in their services |
 | `app/Console/Commands/CmsExportSeed.php` | Writes them from the database; third step of the content pipeline |

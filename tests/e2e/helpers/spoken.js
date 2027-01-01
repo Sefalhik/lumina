@@ -61,6 +61,8 @@ export function faultsOf({ written, handed }) {
     if (written !== null && !collapsed(written).includes(said)) faults.push(`changed by the style: ${said}`);
     if (/^[\p{P}\p{S}]+$/u.test(said)) faults.push(`punctuation alone: ${said}`);
     else faults.push(...symbolsIn(said).map((symbol) => `a symbol: ${symbol}`));
+    // « 11/2016 » is « onze 2016èmes » (LUMN-257): a date is said in words.
+    if (/\d\s*\/\s*\d/.test(said)) faults.push(`read as a fraction: ${said}`);
     const words = (said.match(SHOUTED) ?? []).filter((word) => !ACRONYMS.includes(word));
     if (words.length > 0 && faults.length === 0) faults.push(`in capitals: ${words.join(', ')}`);
     return faults;

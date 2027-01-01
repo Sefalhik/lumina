@@ -146,7 +146,7 @@ class ExperienceService
      * ternary to be written in Blade again.
      *
      * @param  Collection<int, Experience>  $experiences
-     * @return list<array{id: int, job_title: string, employer: string, period: string}>
+     * @return list<array{id: int, job_title: string, employer: string, period: TwoTexts}>
      */
     public function adminRows(Collection $experiences): array
     {

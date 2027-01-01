@@ -7,6 +7,7 @@ namespace Tests\Unit\Services;
 use App\Models\Experience;
 use App\Services\CvLineMap;
 use App\Services\CvService;
+use App\Services\TwoTexts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,16 @@ class CvServiceTest extends TestCase
         parent::setUp();
 
         $this->service = new CvService(new CvLineMap);
+    }
+
+    /** @return list<string> */
+    private function locales(): array
+    {
+        /** @var list<string> $locales */
+        $locales = config('i18n.supported_locales');
+        $this->assertCount(24, $locales);
+
+        return $locales;
     }
 
     /** @param array<string, mixed> $attributes */
@@ -120,21 +131,56 @@ class CvServiceTest extends TestCase
         $this->assertFalse($timeline[0]['is_current']);
     }
 
-    public function test_current_period_ends_with_the_present_label(): void
+    public function test_a_position_still_held_runs_until_today_in_figures_and_in_words(): void
     {
-        $period = $this->service->period($this->experience(['started_at' => '2024-04-01']));
-
-        $this->assertSame('04/2024 — '.__('cv.period_present'), $period);
+        $this->assertEquals(
+            new TwoTexts(drawn: '04/2024 — aujourd’hui', said: 'avril 2024 — aujourd’hui'),
+            $this->service->period($this->experience(['started_at' => '2024-04-01'])),
+        );
     }
 
-    public function test_past_period_shows_both_bounds(): void
+    /** @return array<string, array{string, string, string, string}> the language, the two ends in figures, and in words */
+    public static function periods(): array
     {
-        $period = $this->service->period($this->experience([
-            'started_at' => '2019-02-01',
-            'ended_at' => '2024-03-31',
-        ]));
+        return [
+            'in French' => ['fr', '2016-11-01', '2018-12-31', 'novembre 2016 — décembre 2018'],
+            'in the same month' => ['fr', '2016-02-01', '2016-02-29', 'février 2016 — février 2016'],
+            'from the last day of a year to the first of the next' => ['fr', '2015-12-31', '2016-01-01', 'décembre 2015 — janvier 2016'],
+            'with a word between the month and the year' => ['es', '2016-11-01', '2018-12-31', 'noviembre de 2016 — diciembre de 2018'],
+            'the year first' => ['hu', '2016-11-01', '2018-12-31', '2016. november — 2018. december'],
+            'a month that stands alone, not in the genitive' => ['pl', '2016-10-01', '2018-12-31', 'październik 2016 — grudzień 2018'],
+            'in another alphabet, as it stands alone' => ['el', '2016-11-01', '2018-12-31', 'Νοέμβριος 2016 — Δεκέμβριος 2018'],
+        ];
+    }
 
-        $this->assertSame('02/2019 — 03/2024', $period);
+    #[DataProvider('periods')]
+    public function test_a_period_is_drawn_in_figures_and_said_in_words(string $locale, string $start, string $end, string $said): void
+    {
+        app()->setLocale($locale);
+
+        $period = $this->service->period($this->experience(['started_at' => $start, 'ended_at' => $end]));
+
+        $this->assertSame(date('m/Y', (int) strtotime($start)).' — '.date('m/Y', (int) strtotime($end)), $period->drawn);
+        $this->assertSame($said, $period->said);
+    }
+
+    public function test_every_language_of_the_site_says_its_months_in_words(): void
+    {
+        foreach ($this->locales() as $locale) {
+            app()->setLocale($locale);
+            $months = array_map(fn (int $month): string => $this->service->period($this->experience([
+                'started_at' => sprintf('2016-%02d-01', $month),
+                'ended_at' => null,
+            ]))->said, range(1, 12));
+
+            $this->assertCount(12, array_unique($months), "{$locale}: two months are said alike.");
+            foreach ($months as $month) {
+                // The year, once, and a word: no other figure, no slash.
+                $this->assertMatchesRegularExpression('/^\D*2016\D*$/u', $month, $locale);
+                $this->assertMatchesRegularExpression('/\p{L}{3,}/u', explode(' — ', $month)[0], $locale);
+                $this->assertStringNotContainsString('/', $month, $locale);
+            }
+        }
     }
 
     public function test_a_blank_location_is_no_location(): void
@@ -145,9 +191,9 @@ class CvServiceTest extends TestCase
 
     public function test_the_workplace_is_apart_for_the_eye_and_a_pause_for_the_ear(): void
     {
-        $this->assertSame(['drawn' => 'SNCF · Lille', 'said' => 'SNCF, Lille'], $this->row(['employer' => 'SNCF', 'location' => ' Lille '])['workplace']);
-        $this->assertSame(['drawn' => 'SNCF', 'said' => 'SNCF'], $this->row(['employer' => 'SNCF', 'location' => '  '])['workplace']);
-        $this->assertSame(['drawn' => '0 · 1', 'said' => '0, 1'], $this->row(['employer' => '0', 'location' => '1'])['workplace']);
+        $this->assertEquals(new TwoTexts(drawn: 'SNCF · Lille', said: 'SNCF, Lille'), $this->row(['employer' => 'SNCF', 'location' => ' Lille '])['workplace']);
+        $this->assertEquals(new TwoTexts(drawn: 'SNCF', said: 'SNCF'), $this->row(['employer' => 'SNCF', 'location' => '  '])['workplace']);
+        $this->assertEquals(new TwoTexts(drawn: '0 · 1', said: '0, 1'), $this->row(['employer' => '0', 'location' => '1'])['workplace']);
     }
 
     // ── The story ─────────────────────────────────────────────────────────────
@@ -242,10 +288,7 @@ class CvServiceTest extends TestCase
 
     public function test_every_language_of_the_site_has_its_durations(): void
     {
-        /** @var list<string> $locales */
-        $locales = config('i18n.supported_locales');
-
-        foreach ($locales as $locale) {
+        foreach ($this->locales() as $locale) {
             app()->setLocale($locale);
             $this->assertMatchesRegularExpression('/^5\D+3\D+$/u', (string) $this->row(['started_at' => '2010-01-01', 'ended_at' => '2015-03-31'])['duration'], $locale);
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\View\Components;
 
 use App\Services\SpokenTextService;
+use App\Services\TwoTexts;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -21,8 +22,12 @@ class Said extends Component
     /** Whether there are two texts at all: without capitals, nor anything to say otherwise, one is enough. */
     public readonly bool $apart;
 
+    /** What is drawn. */
+    public readonly string $text;
+
     /**
-     * @param  string  $text  what is drawn. A slot draws it in several pieces: the logo and its two colours
+     * @param  string|TwoTexts  $text  what is drawn, with what is said when a service has written both. A slot draws it in
+     *                                 several pieces: the logo and its two colours
      * @param  string|null  $as  what is said instead, when it is not the same words. Nothing in it is a text forgotten, not
      *                           silence: the one that is drawn is said. `<x-decor>` is what says nothing
      * @param  bool  $name  a name: written in capitals, it is said as a word
@@ -30,14 +35,16 @@ class Said extends Component
      */
     public function __construct(
         SpokenTextService $spoken,
-        public readonly string $text,
+        string|TwoTexts $text,
         ?string $as = null,
         bool $name = false,
         bool $capitals = true,
     ) {
-        $words = trim((string) $as) === '' ? $text : (string) $as;
+        $texts = $text instanceof TwoTexts ? $text : new TwoTexts(drawn: $text, said: $text);
+        $this->text = $texts->drawn;
+        $words = array_find([$as, $texts->said, $texts->drawn], static fn (?string $words): bool => trim((string) $words) !== '') ?? '';
         $this->said = $name ? $spoken->name($words) : $spoken->of($words);
-        $this->apart = $capitals || $this->said !== $text;
+        $this->apart = $capitals || $this->said !== $this->text;
     }
 
     public function render(): View

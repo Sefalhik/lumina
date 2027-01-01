@@ -58,6 +58,8 @@ class Experience extends Model implements TranslatableContent
      * A null ended_at is a business state — "still there" — not missing data.
      * Naming it here is the whole point: the meaning lives in the code rather
      * than in whoever wrote the migration.
+     *
+     * @phpstan-assert-if-false !null $this->ended_at
      */
     public function isCurrent(): bool
     {

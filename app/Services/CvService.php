@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Models\Experience;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use IntlDateFormatter;
+use IntlDatePatternGenerator;
 use MessageFormatter;
 
 /**
@@ -19,8 +21,7 @@ use MessageFormatter;
 class CvService
 {
     /**
-     * Numeric on purpose: month names would have to be translated for
-     * twenty-four locales to say something a reader already understands.
+     * Numeric on purpose: it is short, and the eye reads it in every language. The ear does not.
      */
     private const string PERIOD_FORMAT = 'm/Y';
 
@@ -35,7 +36,7 @@ class CvService
      *
      * @param  Collection<int, Experience>  $experiences
      * @param  CarbonInterface  $today  where a position still held stops being counted
-     * @return list<array{slug: string, employer: string, job_title: string, location: string|null, workplace: array{drawn: string, said: string}, period: string, duration: string|null, is_current: bool, is_beside: bool, hook: string|null, paragraphs: list<string>, achievements: list<string>}>
+     * @return list<array{slug: string, employer: string, job_title: string, location: string|null, workplace: TwoTexts, period: TwoTexts, duration: string|null, is_current: bool, is_beside: bool, hook: string|null, paragraphs: list<string>, achievements: list<string>}>
      */
     public function timeline(Collection $experiences, CarbonInterface $today): array
     {
@@ -72,28 +73,44 @@ class CvService
 
     /**
      * Who the position was for and where: apart for the eye, with a pause for the ear.
-     *
-     * @return array{drawn: string, said: string}
      */
-    private function workplace(Experience $experience): array
+    private function workplace(Experience $experience): TwoTexts
     {
         $parts = array_filter([$experience->employer, $this->cleaned($experience->location)], static fn (?string $part): bool => $part !== null);
 
-        return ['drawn' => implode(' · ', $parts), 'said' => implode(', ', $parts)];
+        return new TwoTexts(drawn: implode(' · ', $parts), said: implode(', ', $parts));
     }
 
     /**
-     * "04/2024 — 09/2026", or "04/2024 — aujourd'hui" while the position is held.
+     * Drawn "04/2024 — 09/2026", or "04/2024 — aujourd'hui" while the position is held. Said with the month in
+     * words: a voice takes 11/2016 for a fraction, « onze 2016èmes » (LUMN-257).
      */
-    public function period(Experience $experience): string
+    public function period(Experience $experience): TwoTexts
     {
-        $start = $experience->started_at->format(self::PERIOD_FORMAT);
+        return new TwoTexts(
+            drawn: $this->between($experience, static fn (CarbonInterface $day): string => $day->format(self::PERIOD_FORMAT)),
+            said: $this->between($experience, $this->monthInWords(...)),
+        );
+    }
 
-        $end = $experience->isCurrent()
-            ? __('cv.period_present')
-            : $experience->ended_at?->format(self::PERIOD_FORMAT);
+    /** @param  callable(CarbonInterface): string  $write */
+    private function between(Experience $experience, callable $write): string
+    {
+        $end = $experience->isCurrent() ? __('cv.period_present') : $write($experience->ended_at);
 
-        return $start.' — '.(is_string($end) ? $end : '');
+        return $write($experience->started_at).' — '.$end;
+    }
+
+    /**
+     * "novembre 2016". ICU writes it, in the order and the form each language has for a month that stands alone:
+     * "2016. november" in Hungarian, "październik 2016" in Polish and not its genitive.
+     */
+    private function monthInWords(CarbonInterface $day): string
+    {
+        $locale = app()->getLocale();
+        $pattern = new IntlDatePatternGenerator($locale)->getBestPattern('yMMMM');
+
+        return (string) IntlDateFormatter::formatObject($day, (string) $pattern, $locale);
     }
 
     /**

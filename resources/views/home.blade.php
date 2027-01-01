@@ -23,7 +23,7 @@
 
         <h2 class="font-display text-base md:text-xl text-primary neon-pulse-slow tracking-widest uppercase mb-10">
             {{-- Each // of the text is drawn, and said as a pause (LUMN-253). --}}
-            <x-said :text="$subtitle['drawn']" :as="$subtitle['said']"/>
+            <x-said :text="$subtitle"/>
         </h2>
 
         {{-- The hook only. The rest of the bio lives in its own section below,
