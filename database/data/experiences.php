@@ -938,122 +938,122 @@ Här för jag bok över mina val, och framför allt över mina misstag. I korrid
             'bg' => '- Сайт на 24 езика, три теми, анимации, които всеки посетител може да спре
 - Laravel, Vue 3, PostgreSQL
 - Тестове от край до край, строг статичен анализ, автоматични проверки при всяка промяна
-- Достъпност, проверена по WCAG 2.1, с прицел към ниво AA
+- Достъпност, проверена по WCAG 2.2, с прицел към ниво AA
 - Нито тракер, нито шрифт, нито скрипт, зареждан от трета страна',
             'cs' => '- Web ve 24 jazycích, tři motivy, animace, které si každý návštěvník může zastavit
 - Laravel, Vue 3, PostgreSQL
 - Testy od začátku do konce, přísná statická analýza, automatické kontroly při každé změně
-- Přístupnost ověřená podle WCAG 2.1, cílem je úroveň AA
+- Přístupnost ověřená podle WCAG 2.2, cílem je úroveň AA
 - Žádný sledovač, žádné písmo ani skript načítané od třetích stran',
             'da' => '- Websted på 24 sprog, tre temaer og animationer, som hver besøgende kan stoppe
 - Laravel, Vue 3, PostgreSQL
 - Ende-til-ende-tests, streng statisk analyse, automatiske kontroller ved hver ændring
-- Tilgængelighed kontrolleret efter WCAG 2.1 med niveau AA som mål
+- Tilgængelighed kontrolleret efter WCAG 2.2 med niveau AA som mål
 - Ingen sporing, ingen skrifttype, intet script hentet hos en tredjepart',
             'de' => '- Website in 24 Sprachen, drei Designs, Animationen, die jeder Besucher anhalten kann
 - Laravel, Vue 3, PostgreSQL
 - End-to-End-Tests, strenge statische Analyse, automatische Prüfungen bei jeder Änderung
-- Barrierefreiheit geprüft nach WCAG 2.1, angestrebt: Konformitätsstufe AA
+- Barrierefreiheit geprüft nach WCAG 2.2, angestrebt: Konformitätsstufe AA
 - Weder Tracker noch Schriften noch Skripte, die von Dritten geladen werden',
             'el' => '- Ιστότοπος σε 24 γλώσσες, τρία θέματα, κινούμενα εφέ που κάθε επισκέπτης μπορεί να σταματήσει
 - Laravel, Vue 3, PostgreSQL
 - Δοκιμές από άκρο σε άκρο, αυστηρή στατική ανάλυση, αυτόματοι έλεγχοι σε κάθε αλλαγή
-- Προσβασιμότητα ελεγμένη σύμφωνα με τις WCAG 2.1, με στόχο το επίπεδο AA
+- Προσβασιμότητα ελεγμένη σύμφωνα με τις WCAG 2.2, με στόχο το επίπεδο AA
 - Ούτε ιχνηλάτες, ούτε γραμματοσειρές, ούτε κώδικας που φορτώνεται από τρίτους',
             'en' => '- Site in 24 languages, three themes, animations any visitor can switch off
 - Laravel, Vue 3, PostgreSQL
 - End-to-end tests, strict static analysis, automated checks on every change
-- Accessibility checked against WCAG 2.1, aiming for level AA
+- Accessibility checked against WCAG 2.2, aiming for level AA
 - No trackers, no fonts, no scripts loaded from a third party',
             'es' => '- Sitio en 24 idiomas, tres temas y animaciones que cada visitante puede detener
 - Laravel, Vue 3, PostgreSQL
 - Pruebas de extremo a extremo, análisis estático estricto, controles automáticos en cada cambio
-- Accesibilidad verificada según las WCAG 2.1, con el nivel AA como objetivo
+- Accesibilidad verificada según las WCAG 2.2, con el nivel AA como objetivo
 - Ni un rastreador, ni una fuente, ni un script cargado desde servidores de terceros',
             'et' => '- Veebileht 24 keeles, kolm kujundusteemat ja animatsioonid, mida iga külastaja saab peatada
 - Laravel, Vue 3, PostgreSQL
 - Otsast lõpuni testid, range staatiline analüüs ja automaatkontrollid iga muudatuse juures
-- Ligipääsetavus kontrollitud WCAG 2.1 järgi, sihiks AA-tase
+- Ligipääsetavus kontrollitud WCAG 2.2 järgi, sihiks AA-tase
 - Ei ühtegi jälgijat, fonti ega skripti kolmanda osapoole serverist',
             'fi' => '- Sivusto 24 kielellä, kolme teemaa ja animaatiot, jotka jokainen kävijä voi pysäyttää
 - Laravel, Vue 3, PostgreSQL
 - Päästä päähän -testit, tiukka staattinen analyysi ja automaattiset tarkistukset jokaisen muutoksen yhteydessä
-- Saavutettavuus tarkistettu WCAG 2.1 -ohjeiden mukaan, tavoitteena AA-taso
+- Saavutettavuus tarkistettu WCAG 2.2 -ohjeiden mukaan, tavoitteena AA-taso
 - Ei seurantaa, ei fontteja eikä skriptejä kolmansien osapuolten palvelimilta',
             'fr' => '- Site en 24 langues, trois thèmes, des animations que chaque visiteur peut arrêter
 - Laravel, Vue 3, PostgreSQL
 - Tests de bout en bout, analyse statique stricte, contrôles automatiques à chaque changement
-- Accessibilité vérifiée selon les WCAG 2.1, niveau AA visé
+- Accessibilité vérifiée selon les WCAG 2.2, niveau AA visé
 - Ni traceur, ni police, ni script chargé chez un tiers',
             'ga' => '- Suíomh i 24 teanga, trí théama, beochana is féidir le gach cuairteoir a stopadh
 - Laravel, Vue 3, PostgreSQL
 - Tástálacha ó cheann go ceann, anailís statach dhian, seiceálacha uathoibríocha ar gach athrú
-- Inrochtaineacht fíoraithe de réir WCAG 2.1, leibhéal AA mar sprioc
+- Inrochtaineacht fíoraithe de réir WCAG 2.2, leibhéal AA mar sprioc
 - Gan rianaitheoir, gan chló, gan script ar bith á lódáil ó thríú páirtí',
             'hr' => '- Stranica na 24 jezika, tri teme i animacije koje svaki posjetitelj može zaustaviti
 - Laravel, Vue 3, PostgreSQL
 - Testovi od početka do kraja, stroga statička analiza, automatske provjere pri svakoj promjeni
-- Pristupačnost provjerena prema WCAG 2.1, s ciljem razine AA
+- Pristupačnost provjerena prema WCAG 2.2, s ciljem razine AA
 - Nijedan tragač, nijedan font, nijedna skripta učitana s tuđeg poslužitelja',
             'hu' => '- Az oldal 24 nyelven, három témával, olyan animációkkal, amelyeket minden látogató leállíthat
 - Laravel, Vue 3, PostgreSQL
 - Végponttól végpontig tartó tesztek, szigorú statikus elemzés, automatikus ellenőrzések minden változtatásnál
-- A WCAG 2.1 szerint ellenőrzött akadálymentesség, a cél az AA szint
+- A WCAG 2.2 szerint ellenőrzött akadálymentesség, a cél az AA szint
 - Se nyomkövető, se betűtípus, se szkript harmadik fél szerveréről',
             'it' => '- Sito in 24 lingue, tre temi, animazioni che ogni visitatore può fermare
 - Laravel, Vue 3, PostgreSQL
 - Test end-to-end, analisi statica rigorosa, controlli automatici a ogni modifica
-- Accessibilità verificata secondo le WCAG 2.1, con l\'obiettivo del livello AA
+- Accessibilità verificata secondo le WCAG 2.2, con l\'obiettivo del livello AA
 - Nessun sistema di tracciamento, nessun font né script caricato da terzi',
             'lt' => '- Svetainė 24 kalbomis, trys temos, animacijos, kurias kiekvienas lankytojas gali sustabdyti
 - Laravel, Vue 3, PostgreSQL
 - Testai nuo pradžios iki galo, griežta statinė analizė, automatiniai patikrinimai po kiekvieno pakeitimo
-- Prieinamumas patikrintas pagal WCAG 2.1, siekiama AA lygio
+- Prieinamumas patikrintas pagal WCAG 2.2, siekiama AA lygio
 - Jokių sekiklių, šriftų ar scenarijų iš trečiųjų šalių serverių',
             'lv' => '- Vietne 24 valodās, trīs tēmas un animācijas, ko katrs apmeklētājs var apturēt
 - Laravel, Vue 3, PostgreSQL
 - Pilna cikla testi, stingra statiskā analīze, automātiskas pārbaudes pie katras izmaiņas
-- Piekļūstamība pārbaudīta atbilstoši WCAG 2.1, mērķis ir AA līmenis
+- Piekļūstamība pārbaudīta atbilstoši WCAG 2.2, mērķis ir AA līmenis
 - Neviena izsekotāja, neviena fonta, neviena skripta, kas tiktu ielādēts no trešās puses',
             'mt' => '- Sit f\'24 lingwa, tliet temi, animazzjonijiet li kull viżitatur jista\' jwaqqaf
 - Laravel, Vue 3, PostgreSQL
 - Testijiet minn tarf sa tarf, analiżi statika stretta, kontrolli awtomatiċi ma\' kull bidla
-- Aċċessibbiltà vverifikata skont il-WCAG 2.1, bil-livell AA bħala mira
+- Aċċessibbiltà vverifikata skont il-WCAG 2.2, bil-livell AA bħala mira
 - L-ebda traċċatur, l-ebda tipa, l-ebda skript imtella\' minn għand terzi',
             'nl' => '- Site in 24 talen, drie thema’s, animaties die elke bezoeker kan stilzetten
 - Laravel, Vue 3, PostgreSQL
 - End-to-endtests, strikte statische analyse, automatische controles bij elke wijziging
-- Toegankelijkheid getoetst aan de WCAG 2.1, met niveau AA als doel
+- Toegankelijkheid getoetst aan de WCAG 2.2, met niveau AA als doel
 - Geen tracker, geen lettertype en geen script dat bij een derde partij wordt opgehaald',
             'pl' => '- Strona w 24 językach, trzy motywy, animacje, które każdy odwiedzający może zatrzymać
 - Laravel, Vue 3, PostgreSQL
 - Testy całościowe, rygorystyczna analiza statyczna, automatyczne kontrole przy każdej zmianie
-- Dostępność sprawdzona według WCAG 2.1, z poziomem AA jako celem
+- Dostępność sprawdzona według WCAG 2.2, z poziomem AA jako celem
 - Ani jednego elementu śledzącego, fontu czy skryptu pobieranego z cudzego serwera',
             'pt' => '- Sítio web em 24 línguas, três temas, animações que cada visitante pode parar
 - Laravel, Vue 3, PostgreSQL
 - Testes de ponta a ponta, análise estática rigorosa, verificações automáticas a cada alteração
-- Acessibilidade verificada segundo as WCAG 2.1, com o nível AA como meta
+- Acessibilidade verificada segundo as WCAG 2.2, com o nível AA como meta
 - Nenhum rastreador, nenhum tipo de letra, nenhum script carregado a partir de terceiros',
             'ro' => '- Site în 24 de limbi, trei teme, animații pe care orice vizitator le poate opri
 - Laravel, Vue 3, PostgreSQL
 - Teste cap-coadă, analiză statică strictă, verificări automate la fiecare modificare
-- Accesibilitate verificată conform WCAG 2.1, cu nivelul AA ca țintă
+- Accesibilitate verificată conform WCAG 2.2, cu nivelul AA ca țintă
 - Niciun sistem de urmărire, niciun font, niciun script încărcat de la terți',
             'sk' => '- Web v 24 jazykoch, tri témy, animácie, ktoré môže každý návštevník zastaviť
 - Laravel, Vue 3, PostgreSQL
 - Testy od začiatku do konca, prísna statická analýza, automatické kontroly pri každej zmene
-- Prístupnosť overená podľa WCAG 2.1, cieľom je úroveň AA
+- Prístupnosť overená podľa WCAG 2.2, cieľom je úroveň AA
 - Žiadne sledovače, písma ani skripty načítané od tretích strán',
             'sl' => '- Spletno mesto v 24 jezikih, tri teme in animacije, ki jih lahko vsak obiskovalec ustavi
 - Laravel, Vue 3, PostgreSQL
 - Celoviti testi od začetka do konca, stroga statična analiza, samodejna preverjanja ob vsaki spremembi
-- Dostopnost, preverjena po smernicah WCAG 2.1, s ciljno ravnjo AA
+- Dostopnost, preverjena po smernicah WCAG 2.2, s ciljno ravnjo AA
 - Nobenega sledilnika, nobene pisave ali skripte, naložene pri tretjih ponudnikih',
             'sv' => '- Webbplats på 24 språk, tre teman och animationer som varje besökare kan stänga av
 - Laravel, Vue 3, PostgreSQL
 - Tester genom hela flödet, strikt statisk analys och automatiska kontroller vid varje ändring
-- Tillgänglighet granskad enligt WCAG 2.1, med nivå AA som mål
+- Tillgänglighet granskad enligt WCAG 2.2, med nivå AA som mål
 - Inga spårare, inga typsnitt, inga skript som hämtas från tredje part',
         ],
     ],
