@@ -64,4 +64,27 @@ class SpokenTextServiceTest extends TestCase
     {
         $this->assertSame($said, new SpokenTextService()->name($written));
     }
+
+    /**
+     * The rules are PHP's: SaidText.vue says what it is given. So no text of an island may need one, in any language.
+     * The day one does, its rule is applied before the text reaches the island, and not written a second time.
+     */
+    public function test_no_text_of_the_islands_needs_a_rule(): void
+    {
+        $spoken = new SpokenTextService;
+        $files = glob(dirname(__DIR__, 3).'/resources/js/i18n/*.json') ?: [];
+        $needing = [];
+
+        foreach ($files as $file) {
+            $texts = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+            array_walk_recursive($texts, static function (string $text) use ($spoken, $file, &$needing): void {
+                if ($spoken->of($text) !== $text) {
+                    $needing[] = basename($file).": {$text}";
+                }
+            });
+        }
+
+        $this->assertCount(24, $files);
+        $this->assertSame([], $needing);
+    }
 }

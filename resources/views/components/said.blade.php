@@ -1,1 +1,1 @@
-@if ($apart)<span {{ $attributes }} aria-hidden="true">{{ $text }}</span><span class="sr-only said">{{ $said }}</span>@else{{ $text }}@endif
+@if ($apart)<span class="two-texts"><span {{ $attributes }} aria-hidden="true">{{ $slot->isEmpty() ? $text : $slot }}</span><span class="sr-only said">{{ $said }}</span></span>@else{{ $text }}@endif

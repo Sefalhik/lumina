@@ -4,7 +4,7 @@ import { label } from './helpers/labels.js';
 import { ADMIN_SPOKEN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
 import { ERROR_PAGES, PUBLIC_PAGES } from './helpers/public-pages.js';
-import { faultsOf, listenTo, namesGiven, repeatsIn, textsHandedOver } from './helpers/spoken.js';
+import { faultsOf, listenTo, namesGiven, placesOfTheSaid, repeatsIn, textsHandedOver } from './helpers/spoken.js';
 
 /**
  * The site is heard as well as seen (LUMN-253). Laurent listened to it on 2026-12-30: nearly every line began with the
@@ -35,6 +35,19 @@ async function listenInEachTheme(page, path) {
     return heard;
 }
 
+/** The texts for the ear that are not where their drawn one is, page by page. The logo is on all of them: none is empty. */
+async function misplacedOn(page, paths, width) {
+    await page.setViewportSize({ width, height: 800 });
+    const misplaced = [];
+    for (const path of paths) {
+        await openPage(page, path);
+        const { over, aside } = await placesOfTheSaid(page);
+        misplaced.push(...aside.map((text) => `${path}: ${text}`));
+        if (!over.includes('Cardascia IT')) misplaced.push(`${path}: no logo`);
+    }
+    return misplaced;
+}
+
 // Its capitals wait for a ticket of their own (decided on 2026-12-31): the symbols alone are held to here. What a visitor
 // opens is held to more, below.
 test.describe('the administration', () => {
@@ -48,6 +61,10 @@ test.describe('the administration', () => {
             expect(heard.filter(({ said }) => said.includes(text)).map(({ theme }) => theme)).toEqual(THEMES);
         });
     }
+
+    test('on a phone, what is said lies over what is shown', async ({ page }) => {
+        expect(await misplacedOn(page, ADMIN_PAGES.map(([path]) => path), 360)).toEqual([]);
+    });
 });
 
 test('the logo is said in words, and the subtitle with a pause', async ({ page }) => {
@@ -56,6 +73,54 @@ test('the logo is said in words, and the subtitle with a pause', async ({ page }
     await expect(page.getByRole('banner').getByRole('link', { name: 'Cardascia IT', exact: true })).toBeVisible();
     // Drawn with two strokes, said with a pause: whatever the subtitle is.
     await expect(page.getByRole('heading', { level: 2, name: /^[^/]+, [^/]+$/ })).toHaveText(/ \/\/ /);
+});
+
+// On a phone, TalkBack drew its frame to the right of what it read, on every text said another way than it is drawn. Laurent
+// saw it on 2027-01-01 (LUMN-256). Long texts run over several lines there, and over one on a desk.
+for (const [screen, width] of [
+    ['a phone', 360],
+    ['a desk', 1280],
+]) {
+    test(`on ${screen}, what is said lies over what is shown`, async ({ page }) => {
+        expect(await misplacedOn(page, PUBLIC_PAGES.map(([path]) => path), width)).toEqual([]);
+    });
+}
+
+// The pages hold it in a dozen ways; the next ones will find others. Each place here breaks a layout of its own: a box too
+// narrow, a gap added, an element that leaves its place because its text asked for a frame.
+test('what is said lies over what is shown wherever it is put', async ({ page }) => {
+    await openPage(page, '/fr/projects');
+    const places = await page.getByRole('main').evaluate((main) => {
+        const two = (text) => `<span class="two-texts"><span aria-hidden="true">${text}</span><span class="sr-only said">${text}</span></span>`;
+        const long = 'un texte assez long pour tenir sur plusieurs lignes';
+        main.innerHTML = [
+            `<p style="width: 8rem; text-align: center">${two(long)}</p>`,
+            `<h2 style="width: 8rem"><span aria-hidden="true">⬡</span> ${two(long)}</h2>`,
+            `<p dir="rtl" style="width: 8rem">${two(long)}</p>`,
+            `<p>Avant <span>${two('beside')}</span> après</p>`,
+            `<p>${two('near')} <a href="#">un lien</a></p>`,
+            `<p>${two('first')} ${two('second')}</p>`,
+            `<button class="btn"><svg width="12" height="12"></svg>${two('button')}</button>`,
+            `<table><tr><th>${two('header')}</th><td>${two('cell')}</td></tr></table>`,
+            `<fieldset><legend>${two('legend')}</legend><label>${two('label')} <input></label></fieldset>`,
+            `<ul class="grid"><li class="flex justify-center">${two('item')}</li></ul>`,
+            `<div class="sticky top-0">${two('sticky')}</div><div class="fixed top-2 right-2">${two('fixed')}</div>`,
+        ].join('');
+        return ['.sticky', '.fixed'].map((placed) => getComputedStyle(main.querySelector(placed)).position);
+    });
+
+    const { over, aside } = await placesOfTheSaid(page);
+
+    expect(aside).toEqual([]);
+    expect(over.length).toBeGreaterThanOrEqual(16);
+    expect(places).toEqual(['sticky', 'fixed']);
+
+    // A stylesheet sees no bare word: without an element of its own, a text beside one frames the whole line. Found out.
+    await page.getByRole('main').evaluate((main) => {
+        const beside = [...main.querySelectorAll('.two-texts')].find(({ textContent }) => textContent.includes('beside'));
+        beside.parentElement.replaceWith(beside);
+    });
+    expect((await placesOfTheSaid(page)).aside).toEqual(['beside']);
 });
 
 // Two texts for one, and a selection took both: « LES ARRÊTSLes arrêts », for whoever copies the CV.

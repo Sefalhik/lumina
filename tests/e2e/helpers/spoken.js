@@ -120,3 +120,32 @@ export const namesGiven = (page) =>
                 .filter((name) => name.trim() !== ''),
         ),
     );
+
+/**
+ * The texts for the ear that do not lie over the drawn text they replace, or that lie over their neighbours too, one
+ * pixel of rounding aside (LUMN-256). A screen reader frames the box of what it reads: one set beside the text frames
+ * nothing.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<{ over: string[], aside: string[] }>}
+ */
+export async function placesOfTheSaid(page) {
+    return page.evaluate(() => {
+        const places = { over: [], aside: [] };
+        for (const said of document.querySelectorAll('.said')) {
+            const drawn = said.parentElement.querySelector('[aria-hidden="true"]');
+            // Put away with the menu that holds it, or out of the screen until the keyboard reaches it.
+            if (!drawn.checkVisibility() || said.closest('.skip-link')) continue;
+            const [box, text] = [said.getBoundingClientRect(), drawn.getBoundingClientRect()];
+            const covers =
+                box.left <= text.left + 1 && box.right >= text.right - 1 && box.top <= text.top + 1 && box.bottom >= text.bottom - 1;
+            // With other words beside it, it frames its own and not theirs.
+            const alone = [...said.parentElement.parentElement.childNodes].every(
+                (node) => node === said.parentElement || node.ariaHidden === 'true' || node.textContent.trim() === '',
+            );
+            const spills = !alone && (box.left < text.left - 1 || box.right > text.right + 1);
+            places[covers && !spills ? 'over' : 'aside'].push(said.textContent.trim());
+        }
+        return places;
+    });
+}

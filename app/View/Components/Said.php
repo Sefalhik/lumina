@@ -11,8 +11,8 @@ use Illuminate\View\Component;
 /**
  * `<x-said>`: a text the eye and the ear do not get alike (LUMN-254). A browser hands a screen reader what the stylesheet
  * draws, capitals included, and a voice spells a word in capitals that it does not know. So the text is there twice:
- * drawn, and hidden from a screen reader; said, and
- * neither seen nor copied by anybody. Its twin for the islands is SaidText.vue.
+ * drawn, and hidden from a screen reader; said, and neither seen nor copied by anybody. One lies over the other: a
+ * screen reader frames what it reads. Its twin for the islands is SaidText.vue.
  */
 class Said extends Component
 {
@@ -22,8 +22,9 @@ class Said extends Component
     public readonly bool $apart;
 
     /**
-     * @param  string  $text  what is drawn
-     * @param  string|null  $as  what is said instead, when it is not the same words
+     * @param  string  $text  what is drawn. A slot draws it in several pieces: the logo and its two colours
+     * @param  string|null  $as  what is said instead, when it is not the same words. Nothing in it is a text forgotten, not
+     *                           silence: the one that is drawn is said. `<x-decor>` is what says nothing
      * @param  bool  $name  a name: written in capitals, it is said as a word
      * @param  bool  $capitals  whether a class draws it in capitals, here or above
      */
@@ -34,7 +35,8 @@ class Said extends Component
         bool $name = false,
         bool $capitals = true,
     ) {
-        $this->said = $name ? $spoken->name($as ?? $text) : $spoken->of($as ?? $text);
+        $words = trim((string) $as) === '' ? $text : (string) $as;
+        $this->said = $name ? $spoken->name($words) : $spoken->of($words);
         $this->apart = $capitals || $this->said !== $text;
     }
 
