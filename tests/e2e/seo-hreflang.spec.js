@@ -37,11 +37,10 @@ const switcherHrefs = async (page) => {
 
     return page.evaluate(() =>
         Object.fromEntries(
-            [
-                ...document.querySelectorAll(
-                    '#language-switcher [role="listbox"] a[hreflang]',
-                ),
-            ].map((el) => [el.getAttribute('hreflang'), el.href]),
+            [...document.querySelectorAll('#language-switcher [role="listbox"] a[hreflang]')].map((el) => [
+                el.getAttribute('hreflang'),
+                el.href,
+            ]),
         ),
     );
 };
@@ -66,9 +65,7 @@ test.describe('SEO — hreflang tags and language switcher agree', () => {
         }
     });
 
-    test('head alternates and switcher links match on a page with a route parameter', async ({
-        page,
-    }) => {
+    test('head alternates and switcher links match on a page with a route parameter', async ({ page }) => {
         // The discriminating case: PHP rebuilds the URL from named route
         // parameters, JS swaps a path segment. A nested path is where the two
         // are most likely to drift apart.
@@ -91,9 +88,7 @@ test.describe('SEO — hreflang tags and language switcher agree', () => {
         // match would happily accept.
         await page.goto('/fr/cv');
 
-        const canonical = await page
-            .locator('head link[rel="canonical"]')
-            .getAttribute('href');
+        const canonical = await page.locator('head link[rel="canonical"]').getAttribute('href');
 
         expect(path(canonical)).toBe('/fr/cv');
 

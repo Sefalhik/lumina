@@ -32,7 +32,9 @@ test('the keyboard goes from the contents to a section, which the sticky header 
     await skipBoot(page);
     await page.goto('/fr/legal');
 
-    const entry = page.getByRole('navigation', { name: label('legal.contents_label') }).getByRole('link', { name: label('legal.rights_heading') });
+    const entry = page
+        .getByRole('navigation', { name: label('legal.contents_label') })
+        .getByRole('link', { name: label('legal.rights_heading') });
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
     await chooseByKeyboard(page, entry);
 

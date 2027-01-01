@@ -36,7 +36,9 @@ test.describe('what a page downloads', () => {
         ['fr', '/fr/'],
         ['el', '/el/legal'],
     ]) {
-        test(`${path}, sequence already seen: the script of the site and ${language}, nothing else`, async ({ page }) => {
+        test(`${path}, sequence already seen: the script of the site and ${language}, nothing else`, async ({
+            page,
+        }) => {
             await seen(page);
             const scripts = scriptsOf(page);
             await page.goto(path);
@@ -91,7 +93,7 @@ test.describe('a file that does not come', () => {
         await expectBootSequenceGone(page);
     });
 
-    test("the language of the page: its islands speak French", async ({ page }) => {
+    test('the language of the page: its islands speak French', async ({ page }) => {
         await seen(page);
         await page.route(/\/de-[^/]+\.js$/, (route) => route.abort());
         await page.goto('/de/');

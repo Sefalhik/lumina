@@ -75,7 +75,7 @@ test.describe('Boot sequence', () => {
         expect(requests.filter(({ url }) => !hosts.has(new URL(url).host))).toEqual([]);
     });
 
-    test('[NET] the address shown is never the visitor\'s', async ({ page }) => {
+    test("[NET] the address shown is never the visitor's", async ({ page }) => {
         // Every test reaches the site from 127.0.0.1: an address of the table never starts that way.
         await playToTheNetwork(page);
 

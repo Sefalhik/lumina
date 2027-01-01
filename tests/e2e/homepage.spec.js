@@ -82,7 +82,9 @@ test.describe('Homepage', () => {
     });
 
     test('the navigation leads to the CV', async ({ page }) => {
-        await mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de') }).click();
+        await mainNavigation(page, 'de')
+            .getByRole('link', { name: label('nav.cv', 'de') })
+            .click();
 
         await expect(page).toHaveURL(/\/de\/cv$/);
         await expect(theCv(page)).toBeVisible();
@@ -93,9 +95,7 @@ test.describe('Homepage', () => {
 
         // The French page is rendered from the same code path; asserting it here
         // would only measure whatever the admin specs left behind.
-        await expect(
-            mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de') }),
-        ).toBeVisible();
+        await expect(mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de') })).toBeVisible();
     });
 });
 
@@ -125,13 +125,19 @@ test.describe('Homepage — mobile', () => {
 
         // Projects and blog are withdrawn until their pages are ready (LUMN-104).
         await expect(mainNavigation(page, 'de').getByRole('link')).toHaveCount(2);
-        await expect(mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de'), exact: true })).toBeVisible();
-        await expect(mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de'), exact: true })).toBeVisible();
+        await expect(
+            mainNavigation(page, 'de').getByRole('link', { name: label('nav.home', 'de'), exact: true }),
+        ).toBeVisible();
+        await expect(
+            mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de'), exact: true }),
+        ).toBeVisible();
     });
 
     test('the menu leads to the CV', async ({ page }) => {
         await menuButton(page, 'de').click();
-        await mainNavigation(page, 'de').getByRole('link', { name: label('nav.cv', 'de') }).click();
+        await mainNavigation(page, 'de')
+            .getByRole('link', { name: label('nav.cv', 'de') })
+            .click();
 
         await expect(page).toHaveURL(/\/de\/cv$/);
         await expect(theCv(page)).toBeVisible();

@@ -166,20 +166,30 @@ test.describe('in forced colours, the map is drawn with those of the system', ()
                     return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => channel / 255);
                 };
                 const of = (selector, property) =>
-                    [...drawing.querySelectorAll(selector)].map((element) => channels(getComputedStyle(element)[property]));
+                    [...drawing.querySelectorAll(selector)].map((element) =>
+                        channels(getComputedStyle(element)[property]),
+                    );
                 return {
                     ground: channels(getComputedStyle(drawing.closest('.cv-panel')).backgroundColor),
                     texts: of('text', 'fill'),
                     dashes: channels(
-                        getComputedStyle(drawing.querySelector('.cv-key-side')).backgroundImage.match(/rgba?\([^)]*\)/)[0],
+                        getComputedStyle(drawing.querySelector('.cv-key-side')).backgroundImage.match(
+                            /rgba?\([^)]*\)/,
+                        )[0],
                     ),
-                    lines: [...of('.cv-map-line', 'stroke'), ...of('.cv-map-stop', 'stroke'), ...of('.cv-key:not(.cv-key-side)', 'backgroundColor')],
+                    lines: [
+                        ...of('.cv-map-line', 'stroke'),
+                        ...of('.cv-map-stop', 'stroke'),
+                        ...of('.cv-key:not(.cv-key-side)', 'backgroundColor'),
+                    ],
                 };
             });
 
             // The names and the years of the eight positions; then what tells one thing from another (1.4.11).
             expect(colours.texts.length).toBeGreaterThanOrEqual(2 * POSITIONS);
-            expect(Math.min(...colours.texts.map((colour) => contrast(colour, colours.ground)))).toBeGreaterThanOrEqual(4.5);
+            expect(Math.min(...colours.texts.map((colour) => contrast(colour, colours.ground)))).toBeGreaterThanOrEqual(
+                4.5,
+            );
             expect(colours.lines.length).toBeGreaterThan(POSITIONS);
             expect(
                 Math.min(...[...colours.lines, colours.dashes].map((colour) => contrast(colour, colours.ground))),
@@ -214,7 +224,12 @@ test('the position being read lights up on the line and on itself, each in turn 
     expect(await reading(page)).toEqual({ entries: [], positions: [] });
 
     const order = await positions(page).evaluateAll((positions) => positions.map(({ id }) => id));
-    await readThrough(page, order, () => reading(page), (id) => ({ entries: [id], positions: [id] }));
+    await readThrough(
+        page,
+        order,
+        () => reading(page),
+        (id) => ({ entries: [id], positions: [id] }),
+    );
 });
 
 test('it is told by more than a colour, on the line and on the position', async ({ page }) => {

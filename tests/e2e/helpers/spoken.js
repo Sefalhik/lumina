@@ -140,7 +140,10 @@ export async function placesOfTheSaid(page) {
             if (!drawn.checkVisibility() || said.closest('.skip-link')) continue;
             const [box, text] = [said.getBoundingClientRect(), drawn.getBoundingClientRect()];
             const covers =
-                box.left <= text.left + 1 && box.right >= text.right - 1 && box.top <= text.top + 1 && box.bottom >= text.bottom - 1;
+                box.left <= text.left + 1 &&
+                box.right >= text.right - 1 &&
+                box.top <= text.top + 1 &&
+                box.bottom >= text.bottom - 1;
             // With other words beside it, it frames its own and not theirs.
             const alone = [...said.parentElement.parentElement.childNodes].every(
                 (node) => node === said.parentElement || node.ariaHidden === 'true' || node.textContent.trim() === '',

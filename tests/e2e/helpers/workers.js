@@ -57,7 +57,9 @@ export function e2eMode(env = process.env) {
     if (value === '1') {
         return 'dev-server';
     }
-    throw new Error(`E2E_DEV_SERVER is "${value}": set it to 1 to test against the Vite dev server, or leave it unset.`);
+    throw new Error(
+        `E2E_DEV_SERVER is "${value}": set it to 1 to test against the Vite dev server, or leave it unset.`,
+    );
 }
 
 /** The engines the suite runs under: Chrome's and Edge's, Firefox's, Safari's (LUMN-121). */
@@ -78,7 +80,9 @@ export function e2eBrowser(env = process.env) {
     if (BROWSERS.includes(value)) {
         return value;
     }
-    throw new Error(`E2E_BROWSER is "${value}": set it to one of ${BROWSERS.join(', ')}, or leave it unset for chromium.`);
+    throw new Error(
+        `E2E_BROWSER is "${value}": set it to one of ${BROWSERS.join(', ')}, or leave it unset for chromium.`,
+    );
 }
 
 /** @returns {number[]} every slot, 0 to E2E_WORKERS - 1 */
@@ -95,7 +99,9 @@ export function slots() {
  */
 export function slotsUsedBy(workers) {
     if (!Number.isInteger(workers) || workers < 1 || workers > E2E_WORKERS) {
-        throw new RangeError(`No E2E environment for ${workers} workers: expected an integer from 1 to ${E2E_WORKERS}.`);
+        throw new RangeError(
+            `No E2E environment for ${workers} workers: expected an integer from 1 to ${E2E_WORKERS}.`,
+        );
     }
     return slots().slice(0, workers);
 }

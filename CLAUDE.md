@@ -69,7 +69,7 @@ composer rector                 # Rector rewrites what PHP/Laravel deprecate —
 npm run lint:js                 # ESLint (lint:js:fix to fix) — resources/js, scripts, and how tests/e2e waits
 npm run lint:scss               # Stylelint (lint:fix to fix) — SCSS
 npm run lint:copies             # jscpd — refuses code written twice; the known copies are listed, and only shrink
-npm run format                  # Prettier — SCSS, Vue, JS
+npm run format                  # Prettier — SCSS, Vue, JS, scripts and browser tests included
 npm run dev                     # Vite HMR dev server
 npm run build                   # Production asset build
 ```

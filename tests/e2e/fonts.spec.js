@@ -30,8 +30,13 @@ async function renderedFont(page, selector) {
         const element = document.querySelector(css);
         if (element === null) return null;
 
-        const family = getComputedStyle(element).fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
-        const loaded = [...document.fonts].some((face) => face.family.replace(/^["']|["']$/g, '') === family && face.status === 'loaded');
+        const family = getComputedStyle(element)
+            .fontFamily.split(',')[0]
+            .trim()
+            .replace(/^["']|["']$/g, '');
+        const loaded = [...document.fonts].some(
+            (face) => face.family.replace(/^["']|["']$/g, '') === family && face.status === 'loaded',
+        );
 
         return { family, loaded };
     }, selector);
@@ -47,7 +52,10 @@ for (const [theme, fonts] of Object.entries(EXPECTED)) {
             await page.goto(url);
 
             for (const role of roles) {
-                expect(await renderedFont(page, `.font-${role}`), `.font-${role}`).toEqual({ family: fonts[role], loaded: true });
+                expect(await renderedFont(page, `.font-${role}`), `.font-${role}`).toEqual({
+                    family: fonts[role],
+                    loaded: true,
+                });
             }
         });
     }
@@ -56,7 +64,11 @@ for (const [theme, fonts] of Object.entries(EXPECTED)) {
 // Space Mono is heavy in bold at button size: Sprawl's buttons take its regular weight (LUMN-103,
 // decided on screenshots). The other themes keep DaisyUI's weight. The hero's profile buttons need
 // an identity, which global-setup.js seeds.
-for (const [theme, weight] of [['sprawl', '400'], ['steampunk', '600'], ['neon-noir', '600']]) {
+for (const [theme, weight] of [
+    ['sprawl', '400'],
+    ['steampunk', '600'],
+    ['neon-noir', '600'],
+]) {
     test(`the hero buttons of ${theme} are drawn at weight ${weight}`, async ({ page }) => {
         await page.addInitScript((chosen) => {
             localStorage.setItem('theme', chosen);

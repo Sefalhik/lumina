@@ -17,7 +17,9 @@ export async function pageReady(page) {
     await page.waitForFunction(
         (ids) =>
             document.readyState === 'complete' &&
-            ids.map((id) => document.getElementById(id)).every((island) => island === null || island.childElementCount > 0),
+            ids
+                .map((id) => document.getElementById(id))
+                .every((island) => island === null || island.childElementCount > 0),
         ISLANDS,
     );
 }

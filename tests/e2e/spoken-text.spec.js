@@ -63,7 +63,13 @@ test.describe('the administration', () => {
     }
 
     test('on a phone, what is said lies over what is shown', async ({ page }) => {
-        expect(await misplacedOn(page, ADMIN_PAGES.map(([path]) => path), 360)).toEqual([]);
+        expect(
+            await misplacedOn(
+                page,
+                ADMIN_PAGES.map(([path]) => path),
+                360,
+            ),
+        ).toEqual([]);
     });
 });
 
@@ -82,7 +88,13 @@ for (const [screen, width] of [
     ['a desk', 1280],
 ]) {
     test(`on ${screen}, what is said lies over what is shown`, async ({ page }) => {
-        expect(await misplacedOn(page, PUBLIC_PAGES.map(([path]) => path), width)).toEqual([]);
+        expect(
+            await misplacedOn(
+                page,
+                PUBLIC_PAGES.map(([path]) => path),
+                width,
+            ),
+        ).toEqual([]);
     });
 }
 
@@ -91,7 +103,8 @@ for (const [screen, width] of [
 test('what is said lies over what is shown wherever it is put', async ({ page }) => {
     await openPage(page, '/fr/projects');
     const places = await page.getByRole('main').evaluate((main) => {
-        const two = (text) => `<span class="two-texts"><span aria-hidden="true">${text}</span><span class="sr-only said">${text}</span></span>`;
+        const two = (text) =>
+            `<span class="two-texts"><span aria-hidden="true">${text}</span><span class="sr-only said">${text}</span></span>`;
         const long = 'un texte assez long pour tenir sur plusieurs lignes';
         main.innerHTML = [
             `<p style="width: 8rem; text-align: center">${two(long)}</p>`,
@@ -117,7 +130,9 @@ test('what is said lies over what is shown wherever it is put', async ({ page })
 
     // A stylesheet sees no bare word: without an element of its own, a text beside one frames the whole line. Found out.
     await page.getByRole('main').evaluate((main) => {
-        const beside = [...main.querySelectorAll('.two-texts')].find(({ textContent }) => textContent.includes('beside'));
+        const beside = [...main.querySelectorAll('.two-texts')].find(({ textContent }) =>
+            textContent.includes('beside'),
+        );
         beside.parentElement.replaceWith(beside);
     });
     expect((await placesOfTheSaid(page)).aside).toEqual(['beside']);

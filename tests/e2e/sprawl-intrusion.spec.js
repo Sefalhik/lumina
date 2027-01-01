@@ -244,9 +244,7 @@ for (const [name, options, stop] of STOPPED) {
             const resting = await link.evaluate((element) => getComputedStyle(element).textShadow);
 
             await link.hover();
-            await expect
-                .poll(() => link.evaluate((element) => getComputedStyle(element).textShadow))
-                .not.toBe(resting);
+            await expect.poll(() => link.evaluate((element) => getComputedStyle(element).textShadow)).not.toBe(resting);
 
             expect(await playing(link)).toBe(0);
             expect(await link.evaluate((element) => getComputedStyle(element).transform)).toBe('none');

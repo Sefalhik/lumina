@@ -30,7 +30,14 @@ for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
         // the menus, whose ring DaisyUI removes. The other entries are of the same kinds: of the themes, the one in
         // use and the first of the others.
         const otherTheme = theme === 'neon-noir' ? /Sprawl/ : /Neon Noir/;
-        for (const name of [RegExp.escape(label('home.cta_cv')), 'LinkedIn', RegExp.escape(label('nav.home')), /GitHub/, /Български/, otherTheme]) {
+        for (const name of [
+            RegExp.escape(label('home.cta_cv')),
+            'LinkedIn',
+            RegExp.escape(label('nav.home')),
+            /GitHub/,
+            /Български/,
+            otherTheme,
+        ]) {
             expect(seen).toContainEqual(expect.stringMatching(name));
         }
     });

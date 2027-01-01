@@ -26,25 +26,29 @@ test.describe('Admin — SkillsEditor', () => {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    const editor      = (page)       => page.locator('#skills-editor');
-    const nameInput   = (page, n)    => page.getByRole('textbox',  { name: label('js.skills_editor.name_aria', 'fr', { n }) });
-    const techInput   = (page, t, n) => page.getByRole('textbox',  { name: label('js.skills_editor.tech_aria', 'fr', { t, n }) });
-    const iconSelect  = (page, n)    => page.getByRole('combobox', { name: label('js.skills_editor.icon_aria', 'fr', { n }) });
-    const addCategory = (page)       => page.getByRole('button',   { name: label('js.skills_editor.add_category') });
-    const addTech     = (page)       => page.getByRole('button',   { name: label('js.skills_editor.add_tech') });
-    const rmCategory  = (page, n)    => page.getByRole('button',   { name: label('js.skills_editor.remove_category', 'fr', { n }) });
+    const editor = (page) => page.locator('#skills-editor');
+    const nameInput = (page, n) =>
+        page.getByRole('textbox', { name: label('js.skills_editor.name_aria', 'fr', { n }) });
+    const techInput = (page, t, n) =>
+        page.getByRole('textbox', { name: label('js.skills_editor.tech_aria', 'fr', { t, n }) });
+    const iconSelect = (page, n) =>
+        page.getByRole('combobox', { name: label('js.skills_editor.icon_aria', 'fr', { n }) });
+    const addCategory = (page) => page.getByRole('button', { name: label('js.skills_editor.add_category') });
+    const addTech = (page) => page.getByRole('button', { name: label('js.skills_editor.add_tech') });
+    const rmCategory = (page, n) =>
+        page.getByRole('button', { name: label('js.skills_editor.remove_category', 'fr', { n }) });
     // Not unique across categories: unlike "Technologie {t} de la catégorie {n}"
     // right above, the remove button's accessible name carries only the tech
     // index, so every category exposes a "Supprimer la technologie 1". Callers
     // must disambiguate — see the use below. The underlying WCAG 4.1.2 defect
     // is filed separately; this locator only works around it.
-    const rmTech      = (page, t)    => page.getByRole('button',   { name: label('js.skills_editor.remove_tech', 'fr', { t }) });
-    const saveBtn     = (page)       => page.getByRole('button',   { name: label('admin.homepage_save') });
-    const errorBox    = (page)       => page.locator('[class*="border-error/40"]');
-    const successBox  = (page)       => page.getByText(label('admin.homepage_saved'));
+    const rmTech = (page, t) => page.getByRole('button', { name: label('js.skills_editor.remove_tech', 'fr', { t }) });
+    const saveBtn = (page) => page.getByRole('button', { name: label('admin.homepage_save') });
+    const errorBox = (page) => page.locator('[class*="border-error/40"]');
+    const successBox = (page) => page.getByText(label('admin.homepage_saved'));
 
     // Returns the current number of category rows rendered in the editor.
-    const catCount    = (page)       => page.getByRole('button', { name: anyLabel('js.skills_editor.remove_category') }).count();
+    const catCount = (page) => page.getByRole('button', { name: anyLabel('js.skills_editor.remove_category') }).count();
 
     // Fills all required text fields so that the form is valid except for skills.
     async function fillRequiredFields(page) {
@@ -140,8 +144,7 @@ test.describe('Admin — SkillsEditor', () => {
     // ── Icon selector ─────────────────────────────────────────────────────────
 
     // The order is what dragging changes, and what is saved: both are read in the field the form sends.
-    const submitted = (page) =>
-        page.locator('input[name="skills[fr]"]').evaluate((input) => JSON.parse(input.value));
+    const submitted = (page) => page.locator('input[name="skills[fr]"]').evaluate((input) => JSON.parse(input.value));
 
     // The way a hand does it: the list makes room while the pointer travels, so a single jump from
     // one handle to the other — what dragTo() does — is dropped before a tall row has moved.
@@ -214,7 +217,9 @@ test.describe('Admin — SkillsEditor', () => {
         const stored = async () => (await page.request.get('/e2e/homepage-content')).json();
         const before = await stored();
         await page.route(/\/SkillsEditor[-.][^/]*$/, (route) => route.abort());
-        const lost = page.waitForEvent('requestfailed', (request) => /\/SkillsEditor[-.][^/]*\.js$/.test(request.url()));
+        const lost = page.waitForEvent('requestfailed', (request) =>
+            /\/SkillsEditor[-.][^/]*\.js$/.test(request.url()),
+        );
         await page.goto('/fr/admin/homepage');
         await lost;
         await fillRequiredFields(page);

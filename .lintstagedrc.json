@@ -12,7 +12,11 @@
         "eslint"
     ],
     "tests/e2e/**/*.js": [
+        "prettier --write",
         "eslint"
+    ],
+    "*.{js,mjs}": [
+        "prettier --write"
     ],
     "**/*.php": [
         "vendor/bin/pint"
