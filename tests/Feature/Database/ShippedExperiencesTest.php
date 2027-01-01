@@ -103,6 +103,31 @@ class ShippedExperiencesTest extends TestCase
         }
     }
 
+    public function test_every_language_names_the_same_versions(): void
+    {
+        // « WCAG 2.2 », « PHP 8.6 »: corrected by hand in 24 languages, and easily forgotten in one.
+        $versions = static function (string $text): array {
+            preg_match_all('/\d+\.\d+/', $text, $found);
+            sort($found[0]);
+
+            return $found[0];
+        };
+        $named = [];
+
+        foreach ($this->shipped() as $slug => $position) {
+            foreach (self::PROSE as $field) {
+                $french = $versions($position[$field]['fr']);
+                array_push($named, ...$french);
+
+                foreach ($position[$field] as $locale => $text) {
+                    $this->assertSame($french, $versions($text), "{$slug}, {$field}, {$locale}");
+                }
+            }
+        }
+        // What the browser tests scan the site against: helpers/axe.js.
+        $this->assertContains('2.2', $named);
+    }
+
     public function test_nothing_personal_nor_any_markup_ships_with_them(): void
     {
         // The repository is public, and the facts come from a LinkedIn export that holds an address and a telephone.
