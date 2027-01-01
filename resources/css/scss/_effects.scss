@@ -168,8 +168,18 @@ $neon-glow-peak:
 }
 
 // Inside the entry of a menu: the list scrolls, and would cut a ring drawn around it.
-[role='listbox'] :is(a, button):focus-visible {
+.dropdown-content li > :is(a, button):focus-visible {
     outline-offset: -2px;
+}
+
+// A row of the menu, as tall as a finger is wide, whatever the menu comes to hold (LUMN-112). From `lg` the menu is the bar
+// itself, and a pointer has no such need.
+@media (width < 64rem) {
+    [data-header-menu] :is(a, button, input) {
+        align-content: center;
+        align-items: center;
+        min-height: 2.75rem;
+    }
 }
 
 .glow-box:focus-visible {

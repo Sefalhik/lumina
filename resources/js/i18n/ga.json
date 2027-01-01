@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Téama",
         "aria_label": "Athraigh téama",
-        "current_aria": "Téama reatha: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

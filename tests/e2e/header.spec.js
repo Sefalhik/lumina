@@ -8,6 +8,7 @@ import {
     menuButton,
     motionSwitch,
     themeButton,
+    themeChoice,
     themeList,
 } from './helpers/header.js';
 import { label } from './helpers/labels.js';
@@ -149,16 +150,17 @@ test('the menu opens with its animation, and closes at once', async ({ page }) =
     await open(page, '/fr/', 'sprawl');
     const panel = menuPanel(page);
     // What the browser starts to play, asked in the same breath as the gesture: it lasts 0.2 s.
-    const started = (gesture) =>
-        menuButton(page).evaluate((button, name) => {
-            button[name]();
+    const started = () =>
+        menuButton(page).evaluate((button) => {
+            // eslint-disable-next-line no-restricted-syntax -- the animation is asked for in the breath of the press
+            button.click();
             return document.querySelector('[data-header-menu]').getAnimations().length;
-        }, gesture);
+        });
 
-    expect(await started('focus')).toBe(1);
+    expect(await started()).toBe(1);
     await expect(panel).toHaveCSS('opacity', '1');
 
-    expect(await started('blur')).toBe(0);
+    expect(await started()).toBe(0);
     await expect(panel).toBeHidden();
 });
 
@@ -232,7 +234,7 @@ test.describe('on a phone', () => {
 
         await menuButton(page).tap();
         await theme.tap();
-        await themeList(page, 'sprawl').getByRole('button', { name: /Neon/i }).tap();
+        await themeChoice(page, 'neon-noir').tap();
         await expect(root(page)).toHaveAttribute('data-theme', 'neon-noir');
 
         await language.tap();
@@ -242,7 +244,7 @@ test.describe('on a phone', () => {
 
     for (const [what, button, its] of [
         ['languages', languageButton, languageList],
-        ['themes', themeButton, (page) => themeList(page, 'sprawl')],
+        ['themes', themeButton, themeList],
     ]) {
         test(`the whole list stays on the screen, wide enough to read: the ${what}`, async ({ page }) => {
             await open(page, '/fr/', 'sprawl');
@@ -304,7 +306,14 @@ test.describe('the menu, under 1024 pixels', () => {
 
         await menuButton(page).click();
 
-        await expect(mainNavigation(page).getByRole('link', { name: label('nav.home') })).toBeVisible();
+        const home = mainNavigation(page).getByRole('link', { name: label('nav.home') });
+        await expect(home).toBeVisible();
+        // Safari on a Mac opens it thanks to this alone, and no engine here does as it does.
+        await expect(menuButton(page)).toHaveAttribute('tabindex', '0');
+
+        // On its bare ground, beside what it holds.
+        await menuPanel(page).click({ position: { x: 3, y: 3 } });
+        await expect(home).toBeVisible();
         await context.close();
     });
 });

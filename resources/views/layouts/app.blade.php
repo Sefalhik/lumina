@@ -108,12 +108,12 @@
 
             {{-- Authenticated user menu (desktop) --}}
             @auth
-            <div class="dropdown dropdown-end hidden lg:block">
-                <button tabindex="0"
+            <div data-disclosure class="dropdown dropdown-end hidden lg:block">
+                <button type="button" tabindex="0"
                         class="btn btn-ghost btn-sm font-mono text-xs tracking-wider border border-primary/20 hover:border-primary/60 gap-2">
                     <x-decor>⬡</x-decor> {{ auth()->user()->name }}
                 </button>
-                <ul tabindex="0"
+                <ul id="account-menu" tabindex="-1"
                     class="dropdown-content menu bg-base-200 border border-primary/30 w-52 mt-2 text-xs tracking-wider">
                     <x-account-links/>
                 </ul>

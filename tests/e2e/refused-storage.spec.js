@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { bootSequence, root } from './helpers/unnamed.js';
-import { chooseLanguage, chooseTheme, motionSwitch, themeList } from './helpers/header.js';
+import { chooseLanguage, chooseTheme, motionSwitch, themeChoice } from './helpers/header.js';
 import { expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
 import { holdTime } from './helpers/time.js';
 
@@ -55,7 +55,7 @@ test.describe('storage that cannot be read', () => {
 
         await chooseTheme(page, 'steampunk');
         await expect(root(page)).toHaveAttribute('data-theme', 'steampunk');
-        await expect(themeList(page, 'steampunk')).toBeVisible();
+        await expect(themeChoice(page, 'steampunk')).toHaveAttribute('aria-current', 'true');
 
         expect(errors).toEqual([]);
     });
@@ -88,7 +88,7 @@ test.describe('storage that refuses to keep anything', () => {
         await chooseTheme(page, 'sprawl');
 
         await expect(root(page)).toHaveAttribute('data-theme', 'sprawl');
-        await expect(themeList(page, 'sprawl')).toBeVisible();
+        await expect(themeChoice(page, 'sprawl')).toHaveAttribute('aria-current', 'true');
         expect(errors).toEqual([]);
     });
 

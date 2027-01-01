@@ -20,6 +20,8 @@ paths:
 - What the header gains goes inside `<x-header-menu>`: a menu under `lg`, the bar itself above, one copy of
   each element. The motion switch stays outside. `tests/e2e/header.spec.js` measures every piece, from 320
   to 1440 pixels: a header can be covered without the page scrolling sideways.
+- A menu opens when it is asked to, never on focus: `HeaderDropdown.vue` in an island, `data-disclosure` in a view —
+  [Menus](../menus.md), to read before writing one.
 - Never put a `display` utility on a DaisyUI `dropdown-content`: it wins over the `display: none` that closes
   it, and leaves a transparent panel to press. Lay out a child of it.
 - Reference a route by its name, through Ziggy's `route()` — never a hard-coded URL.

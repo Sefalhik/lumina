@@ -4,6 +4,7 @@ import LanguageSwitcher from './components/LanguageSwitcher.vue';
 import MotionToggle from './components/MotionToggle.vue';
 import ThemeSwitcher from './components/ThemeSwitcher.vue';
 import { bootSequencePlays } from './utils/boot-gate.js';
+import { openOnDemand } from './utils/disclosure.js';
 import { createI18n, loadTranslations } from './utils/i18n.js';
 import { mountIslands } from './utils/islands.js';
 import { pageMotion } from './utils/motion.js';
@@ -39,6 +40,9 @@ mountIslands({
             .mount(el);
     },
 });
+
+// The menus Blade renders; those of the islands see to it themselves, and are not there yet.
+document.querySelectorAll('[data-disclosure]').forEach((root) => openOnDemand({ root, doc: document }));
 
 // Contents rendered by Blade: the section being read is marked as the page scrolls
 document.querySelectorAll('[data-section-spy]').forEach((nav) => {

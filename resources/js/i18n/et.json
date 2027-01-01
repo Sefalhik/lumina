@@ -8,7 +8,6 @@
     "theme_switcher": {
         "label": "Teema",
         "aria_label": "Teema vahetamine",
-        "current_aria": "Praegune teema: {theme}",
         "themes": {
             "sprawl": {
                 "label": "Sprawl",

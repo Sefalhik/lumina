@@ -1,6 +1,6 @@
-import { createRequire } from 'node:module';
 import { test, expect } from './helpers/test.js';
-import { contacts, mainNavigation, menuButton, motionSwitch } from './helpers/header.js';
+import { axeCheck, formatViolations, RULES } from './helpers/axe.js';
+import { contacts, mainNavigation, menuButton, motionSwitch, unfold } from './helpers/header.js';
 import { cvButton, profile } from './helpers/homepage.js';
 import { label } from './helpers/labels.js';
 import AxeBuilder from '@axe-core/playwright';
@@ -9,44 +9,6 @@ import { openPage } from './helpers/open-page.js';
 import { entryBeingRead, snow } from './helpers/unnamed.js';
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
-
-/**
- * Every rule of axe for WCAG 2.2, levels A and AA (LUMN-244): a version includes the ones before it.
- *
- * Named one by one, because asking for their tags leaves out the ones axe calls experimental or keeps off — the size
- * of a target, the name of a button that must hold its text — without a word: the scan was green over a real fault.
- */
-const axe = createRequire(createRequire(import.meta.url).resolve('@axe-core/playwright'))('axe-core');
-const RULES = axe
-    .getRules(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
-    .map(({ ruleId }) => ruleId);
-
-// Each scan arrives already in its theme, stored before the page loads — as a returning visitor
-// does. Switching the theme after load made axe measure colours in the middle of a transition: the
-// admin cards animate everything for 300 ms (`transition-all`), and the steampunk scan read a card
-// still half Sprawl, at 4.33:1 — under load only (found on LUMN-103).
-function axeCheck(page) {
-    return (
-        new AxeBuilder({ page })
-            .withRules(RULES)
-            // Purely decorative elements (aria-hidden, data-a11y-role="decorative") are WCAG-exempt
-            // from contrast requirements. axe-core still scans visually-rendered elements regardless
-            // of aria-hidden, so we exclude them explicitly.
-            .exclude('[data-a11y-role="decorative"]')
-            .analyze()
-    );
-}
-
-function formatViolations(results) {
-    return results.violations.flatMap((v) =>
-        v.nodes.map((n) => ({
-            rule: v.id,
-            impact: v.impact,
-            element: n.html.substring(0, 150),
-            fix: n.failureSummary,
-        })),
-    );
-}
 
 test('the scan applies every rule of WCAG 2.2 AA that axe knows', async ({ page }) => {
     await page.goto('/fr/');
@@ -183,6 +145,20 @@ test.describe('Accessibility — home page, mobile menu open', () => {
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
     }
+});
+
+// The menus, open, are scanned in menus.spec.js, whichever they are.
+test.describe('Accessibility — a search that finds no language', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('says so, and can be read', async ({ page }) => {
+        await openPage(page, '/fr/', { theme: 'neon-noir' });
+        await unfold(page, 'languages');
+        await page.getByLabel(label('js.language_switcher.filter_aria_label')).fill('zzz');
+        await expect(page.getByRole('status')).toHaveText(label('js.language_switcher.no_results'));
+
+        expect(formatViolations(await axeCheck(page))).toEqual([]);
+    });
 });
 
 test.describe('Accessibility — legal page and CV page', () => {

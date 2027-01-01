@@ -23,6 +23,7 @@ export const ADMIN_MOTION_SESSION = 'admin-motion';
 export const ADMIN_FOCUS_SESSION = 'admin-focus';
 export const ADMIN_KEYBOARD_SESSION = 'admin-keyboard';
 export const ADMIN_SPOKEN_SESSION = 'admin-spoken';
+export const ADMIN_MENUS_SESSION = 'admin-menus';
 
 /** Every group, for auth.setup.js. */
 export const ADMIN_SESSIONS = [
@@ -37,4 +38,5 @@ export const ADMIN_SESSIONS = [
     ADMIN_FOCUS_SESSION, // the focus ring on the admin pages — loads them, consumes flashes
     ADMIN_KEYBOARD_SESSION, // the admin pages without a mouse — loads them, consumes flashes
     ADMIN_SPOKEN_SESSION, // the admin pages as they are heard — loads them, consumes flashes
+    ADMIN_MENUS_SESSION, // the menus of the header, signed in — loads pages, consumes flashes
 ];

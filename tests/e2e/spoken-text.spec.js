@@ -1,11 +1,20 @@
 import { test, expect } from './helpers/test.js';
 import { subtitle } from './helpers/homepage.js';
-import { menuButton } from './helpers/header.js';
+import { LOCALES } from '../../resources/js/utils/language-switcher.js';
+import { menuButton, unfold } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SPOKEN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
 import { ERROR_PAGES, PUBLIC_PAGES } from './helpers/public-pages.js';
-import { faultsOf, listenTo, namesGiven, placesOfTheSaid, repeatsIn, textsHandedOver } from './helpers/spoken.js';
+import {
+    faultsOf,
+    listenTo,
+    namesGiven,
+    placesOfTheSaid,
+    repeatsIn,
+    textsHandedOver,
+    textsSaid,
+} from './helpers/spoken.js';
 
 /**
  * The site is heard as well as seen (LUMN-253). Laurent listened to it on 2026-12-30: nearly every line began with the
@@ -206,6 +215,33 @@ test.describe('what the browser hands to a screen reader', () => {
 
         expect(await faults(page)).toEqual([]);
     });
+
+    for (const [screen, viewport] of [
+        ['phone', { width: 390, height: 844 }],
+        ['desk', { width: 1280, height: 800 }],
+    ]) {
+        for (const [which, names] of [
+            ['languages', LOCALES.map(({ name }) => name)],
+            [
+                'themes',
+                ['neon-noir', 'sprawl', 'steampunk'].map((theme) =>
+                    ['label', 'hint'].map((text) => label(`js.theme_switcher.themes.${theme}.${text}`)).join(' '),
+                ),
+            ],
+        ]) {
+            test(`so are the ${which}, on a ${screen}: each by its name, once, without its drawing`, async ({
+                page,
+            }) => {
+                await page.setViewportSize(viewport);
+                await openPage(page, '/fr/');
+
+                // What the voice was given before LUMN-112: « 🇫🇷 Français ✓ ».
+                const entries = await (await unfold(page, which)).ariaSnapshotJSON();
+                expect(entries.flatMap(textsSaid).slice(1)).toEqual(names);
+                expect(await faults(page)).toEqual([]);
+            });
+        }
+    }
 
     test('a fault of each kind is reported, a code and the words of a stylesheet apart', async ({ page }) => {
         // The other tests expect none: a listener that heard nothing would please them all.

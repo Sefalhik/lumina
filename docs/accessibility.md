@@ -12,16 +12,18 @@ silence those it calls experimental or keeps off. What axe cannot judge is in `t
 |---|---|---|
 | 2.4.11 Focus Not Obscured | held: `scroll-padding-top` on the page keeps the room of the sticky header, for a focus as for a section reached by its link. Not on each element: a date field gives the focus to a part of itself | `keyboard.spec.js`, both ways, desk and phone |
 | 2.5.7 Dragging Movements | held on the public pages, which drag nothing. **Not in the skills editor** (administration) | LUMN-136 |
-| 2.5.8 Target Size | held, menus closed | axe; the header at every width, `header.spec.js` |
+| 2.5.8 Target Size | held; 44 pixels high in the menu of a phone | axe, menus open; the header at every width, `header.spec.js`; `menus.spec.js` |
 | 3.2.6 Consistent Help | held: the contacts are in the footer, one layout for every public page | `layouts/app.blade.php` |
 | 3.3.7 Redundant Entry | held: neither the login nor the second factor asks for anything twice | reading |
 | 3.3.8 Accessible Authentication | held: a password manager fills both forms, and a code can be pasted | `AccessibleAuthenticationTest` |
 
 ### What is missing
 
-- **The menus of the languages and the themes, once open** (LUMN-112): an option that holds a link (4.1.2), descriptions
-  too pale (1.4.3), a target too small (2.5.8), and Escape does not close them (1.4.13). The scans see them closed.
 - **The skills editor**, by drag and drop alone (2.1.1, 2.5.7): administration only, LUMN-136.
+
+## The menus
+
+They open when they are asked to, never on focus. How one is written, and what holds it: [Menus](menus.md).
 
 ## What is heard
 

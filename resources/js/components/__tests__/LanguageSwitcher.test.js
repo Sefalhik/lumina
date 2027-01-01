@@ -12,14 +12,14 @@ describe('LanguageSwitcher', () => {
 
     it('renders all 24 locale options by default', () => {
         const wrapper = mountWithI18n();
-        expect(wrapper.findAll('[role="option"]')).toHaveLength(24);
+        expect(wrapper.findAll('li a')).toHaveLength(24);
     });
 
     it('filters options by native name (case-insensitive)', async () => {
         const wrapper = mountWithI18n();
         await wrapper.find('input[type="search"]').setValue('deu');
 
-        const options = wrapper.findAll('[role="option"]');
+        const options = wrapper.findAll('li a');
         expect(options).toHaveLength(1);
         expect(options[0].text()).toContain('Deutsch');
     });
@@ -28,7 +28,7 @@ describe('LanguageSwitcher', () => {
         const wrapper = mountWithI18n();
         await wrapper.find('input[type="search"]').setValue('sv');
 
-        const options = wrapper.findAll('[role="option"]');
+        const options = wrapper.findAll('li a');
         expect(options).toHaveLength(1);
         expect(options[0].text()).toContain('Svenska');
     });
@@ -37,7 +37,7 @@ describe('LanguageSwitcher', () => {
         const wrapper = mountWithI18n();
         await wrapper.find('input[type="search"]').setValue('zzz');
 
-        expect(wrapper.findAll('[role="option"]')).toHaveLength(0);
+        expect(wrapper.findAll('li a')).toHaveLength(0);
         expect(wrapper.text()).toContain('Aucun résultat');
     });
 
@@ -47,19 +47,19 @@ describe('LanguageSwitcher', () => {
         await input.setValue('deu');
         await input.setValue('');
 
-        expect(wrapper.findAll('[role="option"]')).toHaveLength(24);
+        expect(wrapper.findAll('li a')).toHaveLength(24);
     });
 
-    it('marks the current locale option as selected', () => {
+    it('marks the current language, and no other', () => {
         const wrapper = mountWithI18n();
-        const frOption = wrapper.findAll('[role="option"]').find((li) => li.attributes('aria-selected') === 'true');
-        expect(frOption).toBeDefined();
-        expect(frOption.text()).toContain('Français');
+        const current = wrapper.findAll('[aria-current]');
+        expect(current.map((entry) => entry.attributes('aria-current'))).toEqual(['true']);
+        expect(current[0].text()).toContain('Français');
     });
 
     it('displays the flag emoji for each option', () => {
         const wrapper = mountWithI18n();
-        const firstOption = wrapper.findAll('[role="option"]')[0];
+        const firstOption = wrapper.findAll('li a')[0];
         expect(firstOption.text()).toMatch(/\p{Emoji}/u);
     });
 
