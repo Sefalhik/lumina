@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { subtitle } from './helpers/homepage.js';
 import { menuButton } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SPOKEN_SESSION } from './helpers/auth.js';
@@ -78,7 +79,7 @@ test('the logo is said in words, and the subtitle with a pause', async ({ page }
 
     await expect(page.getByRole('banner').getByRole('link', { name: 'Cardascia IT', exact: true })).toBeVisible();
     // Drawn with two strokes, said with a pause: whatever the subtitle is.
-    await expect(page.getByRole('heading', { level: 2, name: /^[^/]+, [^/]+$/ })).toHaveText(/ \/\/ /);
+    await expect(subtitle(page)).toHaveText(/ \/\/ /);
 });
 
 // On a phone, TalkBack drew its frame to the right of what it read, on every text said another way than it is drawn. Laurent

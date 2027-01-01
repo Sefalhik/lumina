@@ -42,6 +42,7 @@ export async function walkTheRings(page, within = 'body') {
     const seen = [];
     const faults = [];
     for (let kind = 0; kind < count; kind++) {
+        // eslint-disable-next-line no-restricted-syntax -- the mark set just above, on one element of each look
         const element = page.locator(`[data-focus-kind="${kind}"]`);
         if (!(await element.isVisible())) continue;
 

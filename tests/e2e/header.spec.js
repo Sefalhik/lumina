@@ -1,5 +1,15 @@
+import { LOCALES } from '../../resources/js/utils/language-switcher.js';
 import { test, expect } from './helpers/test.js';
-import { languageButton, languageList, mainNavigation, menuButton, themeButton, themeList } from './helpers/header.js';
+import { menuPanel, root } from './helpers/unnamed.js';
+import {
+    languageButton,
+    languageList,
+    mainNavigation,
+    menuButton,
+    motionSwitch,
+    themeButton,
+    themeList,
+} from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
 import { openPage } from './helpers/open-page.js';
@@ -19,7 +29,7 @@ const WIDTHS = [320, 360, 390, 412, 480, 639, 640, 700, 767, 768, 820, 912, 1023
 
 /** What a visitor sees and can press in the header, menus closed, and where. */
 function pieces(page) {
-    return page.locator('header').evaluate((header) =>
+    return page.getByRole('banner').evaluate((header) =>
         [...header.querySelectorAll('a, button')]
             .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
             .map((element) => {
@@ -137,7 +147,7 @@ test('the menu opens with its animation, and closes at once', async ({ page }) =
     // The other side of the rule above: without the animation at all, nothing would ever linger either.
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page, '/fr/', 'sprawl');
-    const panel = page.locator('[data-header-menu]');
+    const panel = menuPanel(page);
     // What the browser starts to play, asked in the same breath as the gesture: it lasts 0.2 s.
     const started = (gesture) =>
         menuButton(page).evaluate((button, name) => {
@@ -160,7 +170,7 @@ test.describe('the administration', () => {
             await open(page, path, 'neon-noir');
             // A real name: the account of the tests is called "E2E Admin", and a header holds nine letters more
             // easily than twenty-five.
-            await page.locator('header').evaluate((header) => {
+            await page.getByRole('banner').evaluate((header) => {
                 const texts = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
                 let renamed = 0;
                 while (texts.nextNode()) {
@@ -185,7 +195,7 @@ test.describe('the administration', () => {
             await menuButton(page).click();
 
             // The panel has no role of its own; what it holds is found by its roles, whatever it comes to hold.
-            const panel = page.locator('[data-header-menu]');
+            const panel = menuPanel(page);
             const held = panel.getByRole('link').or(panel.getByRole('button'));
             await expect.poll(() => held.count()).toBeGreaterThanOrEqual(4);
             for (const piece of await held.all()) {
@@ -205,9 +215,9 @@ test.describe('on a phone', () => {
     test('the animations stop without opening a menu', async ({ page }) => {
         await open(page, '/fr/', 'sprawl');
 
-        await page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true }).tap();
+        await motionSwitch(page).tap();
 
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expect(root(page)).toHaveAttribute('data-motion', 'off');
     });
 
     test('the language and the theme are put away, and change from the menu', async ({ page }) => {
@@ -217,12 +227,13 @@ test.describe('on a phone', () => {
         await expect(language).toBeHidden();
         await expect(theme).toBeHidden();
         // Its three bars are all a sighted visitor has of it: the name is for a screen reader.
+        // eslint-disable-next-line playwright/no-raw-locators -- the three bars: a drawing, and the button has the name
         await expect(menuButton(page).locator('path')).toBeVisible();
 
         await menuButton(page).tap();
         await theme.tap();
         await themeList(page, 'sprawl').getByRole('button', { name: /Neon/i }).tap();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(root(page)).toHaveAttribute('data-theme', 'neon-noir');
 
         await language.tap();
         await languageList(page).getByRole('link', { name: 'Deutsch' }).tap();
@@ -261,12 +272,12 @@ test.describe('the menu, under 1024 pixels', () => {
             await menuButton(page).click();
             await languageButton(page).click();
 
-            const last = languageList(page).getByRole('link').last();
+            const last = languageList(page).getByRole('link', { name: LOCALES.at(-1).name });
             await last.scrollIntoViewIfNeeded();
             await expect(last).toBeInViewport({ ratio: 1 });
             await last.click();
 
-            await expect(page).toHaveURL(/\/sv\/?$/);
+            await expect(page).toHaveURL(new RegExp(`/${LOCALES.at(-1).code}/?$`));
         });
     }
 
@@ -274,11 +285,11 @@ test.describe('the menu, under 1024 pixels', () => {
         await page.setViewportSize({ width: 390, height: 700 });
         await open(page, '/fr/', 'sprawl');
         await menuButton(page).click();
-        await expect(page.locator('[data-header-menu]')).toBeVisible();
+        await expect(menuPanel(page)).toBeVisible();
 
         await page.mouse.click(30, 600);
 
-        await expect(page.locator('[data-header-menu]')).toBeHidden();
+        await expect(menuPanel(page)).toBeHidden();
     });
 
     test('it opens without JavaScript, on the links of the site', async ({ browser, baseURL }) => {
@@ -289,7 +300,7 @@ test.describe('the menu, under 1024 pixels', () => {
         });
         const page = await context.newPage();
         await page.goto('/fr/');
-        await expect(page.locator('[data-header-menu]')).toBeHidden();
+        await expect(menuPanel(page)).toBeHidden();
 
         await menuButton(page).click();
 

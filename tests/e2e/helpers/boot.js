@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { playTime } from './time.js';
+import { body, bootSequence } from './unnamed.js';
 
 /** Longer than the whole sequence, which leaves by itself. */
 const WHOLE_SEQUENCE = 30_000;
@@ -13,14 +14,15 @@ const WHOLE_SEQUENCE = 30_000;
  */
 export async function expectNoBootSequence(page) {
     // Looked at once: it is decided, and a sequence on its way would not go away.
+    // eslint-disable-next-line playwright/no-raw-locators, playwright/prefer-to-have-count -- in the head; and toHaveCount() would wait
     expect(await page.locator('head link[href*="BootSequence"]').count(), 'BootSequence is asked for').toBe(0);
     await expectBootSequenceGone(page);
 }
 
 /** The sequence is not on the page: it never came, or it has left. */
 export async function expectBootSequenceGone(page) {
-    await expect(page.locator('.boot-overlay')).toHaveCount(0);
-    await expect(page.locator('body')).not.toHaveClass(/booting/);
+    await expect(bootSequence(page)).toHaveCount(0);
+    await expect(body(page)).not.toHaveClass(/booting/);
 }
 
 /** Longer than the fade of a sequence sent away (FADE_MS, resources/js/utils/boot-sequence.js). */
@@ -28,7 +30,7 @@ const FADE = 1000;
 
 /** Sends the sequence away with a click, as a visitor in a hurry. The page's time is held: see time.js. */
 export async function skipBootSequence(page) {
-    await page.locator('.boot-overlay').click();
+    await bootSequence(page).click();
     await playTime(page, FADE);
     await expectBootSequenceGone(page);
 }
@@ -36,7 +38,7 @@ export async function skipBootSequence(page) {
 /** Plays the sequence to its end, without waiting for it. The page's time is held: see time.js. */
 export async function playBootSequence(page) {
     // Played before it came, its time would be lost, and a sequence that never came would pass for one that left.
-    await expect(page.locator('.boot-overlay')).toBeVisible();
+    await expect(bootSequence(page)).toBeVisible();
     await playTime(page, WHOLE_SEQUENCE);
     await expectBootSequenceGone(page);
 }

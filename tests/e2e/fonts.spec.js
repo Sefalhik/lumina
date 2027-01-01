@@ -1,4 +1,6 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { profile } from './helpers/homepage.js';
 
 /**
  * Each theme renders its own fonts, served by the site (LUMN-102). Checked on what the browser did,
@@ -45,10 +47,7 @@ async function renderedFont(page, selector) {
 for (const [theme, fonts] of Object.entries(EXPECTED)) {
     for (const [layout, { url, roles }] of Object.entries(PAGES)) {
         test(`${layout} layout renders the fonts of ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => {
-                localStorage.setItem('theme', chosen);
-                sessionStorage.setItem('boot_sequence_played', '1');
-            }, theme);
+            await arrive(page, { theme });
             await page.goto(url);
 
             for (const role of roles) {
@@ -70,13 +69,10 @@ for (const [theme, weight] of [
     ['neon-noir', '600'],
 ]) {
     test(`the hero buttons of ${theme} are drawn at weight ${weight}`, async ({ page }) => {
-        await page.addInitScript((chosen) => {
-            localStorage.setItem('theme', chosen);
-            sessionStorage.setItem('boot_sequence_played', '1');
-        }, theme);
+        await arrive(page, { theme });
         await page.goto('/fr');
 
-        const button = page.locator('#hero-profiles a').first();
+        const button = profile(page, 'LinkedIn');
         await expect(button).toBeVisible();
         expect(await button.evaluate((element) => getComputedStyle(element).fontWeight)).toBe(weight);
     });
@@ -85,10 +81,7 @@ for (const [theme, weight] of [
 test("Sprawl's bold headings are drawn with Space Mono's own bold, not a faked one", async ({ page }) => {
     // Space Mono's index.css ships the regular weight alone: without its 700 file, the browser
     // thickens the regular strokes itself, and every check on the family alone still passes.
-    await page.addInitScript(() => {
-        localStorage.setItem('theme', 'sprawl');
-        sessionStorage.setItem('boot_sequence_played', '1');
-    });
+    await arrive(page, { theme: 'sprawl' });
     await page.goto('/fr');
 
     const boldFaces = await page.evaluate(async () => {

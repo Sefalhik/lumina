@@ -1,4 +1,8 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { field, fill, HOMEPAGE, isRequired } from './helpers/forms.js';
+import { tabTo } from './helpers/keyboard.js';
+import { root } from './helpers/unnamed.js';
 import { mainNavigation, menuButton } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_SESSION } from './helpers/auth.js';
@@ -31,38 +35,38 @@ test.describe.configure({ mode: 'serial' });
 const theCv = (page) => page.getByRole('heading', { level: 1, name: label('cv.heading', 'de') });
 
 test.describe('Homepage', () => {
-    // The hero is the first section. Everything measured here is scoped to it.
-    // Its profile buttons read the identity row, which the admin specs rewrite:
-    // they are tested in site-identity.spec.js, serialised with those specs.
-    const hero = (page) => page.locator('section').first();
+    // The profile buttons of the hero read the identity row, which the admin specs rewrite: they are tested in
+    // site-identity.spec.js, serialised with those specs.
+    // eslint-disable-next-line playwright/no-raw-locators -- a paragraph has no name, and the biography is the seeder's to word
+    const lead = (page) => page.locator('[data-smoke="bio"]');
+    const about = (page) => page.getByRole('region', { name: label('home.about_heading', 'de') });
 
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/de/');
     });
 
     test('the hero shows one paragraph and the biography lives below', async ({ page }) => {
-        await expect(hero(page).locator('p.font-body')).toHaveCount(1);
-
-        const about = page.locator('section[aria-labelledby="about-heading"]');
-        await expect(about).toBeVisible();
+        // The section of the lead holds its paragraph, and no other of the biography.
+        const beside = await lead(page).evaluate(
+            (paragraph) => paragraph.closest('section').querySelectorAll('p.font-body').length,
+        );
+        expect(beside).toBe(1);
 
         // Real paragraph elements, not one block with collapsed newlines.
-        expect(await about.locator('p').count()).toBeGreaterThan(1);
+        await expect(about(page)).toBeVisible();
+        await expect.poll(() => about(page).getByRole('paragraph').count()).toBeGreaterThan(1);
     });
 
     test('the about section sits after the hero', async ({ page }) => {
-        const lead = hero(page).locator('[data-smoke="bio"]');
-        const about = page.locator('section[aria-labelledby="about-heading"]');
-
         // Asserted before measured: boundingBox() on a locator that resolves to
         // nothing waits out the whole timeout and then reports a timeout, which
         // says nothing about what is missing.
-        await expect(lead).toBeVisible();
-        await expect(about).toBeVisible();
+        await expect(lead(page)).toBeVisible();
+        await expect(about(page)).toBeVisible();
 
-        const leadBox = await lead.boundingBox();
-        const aboutBox = await about.boundingBox();
+        const leadBox = await lead(page).boundingBox();
+        const aboutBox = await about(page).boundingBox();
 
         expect(leadBox).not.toBeNull();
         expect(aboutBox).not.toBeNull();
@@ -91,7 +95,7 @@ test.describe('Homepage', () => {
     });
 
     test('the page is served in the requested locale', async ({ page }) => {
-        await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(root(page)).toHaveAttribute('lang', 'de');
 
         // The French page is rendered from the same code path; asserting it here
         // would only measure whatever the admin specs left behind.
@@ -104,7 +108,7 @@ test.describe('Homepage — mobile', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/de/');
     });
 
@@ -146,24 +150,19 @@ test.describe('Homepage — mobile', () => {
     test('the menu is operable from the keyboard alone', async ({ page }) => {
         const button = menuButton(page, 'de');
         const menu = mainNavigation(page, 'de');
-        const isFocused = (locator) => locator.evaluate((element) => element === document.activeElement);
 
         // Real Tab presses from the top of the page, not .focus(): the way to the content, the logo, the
         // motion switch, then the menu. It took 34 until LUMN-174, the 24 languages standing in the way.
-        for (let i = 0; i < 4 && !(await isFocused(button)); i++) {
-            await page.keyboard.press('Tab');
-        }
-        expect(await isFocused(button)).toBe(true);
+        await tabTo(page, button, 4);
+        await expect(button).toBeFocused();
 
         // The menu opens on focus (DaisyUI's dropdown), and stays open while
         // the focus moves inside it.
         await expect(menu).toBeVisible();
 
         const homeLink = menu.getByRole('link', { name: label('nav.home', 'de') });
-        for (let i = 0; i < 3 && !(await isFocused(homeLink)); i++) {
-            await page.keyboard.press('Tab');
-        }
-        expect(await isFocused(homeLink)).toBe(true);
+        await tabTo(page, homeLink, 3);
+        await expect(homeLink).toBeFocused();
         await expect(homeLink).toBeVisible();
 
         await page.keyboard.press('Enter');
@@ -183,27 +182,28 @@ test.describe('Admin — Homepage form', () => {
         originalContent = await res.json();
     });
 
-    test.afterAll(async ({ request }) => {
-        expect((await request.post('/e2e/homepage-content', { data: originalContent })).ok()).toBe(true);
-    });
-
     test.beforeEach(async ({ page }) => {
         await page.goto('/fr/admin/homepage');
     });
 
+    test.afterAll(async ({ request }) => {
+        expect((await request.post('/e2e/homepage-content', { data: originalContent })).ok()).toBe(true);
+    });
+
     test('shows the edit form', async ({ page }) => {
-        await expect(page.locator('#tagline_fr')).toBeVisible();
-        await expect(page.locator('#subtitle_fr')).toBeVisible();
-        await expect(page.locator('#bio_fr')).toBeVisible();
-        await expect(page.locator('#meta_description_fr')).toBeVisible();
-        await expect(page.locator('#skills-editor')).toBeVisible();
+        for (const name of ['tagline', 'subtitle', 'bio', 'meta_description']) {
+            await expect(field(page, HOMEPAGE, name)).toBeVisible();
+        }
+        await expect(page.getByRole('button', { name: label('js.skills_editor.add_category') })).toBeVisible();
     });
 
     test('displays success flash after valid save', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('Mon accroche');
-        await page.locator('#subtitle_fr').fill('Mon sous-titre');
-        await page.locator('#bio_fr').fill('Ma bio en français.');
-        await page.locator('#meta_description_fr').fill('Ma description SEO.');
+        await fill(page, HOMEPAGE, {
+            tagline: 'Mon accroche',
+            subtitle: 'Mon sous-titre',
+            bio: 'Ma bio en français.',
+            meta_description: 'Ma description SEO.',
+        });
         // skills[fr] hidden input is serialized by the Vue component — default value '[]' is valid.
 
         await save(page);
@@ -213,58 +213,49 @@ test.describe('Admin — Homepage form', () => {
     });
 
     test('shows error summary when tagline is empty', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('');
-        await page.locator('#subtitle_fr').fill('Sous-titre valide');
-        await page.locator('#bio_fr').fill('Bio valide');
+        await fill(page, HOMEPAGE, { tagline: '', subtitle: 'Sous-titre valide', bio: 'Bio valide' });
 
         await save(page);
 
-        await expect(page.locator('[class*="border-error/40"]')).toBeVisible();
+        await expect(page.getByText(isRequired('tagline'))).toBeVisible();
     });
 
     test('applies border-error class to invalid field', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('');
-        await page.locator('#subtitle_fr').fill('Sous-titre valide');
-        await page.locator('#bio_fr').fill('Bio valide');
+        await fill(page, HOMEPAGE, { tagline: '', subtitle: 'Sous-titre valide', bio: 'Bio valide' });
 
         await save(page);
 
-        await expect(page.locator('#tagline_fr')).toHaveClass(/border-error/);
+        await expect(field(page, HOMEPAGE, 'tagline')).toHaveClass(/border-error/);
     });
 
     test('does not apply border-error to valid fields after partial failure', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('');
-        await page.locator('#subtitle_fr').fill('Sous-titre valide');
-        await page.locator('#bio_fr').fill('Bio valide');
+        await fill(page, HOMEPAGE, { tagline: '', subtitle: 'Sous-titre valide', bio: 'Bio valide' });
 
         await save(page);
 
-        await expect(page.locator('#subtitle_fr')).not.toHaveClass(/border-error/);
-        await expect(page.locator('#bio_fr')).not.toHaveClass(/border-error/);
+        await expect(field(page, HOMEPAGE, 'subtitle')).not.toHaveClass(/border-error/);
+        await expect(field(page, HOMEPAGE, 'bio')).not.toHaveClass(/border-error/);
     });
 
     test('preserves valid field values after failed validation', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('');
-        await page.locator('#subtitle_fr').fill('Sous-titre conservé');
-        await page.locator('#bio_fr').fill('Bio conservée');
+        await fill(page, HOMEPAGE, { tagline: '', subtitle: 'Sous-titre conservé', bio: 'Bio conservée' });
 
         await save(page);
 
-        await expect(page.locator('#subtitle_fr')).toHaveValue('Sous-titre conservé');
-        await expect(page.locator('#bio_fr')).toHaveValue('Bio conservée');
+        await expect(field(page, HOMEPAGE, 'subtitle')).toHaveValue('Sous-titre conservé');
+        await expect(field(page, HOMEPAGE, 'bio')).toHaveValue('Bio conservée');
     });
 
     test('shows error when bio exceeds 1000 characters', async ({ page }) => {
-        await page.locator('#tagline_fr').fill('Accroche valide');
-        await page.locator('#subtitle_fr').fill('Sous-titre valide');
+        await fill(page, HOMEPAGE, { tagline: 'Accroche valide', subtitle: 'Sous-titre valide' });
         // fill() respects the HTML maxlength attribute and silently truncates —
         // use evaluate() to set the value directly and bypass it.
-        await page.locator('#bio_fr').evaluate((el) => {
+        await field(page, HOMEPAGE, 'bio').evaluate((el) => {
             el.value = 'x'.repeat(1001);
         });
 
         await save(page);
 
-        await expect(page.locator('#bio_fr')).toHaveClass(/border-error/);
+        await expect(field(page, HOMEPAGE, 'bio')).toHaveClass(/border-error/);
     });
 });

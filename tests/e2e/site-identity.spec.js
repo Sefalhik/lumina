@@ -1,4 +1,8 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { field, fill, IDENTITY } from './helpers/forms.js';
+import { contacts } from './helpers/header.js';
+import { profile, profiles } from './helpers/homepage.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_IDENTITY_SESSION } from './helpers/auth.js';
 
@@ -23,20 +27,18 @@ const NETWORKS = ['GitHub', 'LinkedIn', 'Mastodon'];
 
 test.describe('Footer — site identity', () => {
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/fr/');
     });
 
-    const contactNav = (page) => page.getByRole('navigation', { name: label('footer.contact_label') });
-
     test('every seeded network is linked', async ({ page }) => {
         for (const network of NETWORKS) {
-            await expect(contactNav(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveCount(1);
+            await expect(contacts(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveCount(1);
         }
     });
 
     test('social links carry rel="me" so Mastodon can verify the site', async ({ page }) => {
-        const mastodon = contactNav(page).getByRole('link', { name: /Mastodon/i });
+        const mastodon = contacts(page).getByRole('link', { name: /Mastodon/i });
 
         await expect(mastodon).toHaveAttribute('href', 'https://mastodon.social/@example');
         await expect(mastodon).toHaveAttribute('rel', /\bme\b/);
@@ -45,7 +47,7 @@ test.describe('Footer — site identity', () => {
 
     test('external links do not leak the opener', async ({ page }) => {
         for (const network of NETWORKS) {
-            await expect(contactNav(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveAttribute(
+            await expect(contacts(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveAttribute(
                 'rel',
                 /noopener/,
             );
@@ -55,7 +57,7 @@ test.describe('Footer — site identity', () => {
     test('the contact address is a plain mailto link', async ({ page }) => {
         // Deliberate: obfuscation is defeated by headless scrapers anyway, and
         // a dedicated address on the domain is replaceable if it gets flooded.
-        await expect(contactNav(page).getByRole('link', { name: /example\.test/i })).toHaveAttribute(
+        await expect(contacts(page).getByRole('link', { name: /example\.test/i })).toHaveAttribute(
             'href',
             'mailto:contact@example.test',
         );
@@ -63,7 +65,7 @@ test.describe('Footer — site identity', () => {
 
     test('each link exposes an accessible name', async ({ page }) => {
         // The menu indices must never end up in the accessible name, and the text shown must (LUMN-244).
-        const links = contactNav(page).getByRole('link');
+        const links = contacts(page).getByRole('link');
         const names = [
             ...NETWORKS.map((network) => label('footer.social_aria', 'fr', { network })),
             // Browsers do not agree on the space between two pieces of a name.
@@ -73,17 +75,15 @@ test.describe('Footer — site identity', () => {
                     .join(' ?, '),
             ),
         ];
-        const count = await links.count();
 
-        expect(count).toBe(names.length);
-
-        for (let i = 0; i < count; i++) {
-            await expect(links.nth(i)).toHaveAccessibleName(names[i]);
+        await expect(links).toHaveCount(names.length);
+        for (const [index, link] of (await links.all()).entries()) {
+            await expect(link).toHaveAccessibleName(names[index]);
         }
     });
 
     test('the identity line shows name and job title', async ({ page }) => {
-        const footer = page.locator('footer');
+        const footer = page.getByRole('contentinfo');
 
         await expect(footer).toContainText('E2E Test Identity');
         await expect(footer).toContainText('Lead Developer');
@@ -97,20 +97,16 @@ test.describe('Footer — site identity', () => {
 // homepage.spec.js: there, they would run while the admin specs below rewrite the row.
 test.describe('Homepage hero — profile links', () => {
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/fr/');
     });
-
-    const hero = (page) => page.locator('#hero-profiles');
 
     test('both profiles are visible without scrolling', async ({ page }) => {
         const viewport = page.viewportSize();
         expect(viewport).not.toBeNull();
 
-        for (const name of [/LinkedIn/, /Mastodon/]) {
-            // Scoped to the hero: the footer carries the same two links, far
-            // below the fold, and a page-wide locator could match either.
-            const link = hero(page).getByRole('link', { name });
+        for (const network of ['LinkedIn', 'Mastodon']) {
+            const link = profile(page, network);
 
             await expect(link).toBeVisible();
 
@@ -126,15 +122,9 @@ test.describe('Homepage hero — profile links', () => {
     });
 
     test('the hero links what the admin saved, and nothing else', async ({ page }) => {
-        await expect(hero(page).getByRole('link')).toHaveCount(2);
-        await expect(hero(page).getByRole('link', { name: /Mastodon/ })).toHaveAttribute(
-            'href',
-            'https://mastodon.social/@example',
-        );
-        await expect(hero(page).getByRole('link', { name: /LinkedIn/ })).toHaveAttribute(
-            'href',
-            'https://www.linkedin.com/in/example/',
-        );
+        await expect(profiles(page)).toHaveCount(2);
+        await expect(profile(page, 'Mastodon')).toHaveAttribute('href', 'https://mastodon.social/@example');
+        await expect(profile(page, 'LinkedIn')).toHaveAttribute('href', 'https://www.linkedin.com/in/example/');
     });
 });
 
@@ -155,15 +145,15 @@ test.describe('Admin — site identity form', () => {
         original = await (await request.get('/e2e/site-identity')).json();
     });
 
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/fr/admin/identity');
+    });
+
     test.afterEach(async ({ request }) => {
         // Restore after EVERY test, not just at the end: this row drives the
         // footer of the whole site, so it must not stay modified any longer
         // than the test that changed it.
         expect((await request.post('/e2e/site-identity', { data: original })).ok()).toBe(true);
-    });
-
-    test.beforeEach(async ({ page }) => {
-        await page.goto('/fr/admin/identity');
     });
 
     test('the dashboard links to the identity editor', async ({ page }) => {
@@ -174,22 +164,17 @@ test.describe('Admin — site identity form', () => {
     });
 
     test('shows every field of the form', async ({ page }) => {
-        for (const id of [
-            '#full_name',
-            '#job_title',
-            '#contact_email',
-            '#github_url',
-            '#linkedin_url',
-            '#mastodon_url',
-        ]) {
-            await expect(page.locator(id)).toBeVisible();
+        for (const name of ['full_name', 'job_title', 'contact_email', 'github', 'linkedin', 'mastodon']) {
+            await expect(field(page, IDENTITY, name)).toBeVisible();
         }
     });
 
     test('a valid save shows the success flash', async ({ page }) => {
-        await page.locator('#full_name').fill('Laurent Bernard-Cardascia');
-        await page.locator('#job_title').fill('Tech Lead');
-        await page.locator('#github_url').fill('https://github.com/Sefalhik');
+        await fill(page, IDENTITY, {
+            full_name: 'Laurent Bernard-Cardascia',
+            job_title: 'Tech Lead',
+            github: 'https://github.com/Sefalhik',
+        });
 
         await save(page);
 
@@ -201,7 +186,7 @@ test.describe('Admin — site identity form', () => {
         // the request reaches the server. It is the only way to prove the
         // server's own messages are reachable at all — a Feature test asserting
         // on the session could never catch a template that forgot to render them.
-        await page.locator('#github_url').fill('https://www.linkedin.com/in/someone/');
+        await fill(page, IDENTITY, { github: 'https://www.linkedin.com/in/someone/' });
 
         await save(page);
 
@@ -213,27 +198,25 @@ test.describe('Admin — site identity form', () => {
     test('a rejected submission keeps what the user typed', async ({ page }) => {
         // Losing a form's contents on a validation error is the classic way to
         // make people give up.
-        await page.locator('#full_name').fill('Laurent Bernard-Cardascia');
-        await page.locator('#github_url').fill('https://github.com/');
+        await fill(page, IDENTITY, { full_name: 'Laurent Bernard-Cardascia', github: 'https://github.com/' });
 
         await save(page);
 
-        await expect(page.locator('#full_name')).toHaveValue('Laurent Bernard-Cardascia');
-        await expect(page.locator('#github_url')).toHaveValue('https://github.com/');
+        await expect(field(page, IDENTITY, 'full_name')).toHaveValue('Laurent Bernard-Cardascia');
+        await expect(field(page, IDENTITY, 'github')).toHaveValue('https://github.com/');
     });
 
     test('saving from the admin updates the public footer', async ({ page }) => {
         // The whole chain in one test: form → database → every public page.
         // Nothing else covers it end to end.
-        await page.locator('#full_name').fill('Identité Modifiée');
-        await page.locator('#mastodon_url').fill('https://piaille.fr/@quelquun');
+        await fill(page, IDENTITY, { full_name: 'Identité Modifiée', mastodon: 'https://piaille.fr/@quelquun' });
 
         await save(page);
 
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/fr/');
 
-        const footer = page.locator('footer');
+        const footer = page.getByRole('contentinfo');
         await expect(footer).toContainText('Identité Modifiée');
         await expect(footer.getByRole('link', { name: /Mastodon/i })).toHaveAttribute(
             'href',
@@ -242,15 +225,15 @@ test.describe('Admin — site identity form', () => {
     });
 
     test('clearing a field removes it from the footer and the hero', async ({ page }) => {
-        await page.locator('#mastodon_url').fill('');
+        await fill(page, IDENTITY, { mastodon: '' });
 
         await save(page);
 
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/fr/');
 
-        await expect(page.locator('footer').getByRole('link', { name: /Mastodon/i })).toHaveCount(0);
-        await expect(page.locator('#hero-profiles').getByRole('link', { name: /Mastodon/i })).toHaveCount(0);
-        await expect(page.locator('#hero-profiles').getByRole('link', { name: /LinkedIn/i })).toHaveCount(1);
+        await expect(page.getByRole('contentinfo').getByRole('link', { name: /Mastodon/i })).toHaveCount(0);
+        await expect(profile(page, 'Mastodon')).toHaveCount(0);
+        await expect(profile(page, 'LinkedIn')).toHaveCount(1);
     });
 });

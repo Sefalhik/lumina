@@ -1,5 +1,24 @@
 import { expect } from '@playwright/test';
 import { pageReady } from './ready.js';
+import { root } from './unnamed.js';
+
+/**
+ * What a visitor brings with them, before any page opens: the boot sequence seen, and the choices they made before. Said
+ * for a page, or for every tab of a browser.
+ *
+ * @param {import('@playwright/test').Page | import('@playwright/test').BrowserContext} visitor
+ * @param {{ theme?: string | null, motion?: 'on' | 'off' | null, boot?: boolean }} [memories]
+ *        null for a choice never made; `boot` lets the sequence play
+ */
+export const arrive = (visitor, { theme = null, motion = null, boot = false } = {}) =>
+    visitor.addInitScript(
+        ([chosenTheme, chosenMotion, seen]) => {
+            if (seen) sessionStorage.setItem('boot_sequence_played', '1');
+            if (chosenTheme !== null) localStorage.setItem('theme', chosenTheme);
+            if (chosenMotion !== null) localStorage.setItem('motion', chosenMotion);
+        },
+        [theme, motion, !boot],
+    );
 
 /**
  * Opens a page as a visitor comes back to it: their theme and their choice on animations kept, the boot sequence seen.
@@ -10,16 +29,9 @@ import { pageReady } from './ready.js';
  *        without a choice on animations, the system decides; `boot` lets the sequence play
  */
 export async function openPage(page, path, { theme = 'sprawl', motion = null, boot = false } = {}) {
-    await page.addInitScript(
-        ([chosenTheme, chosenMotion, skipBoot]) => {
-            if (skipBoot) sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', chosenTheme);
-            if (chosenMotion !== null) localStorage.setItem('motion', chosenMotion);
-        },
-        [theme, motion, !boot],
-    );
+    await arrive(page, { theme, motion, boot });
     await page.goto(path);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(root(page)).toHaveAttribute('data-theme', theme);
     await pageReady(page);
 }
 
@@ -32,7 +44,7 @@ export async function openPage(page, path, { theme = 'sprawl', motion = null, bo
  * @returns {Promise<import('@playwright/test').Page[]>}
  */
 export async function openTwoTabs(context, other = '/fr/') {
-    await context.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(context);
     const tabs = [await context.newPage(), await context.newPage()];
     await tabs[0].goto('/fr/');
     await tabs[1].goto(other);

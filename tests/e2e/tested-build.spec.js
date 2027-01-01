@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { motionSwitch } from './helpers/header.js';
 import { e2eMode } from './helpers/workers.js';
 
 /**
@@ -40,7 +41,7 @@ test.describe('what the suite tests', () => {
 
         await page.goto('/fr/');
         // An island mounted: the scripts that were loaded actually ran.
-        await expect(page.locator('[data-motion-toggle]')).toBeVisible();
+        await expect(motionSwitch(page)).toBeVisible();
 
         expect(assets.length).toBeGreaterThan(0);
         const origin = new URL(page.url()).origin;

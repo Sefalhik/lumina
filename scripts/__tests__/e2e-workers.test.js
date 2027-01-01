@@ -279,16 +279,6 @@ describe('the specs', () => {
         expect(files.length).toBeGreaterThan(10);
     });
 
-    it.each(files)('%s takes test from helpers/test.js, never from @playwright/test', (file) => {
-        // Imported directly, @playwright/test's test has no per-worker baseURL nor storageState:
-        // the spec would talk to slot 0's server from every worker. LUMN-109 turns this into an
-        // ESLint rule, and removes this test.
-        const source = fs.readFileSync(path.join(e2eDir, file), 'utf8');
-
-        expect(source).not.toMatch(/from ['"]@playwright\/test['"]/);
-        expect(source).toMatch(/from ['"](\.\.?\/)+helpers\/test\.js['"]/);
-    });
-
     it.each(files)('%s never sets storageState: it names an adminSession group', (file) => {
         // test.use({ storageState }) replaces the slot-aware fixture of helpers/test.js outright,
         // and sends the test to a session that exists in no slot's database.

@@ -1,4 +1,6 @@
 import { test, expect } from '../helpers/test.js';
+import { arrive } from '../helpers/open-page.js';
+import { EXPERIENCE, field, fill } from '../helpers/forms.js';
 import { label } from '../helpers/labels.js';
 import { ADMIN_EXPERIENCES_SESSION } from '../helpers/auth.js';
 
@@ -27,13 +29,6 @@ const JOB_TITLE = 'Distinguished Operator';
  */
 const SEEDED_EMPLOYER = 'E2E Test Employer';
 
-async function fillForm(page, { employer, jobTitle, startedAt, endedAt = '' }) {
-    await page.locator('#employer').fill(employer);
-    await page.locator('#job_title').fill(jobTitle);
-    await page.locator('#started_at').fill(startedAt);
-    await page.locator('#ended_at').fill(endedAt);
-}
-
 const save = (page) => page.getByRole('button', { name: label('admin.experience_save') }).click();
 
 test('the list is reachable from the dashboard', async ({ page }) => {
@@ -46,12 +41,12 @@ test('the list is reachable from the dashboard', async ({ page }) => {
 test('creating an experience publishes it on the CV page', async ({ page }) => {
     await page.goto('/fr/admin/experiences/create');
 
-    await fillForm(page, {
+    await fill(page, EXPERIENCE, {
         employer: EMPLOYER,
-        jobTitle: JOB_TITLE,
-        startedAt: '2022-06-01',
+        job_title: JOB_TITLE,
+        started_at: '2022-06-01',
+        description: 'Pilotage de la suite de bout en bout.',
     });
-    await page.locator('#description').fill('Pilotage de la suite de bout en bout.');
 
     await save(page);
     await page.waitForURL('**/fr/admin/experiences');
@@ -60,7 +55,7 @@ test('creating an experience publishes it on the CV page', async ({ page }) => {
     await expect(page.getByText(EMPLOYER)).toBeVisible();
 
     // The point of the whole ticket: it reaches the public page.
-    await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(page);
     await page.goto('/fr/cv');
 
     await expect(page.getByText(JOB_TITLE)).toBeVisible();
@@ -81,7 +76,7 @@ test('the position just created was given an identifier, which the form explains
 });
 
 test('an open-ended position is shown as current', async ({ page }) => {
-    await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(page);
     await page.goto('/fr/cv');
 
     // Scoped to the list item so the assertion cannot be satisfied by another
@@ -100,11 +95,11 @@ test('setting an end date removes the current marker', async ({ page }) => {
         .getByRole('link', { name: label('admin.experience_edit_heading') })
         .click();
 
-    await page.locator('#ended_at').fill('2024-03-31');
+    await field(page, EXPERIENCE, 'ended_at').fill('2024-03-31');
     await save(page);
     await page.waitForURL('**/fr/admin/experiences');
 
-    await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(page);
     await page.goto('/fr/cv');
 
     const entry = page.getByRole('listitem').filter({ hasText: JOB_TITLE });
@@ -117,11 +112,11 @@ test('a server-side rejection is shown to the user', async ({ page }) => {
     await page.goto('/fr/admin/experiences/create');
 
     // The browser accepts both dates; only the server knows the order is wrong.
-    await fillForm(page, {
+    await fill(page, EXPERIENCE, {
         employer: EMPLOYER,
-        jobTitle: JOB_TITLE,
-        startedAt: '2024-04-01',
-        endedAt: '2023-01-01',
+        job_title: JOB_TITLE,
+        started_at: '2024-04-01',
+        ended_at: '2023-01-01',
     });
 
     await save(page);
@@ -144,7 +139,7 @@ test('deleting an experience removes it from the CV page', async ({ page }) => {
     // The seeded row stays: it is what the axe-core scan of /cv inspects.
     await expect(page.getByText(SEEDED_EMPLOYER)).toBeVisible();
 
-    await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(page);
     await page.goto('/fr/cv');
 
     await expect(page.getByText(JOB_TITLE)).toHaveCount(0);

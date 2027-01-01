@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from './helpers/test.js';
 import { expectBootSequenceGone, expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
+import { label } from './helpers/labels.js';
 import { holdTime, playTime } from './helpers/time.js';
+import { body, bootLine, bootSequence } from './helpers/unnamed.js';
 
 /** Past the lines of the network, about five seconds in. */
 const NETWORK_LINES = 7000;
@@ -10,8 +12,15 @@ const NETWORK_LINES = 7000;
 async function playToTheNetwork(page) {
     await holdTime(page);
     await page.goto('/');
-    await expect(page.locator('.boot-overlay')).toBeVisible();
+    await expect(bootSequence(page)).toBeVisible();
     await playTime(page, NETWORK_LINES);
+}
+
+/** The site itself, and Vite's server when it runs. */
+function hostsOfTheSite(page) {
+    const urls = [page.url()];
+    if (existsSync('public/hot')) urls.push(readFileSync('public/hot', 'utf8').trim());
+    return new Set(urls.map((url) => new URL(url).host));
 }
 
 test.describe('Boot sequence', () => {
@@ -19,13 +28,13 @@ test.describe('Boot sequence', () => {
 
     test('overlay is visible on first visit', async ({ page }) => {
         await page.goto('/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
     });
 
     test('overlay dismisses on click', async ({ page }) => {
         await holdTime(page);
         await page.goto('/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
 
         await skipBootSequence(page);
     });
@@ -33,11 +42,11 @@ test.describe('Boot sequence', () => {
     test('overlay dismisses on any keypress', async ({ page }) => {
         await holdTime(page);
         await page.goto('/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
 
         // Click the body (not the overlay) to guarantee page focus without triggering dismiss,
         // then fire the key event.
-        await page.locator('body').focus();
+        await body(page).focus();
         await page.keyboard.press('Escape');
         await playTime(page, 1000);
         await expectBootSequenceGone(page);
@@ -46,7 +55,7 @@ test.describe('Boot sequence', () => {
     test('overlay does not appear on second visit in the same session', async ({ page }) => {
         await holdTime(page);
         await page.goto('/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
         await skipBootSequence(page);
 
         // Navigate away and back — same sessionStorage
@@ -62,16 +71,15 @@ test.describe('Boot sequence', () => {
         page.on('request', (request) => requests.push({ url: request.url(), type: request.resourceType() }));
         await playToTheNetwork(page);
 
-        const origin = page.locator('.boot-line', { hasText: '[NET ] Origin' });
+        const origin = bootLine(page, '[NET ] Origin');
         await expect(origin).toBeVisible();
         // A place of Gibson's world: a zone, then a node.
         await expect(origin).toHaveText(/: \S.* \/ \S.*$/);
 
         // No data asked of anyone — the page loads its document, scripts, styles, fonts and images.
         expect(requests.filter(({ type }) => type === 'fetch' || type === 'xhr')).toEqual([]);
-        // And nothing leaves for another host: the site itself, and Vite's server when it runs.
-        const hosts = new Set([new URL(page.url()).host]);
-        if (existsSync('public/hot')) hosts.add(new URL(readFileSync('public/hot', 'utf8').trim()).host);
+        // And nothing leaves for another host.
+        const hosts = hostsOfTheSite(page);
         expect(requests.filter(({ url }) => !hosts.has(new URL(url).host))).toEqual([]);
     });
 
@@ -79,7 +87,7 @@ test.describe('Boot sequence', () => {
         // Every test reaches the site from 127.0.0.1: an address of the table never starts that way.
         await playToTheNetwork(page);
 
-        const source = page.locator('.boot-line', { hasText: '[NET ] Source IP' });
+        const source = bootLine(page, '[NET ] Source IP');
         await expect(source).toBeVisible();
         await expect(source).toHaveText(/: \d{1,3}\.\d{1,3}\.███\.███$/);
         await expect(source).not.toContainText(': 127.');
@@ -89,22 +97,22 @@ test.describe('Boot sequence', () => {
         // A drawn origin, not a fixed one: over a few fresh visits — fresh contexts, so the
         // sequence plays each time — at least two differ.
         const seen = new Set();
-        for (let visit = 0; visit < 6 && seen.size < 2; visit++) {
+        const visit = async () => {
             const context = await browser.newContext({ baseURL });
             const page = await context.newPage();
             await playToTheNetwork(page);
-            const source = page.locator('.boot-line', { hasText: '[NET ] Source IP' });
+            const source = bootLine(page, '[NET ] Source IP');
             await expect(source).toBeVisible();
             seen.add(await source.textContent());
             await context.close();
-        }
+            return seen.size;
+        };
 
-        expect(seen.size).toBeGreaterThan(1);
+        await expect.poll(visit, { intervals: [0], timeout: 20_000 }).toBeGreaterThan(1);
     });
 
     test('skip hint is visible', async ({ page }) => {
         await page.goto('/');
-        await expect(page.locator('.boot-skip')).toBeVisible();
-        await expect(page.locator('.boot-skip')).toContainText('SKIP');
+        await expect(bootSequence(page).getByText(label('js.boot.skip', 'en'))).toBeVisible();
     });
 });

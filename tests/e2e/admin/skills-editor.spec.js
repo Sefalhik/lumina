@@ -1,4 +1,5 @@
 import { test, expect } from '../helpers/test.js';
+import { field, fill, HOMEPAGE, isRequired } from '../helpers/forms.js';
 import { anyLabel, label } from '../helpers/labels.js';
 import { ADMIN_EDITOR_SESSION } from '../helpers/auth.js';
 
@@ -14,18 +15,19 @@ test.describe('Admin — SkillsEditor', () => {
         originalContent = await res.json();
     });
 
-    test.afterAll(async ({ request }) => {
-        expect((await request.post('/e2e/homepage-content', { data: originalContent })).ok()).toBe(true);
-    });
-
     test.beforeEach(async ({ page }) => {
         await page.goto('/fr/admin/homepage');
         // The editor is an island, mounted after the page: categories counted before it is there are none.
         await expect(addCategory(page)).toBeVisible();
     });
 
+    test.afterAll(async ({ request }) => {
+        expect((await request.post('/e2e/homepage-content', { data: originalContent })).ok()).toBe(true);
+    });
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    // eslint-disable-next-line playwright/no-raw-locators -- its name is given to a box without a role: no one can find it by it
     const editor = (page) => page.locator('#skills-editor');
     const nameInput = (page, n) =>
         page.getByRole('textbox', { name: label('js.skills_editor.name_aria', 'fr', { n }) });
@@ -34,29 +36,35 @@ test.describe('Admin — SkillsEditor', () => {
     const iconSelect = (page, n) =>
         page.getByRole('combobox', { name: label('js.skills_editor.icon_aria', 'fr', { n }) });
     const addCategory = (page) => page.getByRole('button', { name: label('js.skills_editor.add_category') });
-    const addTech = (page) => page.getByRole('button', { name: label('js.skills_editor.add_tech') });
+    // Each category has an « add a technology » of the same name: the one of the category just added is the last.
+    const addTech = (page) =>
+        page
+            .getByRole('button', { name: label('js.skills_editor.add_tech') })
+            // eslint-disable-next-line playwright/no-nth-methods -- the buttons of every category have the same name
+            .last();
     const rmCategory = (page, n) =>
         page.getByRole('button', { name: label('js.skills_editor.remove_category', 'fr', { n }) });
-    // Not unique across categories: unlike "Technologie {t} de la catégorie {n}"
-    // right above, the remove button's accessible name carries only the tech
-    // index, so every category exposes a "Supprimer la technologie 1". Callers
-    // must disambiguate — see the use below. The underlying WCAG 4.1.2 defect
-    // is filed separately; this locator only works around it.
-    const rmTech = (page, t) => page.getByRole('button', { name: label('js.skills_editor.remove_tech', 'fr', { t }) });
+    // The same of the remove button: unlike "Technologie {t} de la catégorie {n}" right above, its name carries only the
+    // index of the technology. The underlying WCAG 4.1.2 defect is filed separately; this locator only works around it.
+    const rmTech = (page, t) =>
+        page
+            .getByRole('button', { name: label('js.skills_editor.remove_tech', 'fr', { t }) })
+            // eslint-disable-next-line playwright/no-nth-methods -- every category has a « remove the technology 1 »
+            .last();
     const saveBtn = (page) => page.getByRole('button', { name: label('admin.homepage_save') });
-    const errorBox = (page) => page.locator('[class*="border-error/40"]');
     const successBox = (page) => page.getByText(label('admin.homepage_saved'));
 
     // Returns the current number of category rows rendered in the editor.
     const catCount = (page) => page.getByRole('button', { name: anyLabel('js.skills_editor.remove_category') }).count();
 
-    // Fills all required text fields so that the form is valid except for skills.
-    async function fillRequiredFields(page) {
-        await page.locator('#tagline_fr').fill('Accroche de test');
-        await page.locator('#subtitle_fr').fill('Sous-titre de test');
-        await page.locator('#bio_fr').fill('Bio de test.');
-        await page.locator('#meta_description_fr').fill('Description SEO de test.');
-    }
+    /** Every other field of the form, filled: the skills alone are wrong. */
+    const fillTheRest = (page) =>
+        fill(page, HOMEPAGE, {
+            tagline: 'Accroche de test',
+            subtitle: 'Sous-titre de test',
+            bio: 'Bio de test.',
+            meta_description: 'Description SEO de test.',
+        });
 
     // ── Rendering ─────────────────────────────────────────────────────────────
 
@@ -90,7 +98,7 @@ test.describe('Admin — SkillsEditor', () => {
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
         await rmCategory(page, before + 1).click();
-        await expect(nameInput(page, before + 1)).not.toBeVisible();
+        await expect(nameInput(page, before + 1)).toBeHidden();
     });
 
     // ── Techs ─────────────────────────────────────────────────────────────────
@@ -99,7 +107,7 @@ test.describe('Admin — SkillsEditor', () => {
         const before = await catCount(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         await expect(techInput(page, 1, before + 1)).toBeVisible();
     });
 
@@ -107,7 +115,7 @@ test.describe('Admin — SkillsEditor', () => {
         const before = await catCount(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         await expect(techInput(page, 1, before + 1)).toHaveClass(/border-error/);
     });
 
@@ -115,7 +123,7 @@ test.describe('Admin — SkillsEditor', () => {
         const before = await catCount(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         await techInput(page, 1, before + 1).fill('PHP');
         await expect(techInput(page, 1, before + 1)).not.toHaveClass(/border-error/);
     });
@@ -124,11 +132,11 @@ test.describe('Admin — SkillsEditor', () => {
         const before = await catCount(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         // .last(): the category just added is the final one, and the accessible
         // name alone does not distinguish it from the seeded categories.
-        await rmTech(page, 1).last().click();
-        await expect(techInput(page, 1, before + 1)).not.toBeVisible();
+        await rmTech(page, 1).click();
+        await expect(techInput(page, 1, before + 1)).toBeHidden();
     });
 
     // ── Line numbers ──────────────────────────────────────────────────────────
@@ -144,14 +152,16 @@ test.describe('Admin — SkillsEditor', () => {
     // ── Icon selector ─────────────────────────────────────────────────────────
 
     // The order is what dragging changes, and what is saved: both are read in the field the form sends.
+    // eslint-disable-next-line playwright/no-raw-locators -- hidden from everyone: what the form sends
     const submitted = (page) => page.locator('input[name="skills[fr]"]').evaluate((input) => JSON.parse(input.value));
 
     // The way a hand does it: the list makes room while the pointer travels, so a single jump from
     // one handle to the other — what dragTo() does — is dropped before a tall row has moved.
-    async function drag(page, handle, target) {
-        await handle.hover();
+    async function dragTheSecondBeforeTheFirst(page, handleName) {
+        const [first, second] = await page.getByRole('button', { name: handleName }).all();
+        await second.hover();
         await page.mouse.down();
-        const { x, y, width, height } = await target.boundingBox();
+        const { x, y, width, height } = await first.boundingBox();
         await page.mouse.move(x + width / 2, y + height / 2, { steps: 20 });
         await page.mouse.up();
     }
@@ -161,9 +171,8 @@ test.describe('Admin — SkillsEditor', () => {
         await page.setViewportSize({ width: 1280, height: 2000 });
         const before = (await submitted(page)).map(({ name }) => name);
         expect(before.length).toBeGreaterThan(1);
-        const handles = page.getByRole('button', { name: label('js.skills_editor.drag_category') });
 
-        await drag(page, handles.nth(1), handles.nth(0));
+        await dragTheSecondBeforeTheFirst(page, label('js.skills_editor.drag_category'));
 
         const moved = [before[1], before[0], ...before.slice(2)];
         await expect.poll(async () => (await submitted(page)).map(({ name }) => name)).toEqual(moved);
@@ -173,9 +182,8 @@ test.describe('Admin — SkillsEditor', () => {
     test('a technology dragged by its handle changes place, in its category alone', async ({ page }) => {
         const [first, ...others] = await submitted(page);
         expect(first.techs.length).toBeGreaterThan(1);
-        const handles = page.getByRole('button', { name: label('js.skills_editor.drag_tech') });
 
-        await drag(page, handles.nth(1), handles.nth(0));
+        await dragTheSecondBeforeTheFirst(page, label('js.skills_editor.drag_tech'));
 
         const moved = [first.techs[1], first.techs[0], ...first.techs.slice(2)];
         await expect.poll(async () => (await submitted(page))[0].techs).toEqual(moved);
@@ -193,22 +201,27 @@ test.describe('Admin — SkillsEditor', () => {
     // ── Server-side validation ────────────────────────────────────────────────
 
     test('server rejects a category without a name', async ({ page }) => {
-        await fillRequiredFields(page);
+        const before = await catCount(page);
+        await fillTheRest(page);
         await addCategory(page).click();
         // name intentionally left empty — backend ValidSkillsJson must reject it
         await saveBtn(page).click();
-        await expect(errorBox(page)).toBeVisible();
+        await expect(
+            page.getByText(label('admin.skills_category_name_required', 'fr', { n: before + 1 })),
+        ).toBeVisible();
     });
 
     test('server rejects a tech with an empty name', async ({ page }) => {
         const before = await catCount(page);
-        await fillRequiredFields(page);
+        await fillTheRest(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         // tech value intentionally left empty
         await saveBtn(page).click();
-        await expect(errorBox(page)).toBeVisible();
+        await expect(
+            page.getByText(label('admin.skills_tech_name_required', 'fr', { t: 1, n: before + 1 })),
+        ).toBeVisible();
     });
 
     test('an editor that was not downloaded cannot erase the skills: the save is refused', async ({ page }) => {
@@ -222,13 +235,13 @@ test.describe('Admin — SkillsEditor', () => {
         );
         await page.goto('/fr/admin/homepage');
         await lost;
-        await fillRequiredFields(page);
-        await expect(editor(page).locator('input')).toHaveCount(0);
+        await fillTheRest(page);
+        await expect(editor(page)).toBeEmpty();
 
         await saveBtn(page).click();
 
-        await expect(errorBox(page)).toBeVisible();
-        await expect(page.locator('#tagline_fr')).toHaveValue('Accroche de test');
+        await expect(page.getByText(isRequired('skills'))).toBeVisible();
+        await expect(field(page, HOMEPAGE, 'tagline')).toHaveValue('Accroche de test');
         expect(await stored()).toEqual(before);
     });
 
@@ -236,10 +249,10 @@ test.describe('Admin — SkillsEditor', () => {
 
     test('saving a valid category with a tech succeeds', async ({ page }) => {
         const before = await catCount(page);
-        await fillRequiredFields(page);
+        await fillTheRest(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Backend');
-        await addTech(page).last().click();
+        await addTech(page).click();
         await techInput(page, 1, before + 1).fill('PHP');
 
         await saveBtn(page).click();
@@ -250,7 +263,7 @@ test.describe('Admin — SkillsEditor', () => {
 
     test('saved skills are persisted and reloaded on next visit', async ({ page }) => {
         const before = await catCount(page);
-        await fillRequiredFields(page);
+        await fillTheRest(page);
         await addCategory(page).click();
         await nameInput(page, before + 1).fill('Frontend');
 

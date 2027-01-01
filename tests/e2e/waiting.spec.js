@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
 import { playBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { holdTime } from './helpers/time.js';
@@ -28,7 +29,7 @@ for (const [what, file] of [
     ['the fonts', /\.woff2$/],
 ]) {
     test(`a page is not ready without ${what}`, async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         page.setDefaultTimeout(5000);
         await openWithout(page, file);
 

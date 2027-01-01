@@ -29,7 +29,7 @@ however small the change: three lines of regex are not exempt.
   tests — [The forms a copy takes](../quality/copies.md#the-forms-a-copy-takes).
 - Take a text of the site from the site: `__('nav.cv')` in PHP, `label('nav.cv')` in Playwright. Written out in a test, a
   change of wording breaks it with no defect; ESLint refuses it in Playwright. Write it out where the wording is what is tested: a translation, a rule on
-  fixed input — [The texts of the site](../testing/playwright.md#playwright--the-texts-of-the-site).
+  fixed input — [The texts of the site](../testing/playwright-elements.md#the-texts-of-the-site).
 - Ship a fix with the test that fails without it.
 - Never let a test depend on the order of execution, on what another test left, or on a date computed
   from now that decides the result.
@@ -63,9 +63,9 @@ however small the change: three lines of regex are not exempt.
 - Cover every line a change adds or modifies at 100%, whatever the threshold. Where no tool measures
   it — a shell script, a test harness, a workflow — prove it by mutation: each new line, and each
   side of each new condition, killed.
-- Playwright: in a test you add or change, name an element as a visitor perceives it — `getByRole()` with its name, then its
-  text. An element no role can name is hidden from a screen reader too: correct the page. A CSS selector is for what
-  nobody perceives as an element — a drawing, a measure of layout, the `<head>` — and says why.
+- Playwright: find an element as a visitor perceives it — `getByRole()` with its name, then its text. One no role can name
+  is hidden from a screen reader too: look at the page. A CSS selector is for what nobody perceives as an element, and says
+  why; ESLint refuses the others — [Finding an element](../testing/playwright-elements.md#by-its-role-and-its-name).
 - Playwright: wait for an event, never for a duration or a silent network; say "nothing happens" after `pageReady()`,
   or with the page's timers in hand — [How a test waits](../testing/playwright.md#playwright--how-a-test-waits).
 - Playwright: import `test` and `expect` from `tests/e2e/helpers/test.js`. The suite tests the

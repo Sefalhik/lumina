@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { drawn } from './time.js';
+import { root } from './unnamed.js';
 
 /** Past the tolerance of the marking (resources/js/utils/section-spy.js), short of the next section. */
 const INSIDE = 10;
@@ -16,7 +17,7 @@ const INSIDE = 10;
 export async function chooseByKeyboard(page, entry) {
     await expect(entry).not.toBeInViewport();
     await entry.focus();
-    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+    await expect(root(page)).toHaveCSS('scroll-behavior', 'auto');
     await expect(entry).toBeInViewport();
     await entry.press('Enter');
 }

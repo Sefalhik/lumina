@@ -69,10 +69,10 @@ Config file: `eslint.config.js` (ESLint v9 flat config).
 `scripts/**/*.js` — dev tooling, with Node globals instead of browser ones. Added by LUMN-12: until then
 the tooling that decides whether the audit can be trusted was the one JS nobody linted.
 
-`tests/e2e/**/*.js` — the way the browser tests wait (LUMN-180), through `eslint-plugin-playwright`: seven rules, listed
-in the configuration, and `eslint:recommended`; Prettier formats them as the rest. No threshold yet: LUMN-109. See
-[How a test waits](../testing/playwright.md#playwright--how-a-test-waits). And one rule of ours, `scripts/eslint/copied-label.js`:
-[The texts of the site](../testing/playwright.md#playwright--the-texts-of-the-site).
+`tests/e2e/**/*.js` — all that `eslint-plugin-playwright` recommends, its warnings made errors, and more: no
+technical selector, no place in a list, and `no-restricted-syntax` for what no visitor does (LUMN-109). See [How a test waits](../testing/playwright.md#playwright--how-a-test-waits)
+and [Finding an element](../testing/playwright-elements.md). And one rule of ours, `scripts/eslint/copied-label.js`:
+[The texts of the site](../testing/playwright-elements.md#the-texts-of-the-site). An exception gives its reason, or a test fails.
 
 ### Rule sets (in order)
 1. `@eslint/js` — `eslint:recommended`

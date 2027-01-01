@@ -7,6 +7,7 @@ import { test, expect } from './helpers/test.js';
 test('the image announced by a page is a real one, of the size it announces', async ({ page }) => {
     await page.goto('/fr/legal');
 
+    // eslint-disable-next-line no-restricted-syntax -- in the head, where nothing has a role
     const announced = (property) => page.locator(`head meta[property="${property}"]`).getAttribute('content');
     const address = await announced('og:image');
 

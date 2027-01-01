@@ -40,7 +40,7 @@ const CODE = 'resources/js/utils/thresholds-probe.js';
 const SCRIPT = 'scripts/thresholds-probe.js';
 const TEST = 'resources/js/utils/__tests__/thresholds-probe.test.js';
 const SCRIPT_TEST = 'scripts/__tests__/thresholds-probe.test.js';
-// Linted for the way it waits, and no more (LUMN-180): the rest of the linting of these specs is LUMN-109.
+// Held to what Playwright advises (LUMN-180, LUMN-109), not to the thresholds of the code: a spec grows with its cases.
 const OUTSIDE = 'tests/e2e/thresholds-probe.spec.js';
 
 describe('the complexity of a function', () => {
@@ -209,7 +209,7 @@ describe('how the end-to-end specs wait', () => {
     });
 
     it('accepts an assertion that waits, and the clock of the page', async () => {
-        const code = spec("await page.clock.runFor(1000);\n    await expect(page.locator('.x')).toBeVisible();");
+        const code = spec("await page.clock.runFor(1000);\n    await expect(page.getByRole('main')).toBeVisible();");
 
         expect((await broken(code, OUTSIDE)).filter((rule) => rule?.startsWith('playwright/'))).toEqual([]);
     });
@@ -232,6 +232,141 @@ describe('how the end-to-end specs wait', () => {
 
         expect(scripts['lint:js']).toContain("'tests/e2e/**/*.js'");
         expect(scripts['lint:js:fix']).toContain("'tests/e2e/**/*.js'");
+    });
+});
+
+describe('how the end-to-end specs find an element (LUMN-109)', () => {
+    const inTest = (line) =>
+        `import { test, expect } from './helpers/test.js';\n\ntest('a', async ({ page }) => {\n    ${line}\n    await expect(page.getByRole('main')).toBeVisible();\n});\n`;
+
+    /** The rules of Playwright a line breaks, in a test that is right otherwise. */
+    const brokenBy = async (line) =>
+        (await broken(inTest(line), OUTSIDE)).filter((rule) => rule?.startsWith('playwright/'));
+
+    it.each([
+        ['a class', "await page.locator('.btn').click();"],
+        ['an id', "await page.locator('#menu').click();"],
+        ['a tag', "await page.locator('footer').click();"],
+        ['an attribute of ours', "await page.locator('[data-menu]').click();"],
+        ['a technical selector inside an element well named', "await page.getByRole('main').locator('a').click();"],
+    ])('refuses %s', async (_, line) => {
+        expect(await brokenBy(line)).toEqual(['playwright/no-raw-locators']);
+    });
+
+    it.each(['first()', 'last()', 'nth(1)'])('refuses a place in a list: %s', async (place) => {
+        expect(await brokenBy(`await page.getByRole('link').${place}.click();`)).toEqual(['playwright/no-nth-methods']);
+    });
+
+    it.each([
+        ['a role and a name', "await page.getByRole('button', { name: label('nav.menu') }).click();"],
+        ['a label', "await page.getByLabel(label('nav.menu')).fill('a');"],
+        ['a text', "await page.getByText('Bernard-Cardascia').click();"],
+        ['a skip that depends on the run', "test.skip(process.env.CI === undefined, 'in CI only');"],
+    ])('accepts %s', async (_, line) => {
+        expect(await brokenBy(line)).toEqual([]);
+    });
+
+    it.each([
+        ['a condition', 'no-conditional-in-test', "if (process.env.CI) await page.goto('/');"],
+        ['a test skipped for good', 'no-skipped-test', 'test.skip();'],
+        ['a count read once', 'prefer-to-have-count', "expect(await page.getByRole('link').count()).toBe(2);"],
+        ['a negation of what has a word', 'no-useless-not', "await expect(page.getByRole('link')).not.toBeVisible();"],
+        ['a gesture forced through', 'no-force-option', "await page.getByRole('link').click({ force: true });"],
+    ])('refuses what Playwright only warns of: %s', async (_, rule, line) => {
+        expect(await brokenBy(line)).toContain(`playwright/${rule}`);
+    });
+
+    it.each([
+        ['an element pressed from inside the page', "await page.evaluate(() => document.querySelector('a').click());"],
+        ['the same, on an element found', "await page.getByRole('link').evaluate((link) => link.click());"],
+        ['an event sent by hand', "await page.getByRole('link').dispatchEvent('click');"],
+        ['a pause written by hand', 'await new Promise((resolve) => setTimeout(resolve, 500));'],
+        ['a mark made for the tests', "await page.getByTestId('menu').click();"],
+        ['a selector completed by a variable', "const x = 'a'; await page.locator(`.btn-${x}`).click();"],
+        ['a selector held by a variable', "const x = '.btn'; await page.locator(x).click();"],
+        ['a frame found by a selector', "await page.frameLocator('.x').getByRole('link').click();"],
+    ])('refuses what the plugin has no rule for: %s', async (_, line) => {
+        expect(await broken(inTest(line), OUTSIDE)).toContain('no-restricted-syntax');
+    });
+
+    it.each([
+        ['a measure taken inside the page', "await page.getByRole('link').evaluate((link) => link.offsetHeight);"],
+        [
+            'an event of the browser itself',
+            "await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));",
+        ],
+    ])('accepts %s', async (_, line) => {
+        expect(await broken(inTest(line), OUTSIDE)).not.toContain('no-restricted-syntax');
+    });
+
+    it('warns of nothing: all that Playwright recommends is refused, or off for a reason of ours', async () => {
+        const { rules } = await eslint.calculateConfigForFile(`${ROOT}${OUTSIDE}`);
+        const levels = Object.entries(rules).filter(([rule]) => rule.startsWith('playwright/'));
+
+        expect(levels.length).toBeGreaterThan(30);
+        expect(levels.filter(([, [level]]) => level !== 2)).toEqual([]);
+    });
+
+    it('refuses a test that asserts nothing, and knows the assertions made in our helpers', async () => {
+        const test = (line) =>
+            `import { test } from './helpers/test.js';\n\ntest('a', async ({ page }) => {\n    ${line}\n});\n`;
+
+        expect(await broken(test("await page.goto('/');"), OUTSIDE)).toContain('playwright/expect-expect');
+        expect(await broken(test('await expectNoBootSequence(page);'), OUTSIDE)).not.toContain(
+            'playwright/expect-expect',
+        );
+    });
+
+    it.each(['tests/e2e/probe.spec.js', 'tests/e2e/admin/probe.spec.js', 'tests/e2e/probe.setup.js'])(
+        'refuses a test taken from Playwright itself in %s: it would talk to the server of another worker',
+        async (path) => {
+            const taken = (from) => `import { test } from '${from}';\nexport { test };\n`;
+
+            expect(await broken(taken('@playwright/test'), path)).toContain('no-restricted-imports');
+            expect(await broken(taken('./helpers/test.js'), path)).not.toContain('no-restricted-imports');
+        },
+    );
+
+    it('lets a helper take expect from Playwright: it is given the page of its test', async () => {
+        const code = "import { expect } from '@playwright/test';\nexport { expect };\n";
+
+        expect(await broken(code, 'tests/e2e/helpers/probe.js')).toEqual([]);
+    });
+});
+
+describe('an exception of the browser tests', () => {
+    /** The exceptions that give no reason, whatever the rule, as « file:line ». */
+    const unexplained = (results) =>
+        results.flatMap(({ filePath, suppressedMessages }) =>
+            suppressedMessages
+                .filter(({ suppressions }) => suppressions.some(({ justification }) => justification.trim() === ''))
+                .map(({ line }) => `${filePath.replace(ROOT, '')}:${line}`),
+        );
+
+    it.each([
+        ['none', '', 1],
+        ['nothing but spaces', ' --  ', 1],
+        ['a reason', ' -- a drawing has no role', 0],
+    ])('is found out without its reason: %s', async (_, reason, found) => {
+        for (const [rule, line] of [
+            ['playwright/no-raw-locators', "page.locator('canvas');"],
+            ['lumina/copied-label', "page.getByText('Accueil');"],
+        ]) {
+            const code = `export const a = (page) =>\n    // eslint-disable-next-line ${rule}${reason}\n    ${line}\n`;
+            const results = await eslint.lintText(code, { filePath: `${ROOT}${OUTSIDE}` });
+
+            expect(unexplained(results), rule).toHaveLength(found);
+        }
+    });
+
+    it('always gives it', async () => {
+        const results = await eslint.lintFiles(['tests/e2e/**/*.js']);
+
+        expect(results.length).toBeGreaterThan(20);
+        expect(results.flatMap(({ suppressedMessages }) => suppressedMessages).length).toBeGreaterThan(0);
+        expect(unexplained(results)).toEqual([]);
+        // One that no longer excuses anything goes: it would excuse the next fault unseen.
+        expect(results.flatMap(({ messages }) => messages)).toEqual([]);
     });
 });
 

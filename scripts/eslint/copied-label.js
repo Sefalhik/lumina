@@ -1,5 +1,6 @@
 // The ESLint rule that refuses a text of the site copied into a browser test (LUMN-255): the day the wording changes,
-// the test breaks with no defect. eslint.config.js plugs it in; docs/testing/playwright.md tells what to write instead.
+// the test breaks with no defect. eslint.config.js plugs it in; docs/testing/playwright-elements.md tells what
+// to write instead.
 
 import { HOLE, shown } from '../../tests/e2e/helpers/labels.js';
 

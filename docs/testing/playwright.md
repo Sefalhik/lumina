@@ -113,7 +113,8 @@ wrong, and the second is silent:
 - **Never compare how many frames or positions were seen on the way**: that is the speed of the machine.
 
 **ESLint refuses** `waitForTimeout`, `networkidle`, `waitForSelector`, `waitForNavigation`, a Playwright assertion
-without `await`, and `expect(await locator.isVisible())`. It does not see a look taken through a function of ours.
+without `await`, and `expect(await locator.isVisible())`, and whatever else Playwright advises against. It does not see a look taken through a
+function of ours.
 
 **Green at the second attempt is red.** CI tries a failed test again to tell one that wavers from one that always
 fails, and `failOnFlakyTests` fails the run all the same.
@@ -131,39 +132,6 @@ taskset -c 0,1 npx playwright test --retries=0          # Chromium, or Firefox w
 # WebKit: --cpus=1.5 on the container, then --workers=1 — see Playwright — environments
 ```
 
-## Playwright — the texts of the site
-
-**An element is named as a visitor perceives it, and its name comes from where the site holds it**:
-
-```js
-import { label } from './helpers/labels.js';
-
-await page.getByRole('link', { name: label('nav.home'), exact: true }).click(); // lang/fr/nav.php
-await expect(page.getByRole('button', { name: label('js.theme_switcher.label') })).toBeVisible(); // an island
-await expect(page.getByRole('link', { name: label('nav.cv', 'de') })).toBeVisible();
-const profile = label('footer.social_aria', 'fr', { network: 'GitHub' }); // « Profil :network (nouvelle fenêtre) »
-```
-
-On 2026-12-31, fourteen labels were changed as a trial: 49 browser tests out of 546 broke, with no defect, against four in
-PHP, which already asks `__()`. `anyLabel('js.skills_editor.remove_category')` finds
-every « Supprimer la catégorie {n} ». A key that does not exist is refused, and so is a hole left empty: « undefined » would find
-nothing, and a test that expects nothing would pass.
-
-**What several specs press or read is found in one place**: the switchers, the menu and the navigation in
-`helpers/header.js` (`chooseTheme(page, 'sprawl')`), two tabs of one browser with `openTwoTabs()` in `helpers/open-page.js`.
-
-**A copied text fails `npm run lint:js`** (LUMN-255), which names the key to ask for: the rule `lumina/copied-label`
-compares the tests with the files of French and German. A name every language writes alike, « LinkedIn », passes in a longer
-text. When the wording is what is tested, say so — an exception with no reason after its `--` fails the tests:
-
-```js
-// eslint-disable-next-line lumina/copied-label -- the translation is what is tested
-```
-
-**What it does not prove**: that the text is the right one. `TranslationCompletenessTest` holds that every language has it.
-**What the rule does not see**: a text built from pieces, or a part of one in a table. The proof is the trial: on
-2026-12-31, all 824 texts of French and German were changed, and one test broke — a button grown too long left the screen.
-
 ## Playwright — misc patterns
 - `fill()` respects HTML `maxlength` — use `locator.evaluate((el) => { el.value = '...' })` to bypass it in tests that check server-side max-length validation
 - `context.addInitScript()` applies to all pages created after the call; `page.addInitScript()` applies only to that page
@@ -178,15 +146,11 @@ text. When the wording is what is tested, say so — an exception with no reason
   emulation fails at random, and only on a fast machine.
 
 ## Playwright — boot overlay
-Most E2E tests need to skip the boot sequence overlay. Use `page.addInitScript()` **before** `page.goto()`:
+Most tests come back to the site, and have seen the sequence. `openPage(page, '/fr/', { theme, motion })` does it all; when a
+test opens its page itself, `arrive()` says what the visitor brings, **before** `goto()`. Both are in `helpers/open-page.js`:
 ```js
-await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+await arrive(page, { theme: 'sprawl' }); // the sequence seen, this theme chosen; a whole browser as well as a page
 await page.goto('/fr/');
 ```
-With it set, the sequence is not even downloaded (`utils/boot-gate.js`). To assert that it does **not**
+With it seen, the sequence is not even downloaded (`utils/boot-gate.js`). To assert that it does **not**
 play, use `expectNoBootSequence()`: [Testing that something is absent](../javascript.md#testing-that-something-is-absent).
-
-When asserting on `[role="option"]`, always scope to the target listbox to avoid matching options from other components on the page:
-```js
-languageList(page).getByRole('option') // helpers/header.js
-```

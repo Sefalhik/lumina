@@ -1,10 +1,12 @@
 import { createRequire } from 'node:module';
 import { test, expect } from './helpers/test.js';
-import { mainNavigation, menuButton } from './helpers/header.js';
+import { contacts, mainNavigation, menuButton, motionSwitch } from './helpers/header.js';
+import { cvButton, profile } from './helpers/homepage.js';
 import { label } from './helpers/labels.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_A11Y_SESSION } from './helpers/auth.js';
-import { pageReady } from './helpers/ready.js';
+import { openPage } from './helpers/open-page.js';
+import { entryBeingRead, snow } from './helpers/unnamed.js';
 
 const THEMES = ['sprawl', 'steampunk', 'neon-noir'];
 
@@ -59,10 +61,7 @@ test('the scan applies every rule of WCAG 2.2 AA that axe knows', async ({ page 
 test.describe('Accessibility — home page', () => {
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -70,23 +69,16 @@ test.describe('Accessibility — home page', () => {
 });
 
 // Sprawl for the snow behind its text, Neon Noir because it is what a first visit shows (LUMN-243).
-for (const theme of ['sprawl', 'neon-noir']) {
+for (const [theme, drawnBehind] of [
+    ['sprawl', async (page) => Number(await snow(page).getAttribute('data-frames'))],
+    ['neon-noir', async () => 1],
+]) {
     test(`${theme} — axe gives a contrast verdict on every text of the page`, async ({ page }) => {
         // LUMN-103, criterion 3. A background drawn behind text can turn axe's contrast check from a
         // verdict into "incomplete", which silently removes the check instead of failing it. Measured
         // on 2026-11-12: the snow's canvas leaves the verdicts as they were. This keeps it so.
-        await page.addInitScript((chosen) => {
-            sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', chosen);
-        }, theme);
-        await page.goto('/fr/');
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        await pageReady(page);
-        if (theme === 'sprawl') {
-            await expect
-                .poll(async () => Number(await page.locator('canvas.dead-channel').getAttribute('data-frames')))
-                .toBeGreaterThan(0);
-        }
+        await openPage(page, '/fr/', { theme });
+        await expect.poll(() => drawnBehind(page)).toBeGreaterThan(0);
 
         const results = await new AxeBuilder({ page })
             .withRules(['color-contrast'])
@@ -125,39 +117,25 @@ test.describe('Sprawl — a hovered or focused control keeps its contrast', () =
     // state is scanned here, with a verdict required — a text-shadow can make axe give up.
     test.use({ reducedMotion: 'reduce' });
 
-    const navigation = (page) => mainNavigation(page);
-    const contacts = (page) => page.getByRole('navigation', { name: label('footer.contact_label') });
+    const hover = (page, control) => control.hover();
+    const focus = async (page, control) => {
+        await page.keyboard.press('Tab');
+        await control.focus();
+    };
 
-    for (const [state, find] of [
-        ['hovered nav link', (page) => navigation(page).getByRole('link', { name: label('nav.home') })],
-        [
-            'hovered hero button, the primary one',
-            (page) =>
-                page
-                    .getByRole('main')
-                    .getByRole('link')
-                    .filter({ hasText: label('home.cta_cv') }),
-        ],
-        ['hovered hero button, a profile', (page) => page.getByRole('main').getByRole('link', { name: 'LinkedIn' })],
-        ['focused footer link', (page) => contacts(page).getByRole('link', { name: 'GitHub' })],
+    for (const [state, find, approach] of [
+        ['hovered nav link', (page) => mainNavigation(page).getByRole('link', { name: label('nav.home') }), hover],
+        ['hovered hero button, the primary one', cvButton, hover],
+        ['hovered hero button, a profile', (page) => profile(page, 'LinkedIn'), hover],
+        ['focused footer link', (page) => contacts(page).getByRole('link', { name: 'GitHub' }), focus],
     ]) {
         test(`${state}`, async ({ page }) => {
-            await page.addInitScript(() => {
-                sessionStorage.setItem('boot_sequence_played', '1');
-                localStorage.setItem('theme', 'sprawl');
-            });
-            await page.goto('/fr/');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+            await openPage(page, '/fr/', { theme: 'sprawl' });
 
             const control = find(page);
             await control.evaluate((element) => element.setAttribute('data-scanned', ''));
             const resting = await control.evaluate((element) => getComputedStyle(element).textShadow);
-            if (state.startsWith('focused')) {
-                await page.keyboard.press('Tab');
-                await control.focus();
-            } else {
-                await control.hover();
-            }
+            await approach(page, control);
             await expect
                 .poll(() => control.evaluate((element) => getComputedStyle(element).textShadow))
                 .not.toBe(resting);
@@ -193,10 +171,7 @@ test.describe('Accessibility — home page, mobile menu open', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/', { theme });
 
             const menu = mainNavigation(page);
             await menuButton(page).click();
@@ -240,16 +215,13 @@ test.describe('Accessibility — legal page and CV page', () => {
         for (const theme of THEMES) {
             test(`WCAG 2.2 AA — ${screen}, theme: ${theme}`, async ({ page }) => {
                 await page.setViewportSize(viewport);
-                await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-                await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-                await page.goto(path);
-                await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-                await expect(page.locator('main [aria-current="location"]')).toHaveCount(path.includes('#') ? 1 : 0);
+                await openPage(page, path, { theme });
+                await expect(entryBeingRead(page.getByRole('main'))).toHaveCount(path.includes('#') ? 1 : 0);
                 // The tint fades in: judged half drawn, its contrast would be nobody's.
                 await expect
                     .poll(() =>
                         page
-                            .locator('main')
+                            .getByRole('main')
                             .evaluate(
                                 (main) =>
                                     main
@@ -294,14 +266,8 @@ test.describe('Accessibility — animations stopped', () => {
     for (const [name, path] of PAGES) {
         for (const theme of THEMES) {
             test(`WCAG 2.2 AA — ${name}, theme: ${theme}`, async ({ page }) => {
-                await page.addInitScript((chosen) => {
-                    sessionStorage.setItem('boot_sequence_played', '1');
-                    localStorage.setItem('theme', chosen);
-                    localStorage.setItem('motion', 'off');
-                }, theme);
-                await page.goto(path);
-                await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-                await expect(page.locator('[data-motion-toggle]')).toHaveAttribute('aria-pressed', 'false');
+                await openPage(page, path, { theme, motion: 'off' });
+                await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
 
                 expect(formatViolations(await axeCheck(page))).toEqual([]);
             });
@@ -314,13 +280,8 @@ test.describe('Accessibility — admin dashboard, animations stopped', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => {
-                localStorage.setItem('theme', chosen);
-                localStorage.setItem('motion', 'off');
-            }, theme);
-            await page.goto('/fr/admin');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            await expect(page.locator('[data-motion-toggle]')).toHaveAttribute('aria-pressed', 'false');
+            await openPage(page, '/fr/admin', { theme, motion: 'off' });
+            await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -330,9 +291,7 @@ test.describe('Accessibility — admin dashboard, animations stopped', () => {
 test.describe('Accessibility — login page', () => {
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/login');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/login', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -344,9 +303,7 @@ test.describe('Accessibility — 2FA challenge page', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/two-factor/challenge');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/two-factor/challenge', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -358,9 +315,7 @@ test.describe('Accessibility — admin dashboard', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/admin');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/admin', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -372,9 +327,7 @@ test.describe('Accessibility — admin homepage edit', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/admin/homepage');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/admin/homepage', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -386,9 +339,7 @@ test.describe('Accessibility — admin experiences list', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/admin/experiences');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/admin/experiences', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -400,9 +351,7 @@ test.describe('Accessibility — admin experience form', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/admin/experiences/create');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/admin/experiences/create', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });
@@ -414,9 +363,7 @@ test.describe('Accessibility — admin site identity edit', () => {
 
     for (const theme of THEMES) {
         test(`WCAG 2.2 AA — theme: ${theme}`, async ({ page }) => {
-            await page.addInitScript((chosen) => localStorage.setItem('theme', chosen), theme);
-            await page.goto('/fr/admin/identity');
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await openPage(page, '/fr/admin/identity', { theme });
 
             expect(formatViolations(await axeCheck(page))).toEqual([]);
         });

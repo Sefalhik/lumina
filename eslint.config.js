@@ -7,6 +7,15 @@ import globals from 'globals';
 import { copiedLabel } from './scripts/eslint/copied-label.js';
 import { everyText } from './tests/e2e/helpers/labels.js';
 
+/** What a plugin only warns of is refused here: a warning is read by nobody. */
+const everyRuleAsAnError = (rules) =>
+    Object.fromEntries(
+        Object.entries(rules).map(([rule, level]) => [
+            rule,
+            Array.isArray(level) ? ['error', ...level.slice(1)] : 'error',
+        ]),
+    );
+
 export default [
     js.configs.recommended,
     ...pluginVue.configs['flat/recommended'],
@@ -78,8 +87,8 @@ export default [
         },
     },
     {
-        // The browser tests wait for an event, never for a duration or a silent network (LUMN-180): what Playwright
-        // advises against, refused. The rules about waiting only: the rest of the linting of tests/e2e is LUMN-109.
+        // The browser tests (LUMN-180, LUMN-109): what Playwright advises, refused when it is not followed. An exception is
+        // written where it is made, with its reason: eslint-config.test.js fails without one.
         files: ['tests/e2e/**/*.js'],
         plugins: {
             playwright,
@@ -90,14 +99,55 @@ export default [
             globals: { ...globals.node, ...globals.browser },
         },
         rules: {
+            ...everyRuleAsAnError(playwright.configs['flat/recommended'].rules),
             'lumina/copied-label': 'error',
-            'playwright/missing-playwright-await': 'error',
-            'playwright/no-focused-test': 'error',
-            'playwright/no-networkidle': 'error',
-            'playwright/no-wait-for-navigation': 'error',
-            'playwright/no-wait-for-selector': 'error',
-            'playwright/no-wait-for-timeout': 'error',
-            'playwright/prefer-web-first-assertions': 'error',
+            // An element is found by its role and its name, as a visitor perceives it.
+            'playwright/no-raw-locators': 'error',
+            'playwright/no-nth-methods': 'error',
+            // Said by name: an assertion made in a helper of ours.
+            'playwright/expect-expect': [
+                'error',
+                { assertFunctionNames: ['expectNoBootSequence', 'skipBootSequence'] },
+            ],
+            // Skipped for the browser or the mode of the run, which the run says: never for good.
+            'playwright/no-skipped-test': ['error', { allowConditional: true }],
+            // What the plugin has no rule for, and no visitor does.
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'CallExpression[callee.property.name=/^evaluate/] CallExpression[callee.property.name="click"]',
+                    message: 'Press from the test, with click(): in the page, a hidden or covered element answers too.',
+                },
+                {
+                    selector: 'CallExpression[callee.property.name="dispatchEvent"][arguments.0.type="Literal"]',
+                    message:
+                        'Press from the test, with click(): an event sent by hand reaches an element no one could.',
+                },
+                {
+                    selector: 'CallExpression[callee.name="setTimeout"]',
+                    message: 'Wait for what the page shows, never for a duration.',
+                },
+                {
+                    // no-raw-locators reads a text, and lets through the selector a variable completes.
+                    selector: 'CallExpression[callee.property.name="locator"][arguments.0.type!="Literal"]',
+                    message: 'Find an element by its role and its name, as a visitor perceives it.',
+                },
+                {
+                    selector: 'CallExpression[callee.property.name=/^(getByTestId|frameLocator)$/]',
+                    message: 'Find an element by its role and its name, as a visitor perceives it.',
+                },
+            ],
+        },
+    },
+    {
+        // A spec takes its test from helpers/test.js, which sends it to the server of its worker (LUMN-111).
+        files: ['tests/e2e/**/*.{spec,setup}.js'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { name: '@playwright/test', message: 'Take test and expect from tests/e2e/helpers/test.js.' },
+            ],
         },
     },
     {
