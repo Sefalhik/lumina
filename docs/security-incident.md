@@ -82,7 +82,7 @@ commit is unknown here. What git ignores is not looked at — `vendor/`, `public
 **The database is compared with a copy the intruder could not reach**, one kept outside the host. In December, that
 copy alone proved that nothing had been changed. Restore it in a throwaway database, on your machine, never in one that
 serves — then compare `users`, `site_identities`, `homepage_contents` and `experiences`. Where the copies are:
-[The backups](deployment/README.md#the-backups).
+[The backups](deployment/restoring.md#the-backups).
 
 Then write what was within reach, and since when: it decides what step 3 replaces and what step 6 declares.
 
@@ -103,7 +103,7 @@ One of each per environment, except the keys.
 | `SMOKE_BASIC_USER`, `SMOKE_BASIC_PASSWORD` | A digest in the file `AuthUserFile` names, in the panel. In clear in GitHub, environments `preprod-probes` and `production-probes`, and in the `.env` of the developer's machine | [The password file](deployment/server.md#preprod-is-behind-http-basic-authentication), then `gh secret set SMOKE_BASIC_PASSWORD --env <environment>` | The probes, until GitHub has it |
 | `id_ed25519_github` | `~/.ssh` on the server: it reads the repository, which is public | [A new pair](deployment/server.md#cloning-the-server-uses-a-deploy-key), then delete the old key in the settings of the repository | Deployments, until the new one is registered |
 | `MAIL_PASSWORD` | Nowhere: the site sends no mail (`MAIL_MAILER=log`) | — the day it has a value, it follows `DB_PASSWORD` | Nothing today |
-| The certificate, the DKIM key | At the host, out of our reach | The panel: issue them again. The new DKIM key goes in [the zone](deployment/environments.md#the-domain-and-its-mail) | Mail refused, if the zone keeps the old DKIM key |
+| The certificate, the DKIM key | At the host, out of our reach | The panel: issue them again. The new DKIM key goes in [the zone](deployment/domain.md#the-domain-and-its-mail) | Mail refused, if the zone keeps the old DKIM key |
 
 The **public** half of a key, in `authorized_keys`, opens nothing: a key of yours or of the pipeline's is replaced when
 the machine that holds its private half was reached, not when the server was.

@@ -22,7 +22,7 @@ Measured on 2026-11-21.
 
 | Environment | Version | How it is known |
 |---|---|---|
-| Production | **no database yet** — created with the switch to production (LUMN-96) | — |
+| Production | **18**, in the same account as preprod, which the host migrates as a whole | `php artisan db:show`, on the server |
 | Preprod | **18.7** | `php artisan db:show`, on the server |
 | CI | **18**, `postgres:18@sha256:eb63372c…` in `.github/workflows/ci.yml`, two services | the image; Renovate brings its new digests, never a new major |
 | Developer machine | **19.0**, PGDG cluster `19 main`, port 5433 | `pg_lsclusters` |

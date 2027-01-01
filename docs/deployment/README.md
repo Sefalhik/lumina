@@ -17,7 +17,10 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
 | [candidates-and-switches.md](candidates-and-switches.md) | Candidates and switches |
 | [pipeline.md](pipeline.md) | The pipeline's access to the server |
 | [continuous.md](continuous.md) | From a request to the issues: deploy, probe, undo, move the issues |
-| [production.md](production.md) | Production: once a version is there, its issues and its release in JIRA |
+| [production.md](production.md) | Production as it is, and how a version there reaches JIRA |
+| [versions.md](versions.md) | Cutting a version by hand, putting it in production, taking it back |
+| [domain.md](domain.md) | The domain: the switch, the way back, and the mail |
+| [restoring.md](restoring.md) | The backups, and restoring one |
 | [postgresql-version.md](postgresql-version.md) | The PostgreSQL version: production is the reference, and how a major changes |
 | [history.md](history.md) | What the first deployments taught |
 
@@ -26,28 +29,12 @@ value *comes from*, so that a new environment can be rebuilt without hunting.
 
 - **No deployment on merge.** One request deploys, probes, and undoes or moves the issues (LUMN-53), but
   someone still has to ask: on purpose, until the site is open.
-- **Nameserver delegation to alwaysdata** is not done (LUMN-96); `cardascia-it.org` still
-  resolves through one.com, which redirects to the previous site, untouched. It no longer waits for
-  the mail, which moved first — see [The domain and its mail](environments.md#the-domain-and-its-mail).
+- **The domain still leads to the previous site**, until [the switch](domain.md#the-switch) (LUMN-96). Its nameservers stay
+  one.com's after it: they move with the domain itself (LUMN-107).
+- **Nothing watches production from the outside** (LUMN-114, LUMN-60): a failure is seen by whoever looks.
+- **A version is cut and put in production by hand** (LUMN-78, LUMN-54).
 - **DMARC only observes** (`p=none`). Moving to `quarantine` is a decision to take once the
   aggregate reports show nothing but alwaysdata sending for the domain.
-- **No copy of the backups outside alwaysdata** (LUMN-171): [The backups](#the-backups).
+- **No copy of the backups outside alwaysdata** (LUMN-171): [The backups](restoring.md#the-backups).
 - **Nothing distinguishes preprod from production in the logs**, since both run
   `APP_ENV=production` deliberately. A dedicated variable is needed. (LUMN-40)
-
-## The backups
-
-alwaysdata makes one a day and keeps it 30 days, in `~/admin/backup`: the files, each PostgreSQL database and the
-mail. They hold the logs too, so a visitor's trace outlives its own duration there:
-[The server's side](../privacy.md#the-servers-side).
-
-**They are in another datacenter: that answers a fire, not an intrusion.** On 2026-12-15 the databases and their thirty
-days of backups were within reach of the same person. Decided by Laurent on 2026-12-19:
-
-- **a copy of the databases is kept at home, on the developer's machine** (LUMN-171, after the opening). A second
-  provider was set aside, for its cost;
-- **home comes and fetches it, the server never pushes**: it would hold the key of the house, for the next intruder to
-  find.
-
-Until then, the only copies outside the host are those made by hand, before
-[a deployment that carries a migration](deploying.md#a-deployment-that-carries-a-migration), and brought home.

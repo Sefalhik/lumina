@@ -97,8 +97,8 @@ asked for a password over cleartext HTTP. Basic authentication transmits credent
 base64 — encoding, not encryption. **A password prompt on plain HTTP leaks the password**,
 and the protection would have been worth nothing. The redirect has to come first.
 
-To remove the protection at production cutover, delete the two `<Location>` blocks from the
-panel. The `.htpasswd` file can stay; nothing reads it once no directive names it.
+Production has the same two blocks, under its own name, until [the switch](domain.md#the-switch): they
+are then deleted from the panel. The `.htpasswd` file can stay; nothing reads it once no directive names it.
 
 **The root directory is the one setting that must not be wrong.** Pointed at `current`
 instead of `current/public`, Apache would serve the application root — which contains
@@ -125,7 +125,7 @@ held by the pages that load them.
 | Header | Why it matters on this host |
 |---|---|
 | `Strict-Transport-Security` | HTTPS only. **Its duration climbs by steps** — see below |
-| `X-Frame-Options: DENY` | Forbids showing the site inside another page's frame. It also forbids pointing the domain at the site through a framing redirect, as one.com's "web relay" once did: the domain moves by delegating its nameservers (LUMN-96), never by a frame |
+| `X-Frame-Options: DENY` | Forbids showing the site inside another page's frame. It also forbids pointing the domain at the site through a framing redirect, as one.com's "web relay" once did: the domain moves by [its records](domain.md#the-switch), never by a frame |
 | `X-Robots-Tag: noindex, nofollow` | Sent while `SITE_INDEXABLE` is not `true` — see [Indexing is decided by one variable](../seo-conventions.md#indexing-is-decided-by-one-variable) |
 | `Content-Security-Policy-Report-Only` | Reports, blocks nothing yet. Each inline script carries a per-request nonce, and so does every style Vite injects. `content-security-policy.spec.js` requires zero violations in the three themes, 404 page included. Error pages render through Laravel's own layout, republished in `resources/views/errors/` for the nonce alone |
 | `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | The usual three; the site uses no camera, microphone or geolocation |
