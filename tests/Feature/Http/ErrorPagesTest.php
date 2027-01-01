@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,8 @@ use Tests\TestCase;
  */
 class ErrorPagesTest extends TestCase
 {
+    use ReadsPages;
+
     /** What no visitor may read: a path, a query, a class. */
     private const string SECRET = '/srv/app/Secret.php select * from users App\\Secret';
 
@@ -180,8 +183,12 @@ class ErrorPagesTest extends TestCase
         // Without this, a missing text falls back on the French one, and the page passes for translated.
         $this->assertTrue(Lang::hasForLocale("errors.{$key}", $locale), "errors.{$key} is not written in {$locale}.");
 
-        $response->assertSee(__("errors.{$key}", locale: $locale))->assertSeeHtml("<html lang=\"{$locale}\"")->assertSeeHtml('<meta name="viewport" content="width=device-width')->assertSeeHtml("<title>{$status} — {$title} — cardascia-it</title>")->assertSeeHtmlInOrder(['<h1 lang="en"', ">{$title}</span>", ">{$title}</span></h1>"])->assertSeeHtml('href="'.route('home', ['lang' => $locale]).'"')
+        $response->assertSee(__("errors.{$key}", locale: $locale))->assertSeeHtml("<html lang=\"{$locale}\"")->assertSeeHtml('<meta name="viewport" content="width=device-width')->assertSeeHtml("<title>{$status} — {$title} — cardascia-it</title>")->assertSeeHtml('href="'.route('home', ['lang' => $locale]).'"')
             ->assertSee(__('errors.home', locale: $locale));
+
+        $page = $this->read((string) $response->getContent());
+        $this->assertSame([$title], $this->texts($page, 'h1[lang="en"]'));
+        $this->assertSame([$title], $this->said($page, 'h1[lang="en"]'));
     }
 
     /** @param TestResponse<Response> $response */

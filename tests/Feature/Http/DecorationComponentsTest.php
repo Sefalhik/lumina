@@ -54,7 +54,14 @@ class DecorationComponentsTest extends TestCase
             'a text said another way' => ['<x-said text="Mon CV"/>', 'Mon CV', 'Mon C.V.'],
             'other words' => ['<x-said text="GitHub" as="Profil GitHub"/>', 'GitHub', 'Profil GitHub'],
             'other words, said another way' => ['<x-said text="x" as="Mon CV"/>', 'x', 'Mon C.V.'],
-            'nothing to say' => ['<x-said text="//" as=""/>', '//', ''],
+            'other words that are missing: never silence' => ['<x-said text="Accueil" as=""/>', 'Accueil', 'Accueil'],
+            'other words that are only spaces' => ['<x-said text="Accueil" as=" "/>', 'Accueil', 'Accueil'],
+            'other words that are a nought' => ['<x-said text="Aucun" as="0"/>', 'Aucun', '0'],
+            'nothing at all' => ['<x-said text=""/>', '', ''],
+            'a figure' => ['<x-said :text="2027"/>', '2027', '2027'],
+            'drawn in several pieces' => ['<x-said text="Deux mots">DEUX<i>::</i>MOTS</x-said>', 'DEUX::MOTS', 'Deux mots'],
+            'signs of markup in the other words' => ['<x-said text="x" as="<b>y</b> & co"/>', 'x', '<b>y</b> & co'],
+            'over two lines in the template' => ["<x-said text=\"Deux\nlignes\"/>", 'Deux lignes', 'Deux lignes'],
             'a name' => ['<x-said text="CYLANDE" name/>', 'CYLANDE', 'Cylande'],
             'a name, other words' => ['<x-said text="CYLANDE · X" as="CYLANDE, X" name/>', 'CYLANDE · X', 'Cylande, X'],
             'no name, capitals kept' => ['<x-said text="OWASP"/>', 'OWASP', 'OWASP'],
@@ -70,16 +77,18 @@ class DecorationComponentsTest extends TestCase
 
         $this->assertSame([$shown], $this->texts($page, 'p'));
         $this->assertSame([$said], $this->said($page, 'p'));
-        $this->assertCount(2, $page->querySelectorAll('p > *'));
+        // One box holds both, without a space between them: the text for the ear lies over the one that is drawn.
+        $this->assertCount(1, $page->querySelectorAll('p > *'));
+        $this->assertSame(2, $page->querySelector('p > .two-texts')?->childNodes->length);
         // `said` takes it out of the capitals of whatever holds it, and out of what is copied: _effects.scss.
-        $this->assertSame('sr-only said', $page->querySelector('p > :last-child')?->getAttribute('class'));
+        $this->assertSame('sr-only said', $page->querySelector('.two-texts > :last-child')?->getAttribute('class'));
     }
 
     public function test_its_class_and_attributes_go_to_what_is_drawn(): void
     {
         $page = $this->read(Blade::render('<p><x-said class="glitch" data-text="CV" text="CV"/></p>'));
 
-        $this->assertSame('glitch', $page->querySelector('p > [aria-hidden="true"]')?->getAttribute('class'));
+        $this->assertSame('glitch', $page->querySelector('.two-texts > [aria-hidden="true"]')?->getAttribute('class'));
         $this->assertCount(1, $page->querySelectorAll('[data-text]'));
     }
 
@@ -94,5 +103,6 @@ class DecorationComponentsTest extends TestCase
 
         $this->assertSame(['CARDASCIA::IT'], $this->texts($logo, 'p'));
         $this->assertSame(['Cardascia IT'], $this->said($logo, 'p'));
+        $this->assertSame(2, $logo->querySelector('p > .two-texts')?->childNodes->length);
     }
 }

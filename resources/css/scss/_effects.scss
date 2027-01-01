@@ -697,3 +697,31 @@ $intrusion-cyan: oklch(80% 0.22 210deg);
     text-transform: none;
     user-select: none;
 }
+
+// A screen reader frames what it reads, and that frame is the box of the text: one pixel, set after the drawn text, put
+// it to the right of what was read (seen on a phone, on 2027-01-01). So the text for the ear lies over the drawn one,
+// still clipped by `sr-only`.
+.two-texts {
+    position: relative;
+
+    > .said {
+        height: auto;
+        inset: 0;
+        width: auto;
+    }
+}
+
+// Alone in its element, decoration aside, it takes the box of that element, as any text does: over several lines, the box
+// of an inline element begins with the first line and ends with the last, however short. In a layer, and worth nothing:
+// an element placed otherwise stays where it is.
+$holds-it-alone: ":where(:has(> .two-texts):not(:has(> :not(.two-texts, [aria-hidden='true']))):not(:has(> .two-texts ~ .two-texts)))";
+
+@layer base {
+    #{$holds-it-alone} {
+        position: relative;
+    }
+}
+
+#{$holds-it-alone} > .two-texts {
+    position: static;
+}

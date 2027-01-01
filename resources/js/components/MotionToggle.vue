@@ -41,7 +41,7 @@ onUnmounted(() => stopWatching?.());
 <template>
     <button
         type="button"
-        class="btn btn-ghost btn-sm gap-1 font-mono text-xs tracking-widest uppercase"
+        class="btn btn-ghost btn-sm gap-0 font-mono text-xs tracking-widest uppercase"
         :aria-pressed="motion === 'on' ? 'true' : 'false'"
         data-motion-toggle
         @click="toggle"
@@ -49,9 +49,13 @@ onUnmounted(() => stopWatching?.());
         <span class="text-primary" aria-hidden="true" data-a11y-role="decorative">{{
             motion === 'on' ? '▶' : '■'
         }}</span>
-        <!-- In words where there is room: not on a phone, nor where the bar has just unfolded (LUMN-174). -->
-        <SaidText class="hidden sm:inline lg:hidden xl:inline text-base-content/70" :text="t('motion_toggle.label')" />
-        <span class="hidden sm:inline lg:hidden xl:inline text-base-content/70" aria-hidden="true">{{
+        <!-- In words where there is room: not on a phone, nor where the bar has just unfolded (LUMN-174).
+             The space goes with the words: a gap would stay beside the name, which is always there. -->
+        <SaidText
+            class="hidden sm:inline lg:hidden xl:inline ml-1 text-base-content/70"
+            :text="t('motion_toggle.label')"
+        />
+        <span class="hidden sm:inline lg:hidden xl:inline ml-1 text-base-content/70" aria-hidden="true">{{
             motion === 'on' ? t('motion_toggle.on') : t('motion_toggle.off')
         }}</span>
     </button>

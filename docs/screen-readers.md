@@ -41,10 +41,19 @@ whoever copies the CV pastes « LES ARRÊTSLes arrêts ».
 
 - **`uppercase`, `lowercase` or `capitalize` on an element, or above it: every text inside goes through it.**
 - **`:capitals="false"`** when no class changes the letters. The text stands alone, unless a rule below applies.
+- **Never in an `<option>`, a `<title>` or a `<textarea>`**: they hold a text and no element, and would show both. Refused by
+  `silent-decoration.test.js`.
+- **Beside bare words, it gets an element of its own**: `<p>Mon <span><x-said …/></span> en ligne</p>`. A stylesheet does not
+  see a bare word, and would frame the whole line. `spoken-text.spec.js` refuses it on the pages it opens.
+- **The rules on words are PHP's.** `SaidText.vue` says what it is given: no text of an island needs one, and a test holds it.
 - **Beware of nested quotes**: `:text="__("…")"` is not an attribute. Blade leaves the tag as it is, the text vanishes, and
   nothing fails but `ListenedPagesTest`.
 - **In a test, a text is there twice.** Name an element by its role and its name. In PHP, `ReadsPages` has `texts()` for
   what is shown and `said()` for what is heard.
+
+- **The two lie in one box, `.two-texts`, the said over the drawn.** A screen reader draws a frame around what it reads, the
+  box of that text. Set beside the other, one pixel wide, it put TalkBack's frame to the right of every such text
+  (LUMN-256). Alone in its element, decoration aside, the text takes the box of that element, as any text does.
 
 ## Symbols: `<x-decor>`
 
@@ -82,6 +91,7 @@ What may be done is to write it **another right way**. `App\Services\SpokenTextS
 | Test | What it refuses |
 |---|---|
 | `spoken-text.spec.js`, on each public page | a symbol said; a text the stylesheet changes; punctuation alone; a word of five letters or more in capitals, in a text or a label; a text said twice in a row; the text for the ear, copied with the other |
+| `spoken-text.spec.js`, on a phone and on a desk | a text for the ear that does not lie over the one that is drawn |
 | `silent-decoration.test.js` | a symbol in a view, a translation or a style that no browser test opens |
 | `ListenedPagesTest`, in the HTML alone | a public page that `helpers/public-pages.js` does not list; a component Blade could not read; a bare text under `uppercase`, up to what no browser test opens: the second factor, a refused form, the menus of an account |
 
@@ -110,7 +120,7 @@ and **off**: try that first, every gesture of the phone changes.
 **Orca** (Linux). `Insert` + `Space` opens its settings. `H` goes to the next heading, `Tab` to the next control. Its French
 voice, eSpeak, is hard to follow: good for the order and the symbols, not to judge a pronunciation.
 
-Note what is spelt, said twice, glued, missing, or without sense. Then settle it by ear: a small page with each way of
+Note what is spelt, said twice, glued, missing, or without sense, and a frame that is not around what is read. Then settle it by ear: a small page with each way of
 writing it, opened on the same phone. That is how `C.V.` was chosen.
 
 ## Sources

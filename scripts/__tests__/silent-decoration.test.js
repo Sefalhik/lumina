@@ -168,3 +168,32 @@ describe('no decoration is written where it would be said', () => {
         expect(heardIn(sheets, added)).toEqual([]);
     });
 });
+
+/** The two texts of <x-said> or <SaidText>, in an element that holds a text and no element: a browser shows them both. */
+const twoTextsWhereOneGoes = (template) =>
+    [...template.matchAll(/<(option|textarea|title)\b(?:"[^"]*"|[^">])*>(.*?)<\/\1>/gs)]
+        .filter(([, , inside]) => /<(?:x-said|x-brand|SaidText)\b/.test(inside))
+        .map(([, element]) => element);
+
+describe('a text for the eye and one for the ear never go where a browser takes a single text', () => {
+    it.each([
+        ['an option', '<option value="a"><x-said text="A"/></option>', ['option']],
+        ['an option, its value holding a sign', '<option :value="$a->b"><x-said text="A"/></option>', ['option']],
+        ['a title, over several lines', '<title>\n    <x-brand/>\n</title>', ['title']],
+        ['a field, in an island', '<textarea><SaidText text="A" /></textarea>', ['textarea']],
+        ['after an option that is right', '<option>A</option><option><x-said text="B"/></option>', ['option']],
+        ['beside one, not in it', '<option>A</option><p><x-said text="B"/></p><option>C</option>', []],
+        ['an element whose name begins alike', '<titled><x-said text="A"/></titled>', []],
+    ])('%s', (_, template, found) => {
+        expect(twoTextsWhereOneGoes(template)).toEqual(found);
+    });
+
+    it('in any template of the site', () => {
+        const templates = ['resources/views/**/*.blade.php', 'resources/js/components/**/*.vue'].flatMap((glob) =>
+            globSync(glob),
+        );
+
+        expect(templates.length).toBeGreaterThan(35);
+        expect(templates.filter((file) => twoTextsWhereOneGoes(readFileSync(file, 'utf8')).length > 0)).toEqual([]);
+    });
+});
