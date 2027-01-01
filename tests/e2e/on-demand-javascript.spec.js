@@ -1,5 +1,7 @@
 import { test, expect } from './helpers/test.js';
-import { languageButton, themeButton } from './helpers/header.js';
+import { arrive } from './helpers/open-page.js';
+import { bootSequence, root } from './helpers/unnamed.js';
+import { languageButton, motionSwitch, themeButton } from './helpers/header.js';
 import { expectBootSequenceGone, expectNoBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { e2eMode } from './helpers/workers.js';
@@ -25,9 +27,6 @@ function scriptsOf(page) {
     };
 }
 
-const seen = (page) => page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-const motionToggle = (page) => page.locator('[data-motion-toggle]');
-
 test.describe('what a page downloads', () => {
     test.skip(e2eMode() !== 'build', 'the Vite dev server serves one file per module');
 
@@ -39,7 +38,7 @@ test.describe('what a page downloads', () => {
         test(`${path}, sequence already seen: the script of the site and ${language}, nothing else`, async ({
             page,
         }) => {
-            await seen(page);
+            await arrive(page);
             const scripts = scriptsOf(page);
             await page.goto(path);
 
@@ -50,7 +49,7 @@ test.describe('what a page downloads', () => {
     test('a first visit downloads the boot sequence as well', async ({ page }) => {
         const scripts = scriptsOf(page);
         await page.goto('/fr/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
 
         expect(await scripts()).toEqual(['BootSequence', 'app', 'fr']);
     });
@@ -73,9 +72,9 @@ test.describe('a file that does not come', () => {
         await page.goto('/fr/');
         await lost;
 
-        await motionToggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expect(root(page)).toHaveAttribute('data-motion', 'off');
         await expectBootSequenceGone(page);
     });
 
@@ -94,7 +93,7 @@ test.describe('a file that does not come', () => {
     });
 
     test('the language of the page: its islands speak French', async ({ page }) => {
-        await seen(page);
+        await arrive(page);
         await page.route(/\/de-[^/]+\.js$/, (route) => route.abort());
         await page.goto('/de/');
 

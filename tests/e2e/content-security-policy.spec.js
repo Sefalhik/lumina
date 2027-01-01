@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
 import { ADMIN_CSP_SESSION } from './helpers/auth.js';
 import { pageReady } from './helpers/ready.js';
 
@@ -26,26 +27,20 @@ const ADMIN_PAGES = [
 ];
 
 async function collectViolations(page, theme, { skipBoot = true } = {}) {
-    await page.addInitScript(
-        ({ chosenTheme, skip }) => {
-            window.__cspViolations = [];
-            document.addEventListener('securitypolicyviolation', (event) => {
-                window.__cspViolations.push({
-                    directive: event.violatedDirective,
-                    blocked: event.blockedURI,
-                    source: `${event.sourceFile}:${event.lineNumber}`,
-                    sample: event.sample,
-                });
+    // Through the same path a returning visitor takes: the anti-flash script reads the theme before the first paint, so
+    // its fonts and styles load as they would for real.
+    await arrive(page, { theme, boot: !skipBoot });
+    await page.addInitScript(() => {
+        window.__cspViolations = [];
+        document.addEventListener('securitypolicyviolation', (event) => {
+            window.__cspViolations.push({
+                directive: event.violatedDirective,
+                blocked: event.blockedURI,
+                source: `${event.sourceFile}:${event.lineNumber}`,
+                sample: event.sample,
             });
-            // Through the same path a returning visitor takes: the anti-flash script reads it
-            // before the first paint, so the theme's fonts and styles load as they would for real.
-            localStorage.setItem('theme', chosenTheme);
-            if (skip) {
-                sessionStorage.setItem('boot_sequence_played', '1');
-            }
-        },
-        { chosenTheme: theme, skip: skipBoot },
-    );
+        });
+    });
 }
 
 async function violationsOn(page, url) {

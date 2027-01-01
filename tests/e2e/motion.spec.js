@@ -1,11 +1,14 @@
 import { test, expect } from './helpers/test.js';
-import { mainNavigation } from './helpers/header.js';
+import { subtitle } from './helpers/homepage.js';
+import { tabTo } from './helpers/keyboard.js';
+import { bootCursor, bootSequence, root, snow } from './helpers/unnamed.js';
+import { mainNavigation, motionSwitch } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_MOTION_SESSION } from './helpers/auth.js';
 import { expectNoBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
 import { drawn, holdTime, playTime } from './helpers/time.js';
-import { openPage as open } from './helpers/open-page.js';
+import { arrive, openPage as open } from './helpers/open-page.js';
 
 /**
  * The motion switch (LUMN-11, WCAG 2.2.2). The rule itself — a choice wins both ways, without one
@@ -52,8 +55,7 @@ async function sortedLoops(page) {
     return (await loops(page)).sort();
 }
 
-const toggle = (page) => page.locator('[data-motion-toggle]');
-const snowFrames = async (page) => Number(await page.locator('canvas.dead-channel').getAttribute('data-frames'));
+const snowFrames = async (page) => Number(await snow(page).getAttribute('data-frames'));
 
 /** A second of the page's time: twelve frames of a running snow. */
 const SECOND = 1000;
@@ -86,16 +88,12 @@ test.describe('animations stopped by the visitor', () => {
     test('the effects are frozen, not removed: the glow and the cursor stay', async ({ page }) => {
         await open(page, '/fr/', { motion: 'off' });
 
-        const glow = await page
-            .locator('h2.neon-pulse-slow')
-            .evaluate((element) => getComputedStyle(element).textShadow);
-        const cursor = await page
-            .locator('.cursor-blink')
-            .first()
-            .evaluate((element) => {
-                const after = getComputedStyle(element, '::after');
-                return { content: after.content, opacity: after.opacity };
-            });
+        const glow = await subtitle(page).evaluate((element) => getComputedStyle(element).textShadow);
+        // eslint-disable-next-line playwright/no-raw-locators -- a cursor the stylesheet draws after a text
+        const cursor = await page.locator('.cursor-blink').evaluate((element) => {
+            const after = getComputedStyle(element, '::after');
+            return { content: after.content, opacity: after.opacity };
+        });
 
         expect(glow).not.toBe('none');
         // The glow is the pulse's brightest moment: four layers, the first at 8px.
@@ -107,8 +105,7 @@ test.describe('animations stopped by the visitor', () => {
         await open(page, '/fr/', { motion: 'off' });
 
         const duration = await mainNavigation(page)
-            .getByRole('link')
-            .first()
+            .getByRole('link', { name: label('nav.home') })
             .evaluate((element) => getComputedStyle(element).transitionDuration);
 
         expect(duration).not.toBe('0s');
@@ -125,19 +122,17 @@ test('a boot sequence already playing stops its cursor when animations stop', as
     // The sequence does not start once animations are stopped; it may be playing when they stop —
     // the choice made in another tab. Its cursor blinks in BootSequence.vue's own style.
     await open(page, '/fr/', { boot: true });
-    await expect(page.locator('.boot-cursor')).toBeVisible();
-    expect(await loops(page)).toContain(
-        await page.locator('.boot-cursor').evaluate((el) => getComputedStyle(el).animationName),
-    );
+    await expect(bootCursor(page)).toBeVisible();
+    expect(await loops(page)).toContain(await bootCursor(page).evaluate((el) => getComputedStyle(el).animationName));
 
     const other = await context.newPage();
-    await other.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+    await arrive(other);
     await other.goto('/fr/');
-    await toggle(other).click();
+    await motionSwitch(other).click();
 
-    await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+    await expect(root(page)).toHaveAttribute('data-motion', 'off');
     await expect.poll(() => loops(page)).toEqual([]);
-    await expect(page.locator('.boot-cursor')).toBeVisible();
+    await expect(bootCursor(page)).toBeVisible();
 });
 
 test.describe('animations left on', () => {
@@ -152,7 +147,7 @@ test.describe('animations left on', () => {
     test('the boot sequence plays for a first visit', async ({ page }) => {
         await open(page, '/fr/', { boot: true });
 
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
     });
 });
 
@@ -164,13 +159,13 @@ test.describe('under a reduced-motion preference, without a choice', () => {
             await open(page, '/fr/', { theme });
 
             expect(await loops(page)).toEqual([]);
-            await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+            await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         });
     }
 
     test('the boot sequence does not play', async ({ page }) => {
         await open(page, '/fr/', { boot: true });
-        await expect(toggle(page)).toBeVisible();
+        await expect(motionSwitch(page)).toBeVisible();
 
         await expectNoBootSequence(page);
     });
@@ -178,10 +173,7 @@ test.describe('under a reduced-motion preference, without a choice', () => {
     test('the visitor can turn animations back on, and the choice wins over the preference', async ({ page }) => {
         // What "on" looks like: the same page, without the preference and without a choice.
         const reference = await page.context().newPage();
-        await reference.addInitScript(() => {
-            sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', 'sprawl');
-        });
+        await arrive(reference, { theme: 'sprawl' });
         await reference.emulateMedia({ reducedMotion: 'no-preference' });
         await reference.goto('/fr/');
         await pageReady(reference);
@@ -190,9 +182,9 @@ test.describe('under a reduced-motion preference, without a choice', () => {
         await reference.close();
 
         await open(page, '/fr/');
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
         await expect.poll(() => sortedLoops(page)).toEqual(all);
         await expect.poll(() => snowFrames(page)).toBeGreaterThan(2);
     });
@@ -202,37 +194,37 @@ test.describe('the choice', () => {
     test('stops everything at once, and starts it again', async ({ page }) => {
         await holdTime(page);
         await open(page, '/fr/');
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
         const all = await sortedLoops(page);
         expect(all).not.toEqual([]);
 
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(() => loops(page)).toEqual([]);
         const stopped = await snowFrames(page);
         await playTime(page, SECOND);
         expect(await snowFrames(page)).toBe(stopped);
 
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
         await expect.poll(() => sortedLoops(page)).toEqual(all);
         await expect.poll(() => snowFrames(page)).toBeGreaterThan(stopped + 2);
     });
 
     test('survives a reload, and a page of another layout', async ({ page }) => {
         await open(page, '/fr/');
-        await toggle(page).click();
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await motionSwitch(page).click();
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
 
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expect(root(page)).toHaveAttribute('data-motion', 'off');
         await pageReady(page);
         expect(await loops(page)).toEqual([]);
 
         await page.goto('/fr/login');
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         await pageReady(page);
         expect(await loops(page)).toEqual([]);
     });
@@ -242,28 +234,28 @@ test.describe('the choice', () => {
         // that Chromium does (LUMN-124).
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await open(page, '/fr/', { motion: 'on' });
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
         const other = await context.newPage();
         await other.goto('/fr/login');
 
         await other.evaluate(() => localStorage.clear());
 
-        await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.*/);
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(root(page)).not.toHaveAttribute('data-motion', /.*/);
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(() => loops(page)).toEqual([]);
     });
 
     test('made in one tab, is followed by the others', async ({ page, context }) => {
         await open(page, '/fr/');
         const other = await context.newPage();
-        await other.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(other);
         await other.goto('/fr/');
-        await expect(toggle(other)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(other)).toHaveAttribute('aria-pressed', 'true');
 
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(toggle(other)).toHaveAttribute('aria-pressed', 'false');
-        await expect(other.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expect(motionSwitch(other)).toHaveAttribute('aria-pressed', 'false');
+        await expect(root(other)).toHaveAttribute('data-motion', 'off');
         await expect.poll(() => loops(other)).toEqual([]);
     });
 });
@@ -277,12 +269,12 @@ test.describe('a preference that changes during the visit', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
 
         await expect.poll(() => loops(page)).toEqual([]);
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
 
         await page.emulateMedia({ reducedMotion: 'no-preference' });
 
         await expect.poll(() => sortedLoops(page)).toEqual(all);
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('does not override a choice', async ({ page }) => {
@@ -294,7 +286,7 @@ test.describe('a preference that changes during the visit', () => {
         await page.waitForFunction(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         await drawn(page);
 
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
         expect(await sortedLoops(page)).toEqual(all);
     });
 });
@@ -303,54 +295,39 @@ test.describe('the switch itself', () => {
     test('is a toggle button named for what it controls', async ({ page }) => {
         await open(page, '/fr/');
 
-        const button = page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true });
+        const button = motionSwitch(page);
         await expect(button).toHaveAttribute('aria-pressed', 'true');
 
         await button.click();
 
         // The name does not change with the state: aria-pressed carries it.
-        await expect(page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true })).toHaveAttribute(
-            'aria-pressed',
-            'false',
-        );
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('is named in the language of the page', async ({ page }) => {
         await open(page, '/de/');
 
-        await expect(
-            page.getByRole('button', { name: label('js.motion_toggle.label', 'de'), exact: true }),
-        ).toBeVisible();
+        await expect(motionSwitch(page, 'de')).toBeVisible();
     });
 
     test('works from the keyboard, and comes before the languages', async ({ page }) => {
         await open(page, '/fr/');
 
-        const reached = [];
-        for (let step = 0; step < 15; step++) {
-            await page.keyboard.press('Tab');
-            const focused = await page.evaluate(() => ({
-                toggle: document.activeElement?.hasAttribute('data-motion-toggle') ?? false,
-                languages: document.activeElement?.closest('#language-switcher') !== null,
-            }));
-            reached.push(focused);
-            if (focused.toggle) break;
-        }
-
-        expect(reached.at(-1).toggle).toBe(true);
-        expect(reached.some((focused) => focused.languages)).toBe(false);
+        // The way to the content, the logo, the two links of the navigation, then the switch: no language on the way.
+        await tabTo(page, motionSwitch(page), 5);
+        await expect(motionSwitch(page)).toBeFocused();
 
         await page.keyboard.press('Enter');
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         await page.keyboard.press('Space');
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('stays visible and named on a phone', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 740 });
         await open(page, '/fr/');
 
-        await expect(page.getByRole('button', { name: label('js.motion_toggle.label'), exact: true })).toBeVisible();
+        await expect(motionSwitch(page)).toBeVisible();
     });
 
     test('still works when the browser refuses to store the choice', async ({ page }) => {
@@ -365,9 +342,9 @@ test.describe('the switch itself', () => {
         });
         await open(page, '/fr/');
 
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(() => loops(page)).toEqual([]);
     });
 });
@@ -389,7 +366,7 @@ test.describe('the admin pages', () => {
         await open(page, '/fr/admin');
         expect(await loops(page)).not.toEqual([]);
 
-        await toggle(page).click();
+        await motionSwitch(page).click();
 
         await expect.poll(() => loops(page)).toEqual([]);
     });
@@ -422,17 +399,14 @@ test.describe('a stored value that is no choice', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await open(page, '/fr/', { motion: 'paused' });
 
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+        await expect(root(page)).toHaveAttribute('data-motion', 'paused');
         expect(await loops(page)).toEqual([]);
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('lets everything run without the preference, and the switch says so', async ({ page }) => {
         const reference = await page.context().newPage();
-        await reference.addInitScript(() => {
-            sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', 'sprawl');
-        });
+        await arrive(reference, { theme: 'sprawl' });
         await reference.goto('/fr/');
         await pageReady(reference);
         const all = await sortedLoops(reference);
@@ -440,8 +414,8 @@ test.describe('a stored value that is no choice', () => {
 
         await open(page, '/fr/', { motion: 'paused' });
 
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+        await expect(root(page)).toHaveAttribute('data-motion', 'paused');
         expect(await sortedLoops(page)).toEqual(all);
-        await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'true');
     });
 });

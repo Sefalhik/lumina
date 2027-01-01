@@ -1,9 +1,11 @@
 import { LOCALES } from '../../resources/js/utils/language-switcher.js';
 import { contrast } from '../../scripts/palette-contrast.js';
 import { test, expect } from './helpers/test.js';
+import { label } from './helpers/labels.js';
+import { cvMap, entryBeingRead, placeOf, root, station } from './helpers/unnamed.js';
 import { chooseByKeyboard, readThrough } from './helpers/section-spy.js';
 import { offScreen, spreadTheText } from './helpers/text-spacing.js';
-import { openPage } from './helpers/open-page.js';
+import { arrive, openPage } from './helpers/open-page.js';
 
 /**
  * The CV page (LUMN-175), for what only a browser can tell: that nothing overlaps at any width, that a
@@ -29,7 +31,10 @@ const open = async (page, path = '/fr/cv', options = {}) => {
     await expect(positions(page)).toHaveCount(POSITIONS);
 };
 
-const stops = (page) => page.locator('nav[data-section-spy]');
+const stops = (page) => page.getByRole('navigation', { name: label('cv.stops_label') });
+/** A position, and its stop on the line: the title of the one, the employer of the other. */
+const position = (page, title) => page.getByRole('article', { name: title, exact: true });
+const stop = (page, employer) => stops(page).getByRole('link', { name: employer });
 const reading = (page) =>
     page.evaluate(() => ({
         entries: [...document.querySelectorAll('[data-section-spy] [aria-current="location"]')].map(({ hash }) =>
@@ -155,9 +160,7 @@ test.describe('in forced colours, the map is drawn with those of the system', ()
             await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
             await open(page);
 
-            // By its class: a drawing, hidden from screen readers. The list beside it is what they read.
-            const map = page.locator('.cv-map');
-            const colours = await map.evaluate((drawing) => {
+            const colours = await cvMap(page).evaluate((drawing) => {
                 const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
                 const channels = (colour) => {
                     canvas.clearRect(0, 0, 1, 1);
@@ -201,17 +204,19 @@ test.describe('in forced colours, the map is drawn with those of the system', ()
 test('a station of the map leads to its position, which the header does not cover', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    const header = await page.locator('body > header').boundingBox();
-    const slugs = await page.locator('.cv-map a').evaluateAll((links) => links.map((link) => link.dataset.station));
+    const header = await page.getByRole('banner').boundingBox();
+    const slugs = await cvMap(page).evaluate((map) =>
+        [...map.querySelectorAll('[data-station]')].map(({ dataset }) => dataset.station),
+    );
     expect(slugs).toHaveLength(POSITIONS);
 
     for (const slug of [slugs[1], slugs[5], slugs[6]]) {
-        await page.locator(`[data-station="${slug}"] circle`).click();
+        await station(page, slug).click();
         await expect(page).toHaveURL(new RegExp(`#${slug}$`));
-        await expect(page.locator(`#${slug} h3`)).toBeInViewport();
+        await expect(placeOf(page, `#${slug}`).getByRole('heading', { level: 3 })).toBeInViewport();
         // Marked: the page has landed, and stands where it will stay.
         await expect.poll(() => reading(page)).toEqual({ entries: [slug], positions: [slug] });
-        const { y } = await page.locator(`#${slug}`).boundingBox();
+        const { y } = await placeOf(page, `#${slug}`).boundingBox();
         expect(y).toBeGreaterThanOrEqual(header.y + header.height);
 
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -243,7 +248,7 @@ test('it is told by more than a colour, on the line and on the position', async 
         }));
     expect(await looks()).toEqual({ stop: 'none', frame: 'none' });
 
-    await stops(page).locator('a[href="#e2e-meridian-2015"]').click();
+    await stop(page, 'Meridian Systems Engineering').click();
 
     await expect.poll(async () => (await looks()).stop).toContain('14px');
     // Solid around the frame: a second border, not only a glow.
@@ -257,6 +262,7 @@ test('what was held beside the others is told by its dashes, and what is held st
     await open(page);
 
     const styles = (selector, property) =>
+        // eslint-disable-next-line no-restricted-syntax -- what is measured is the drawing of each line
         page.locator(selector).evaluateAll((all, name) => all.map((one) => getComputedStyle(one)[name]), property);
 
     expect(await styles('.cv-map-line:not(.cv-map-line-side)', 'strokeDasharray')).toEqual(['none']);
@@ -299,7 +305,7 @@ test('the keyboard goes through each position once, by the line and not by the m
     await open(page);
     const order = await positions(page).evaluateAll((positions) => positions.map(({ id }) => `#${id}`));
 
-    await page.locator('#main-content').evaluate((main) => {
+    await page.getByRole('main').evaluate((main) => {
         main.tabIndex = -1;
         main.focus();
     });
@@ -312,22 +318,20 @@ test('the keyboard goes through each position once, by the line and not by the m
 
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${order.at(-1)}$`));
-    await expect(page.locator(order.at(-1))).toBeInViewport();
+    await expect(placeOf(page, order.at(-1))).toBeInViewport();
 });
 
 test('the keyboard leads to a position whose stop is below the screen', async ({ page }) => {
     // Animations on: stopped, nothing glides and nothing could be lost.
     await page.setViewportSize({ width: 390, height: 500 });
     await open(page, '/fr/cv', { motion: 'on' });
-    const stop = stops(page).getByRole('link', { name: 'archives départementales du Nord' });
-    const position = page.getByRole('article', { name: 'Assistant Archivist' });
 
-    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
-    await chooseByKeyboard(page, stop);
+    await expect(root(page)).toHaveCSS('scroll-behavior', 'smooth');
+    await chooseByKeyboard(page, stop(page, 'archives départementales du Nord'));
 
     // That the header leaves it clear is proven by 'a station of the map leads to its position', which waits for the
     // page to have landed: a glide comes from below, and is clear of the header all the way.
-    await expect(position).toBeInViewport();
+    await expect(position(page, 'Assistant Archivist')).toBeInViewport();
 });
 
 test('on a low screen the line scrolls by itself, and keeps the position being read in sight', async ({ page }) => {
@@ -336,11 +340,9 @@ test('on a low screen the line scrolls by itself, and keeps the position being r
     await open(page);
     expect(await stops(page).evaluate((nav) => nav.scrollHeight > nav.clientHeight)).toBe(true);
 
-    await positions(page)
-        .last()
-        .evaluate((last) => last.scrollIntoView({ behavior: 'instant' }));
+    await position(page, 'Trainee').evaluate((last) => last.scrollIntoView({ behavior: 'instant' }));
 
-    const current = stops(page).locator('[aria-current="location"]');
+    const current = entryBeingRead(stops(page));
     await expect(current).toHaveAttribute('href', '#e2e-first-2005');
     await expect
         .poll(async () => {
@@ -355,9 +357,9 @@ test('a phone held sideways reads a position without anything stuck over it', as
     await open(page);
     expect((await defects(page)).found).toEqual([]);
 
-    await stops(page).locator('a[href="#e2e-meridian-2015"]').click();
+    await stop(page, 'Meridian Systems Engineering').click();
 
-    await expect(page.locator('#e2e-meridian-2015 h3')).toBeInViewport();
+    await expect(position(page, 'Principal Web Engineer').getByRole('heading', { level: 3 })).toBeInViewport();
     // The line stays where it was, above: it would take the whole screen.
     await expect(stops(page)).not.toBeInViewport();
 });
@@ -369,13 +371,17 @@ test.describe('without JavaScript', () => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/fr/cv');
         await expect(positions(page)).toHaveCount(POSITIONS);
-        await expect(page.locator('#e2e-meridian-2015 li').first()).toBeVisible();
+        await expect(
+            position(page, 'Principal Web Engineer').getByText('Une troisième', { exact: true }),
+        ).toBeVisible();
 
-        await page.locator('[data-station="e2e-capitals-2011"] circle').click();
-        await expect(page.locator('#e2e-capitals-2011 h3')).toBeInViewport();
+        await station(page, 'e2e-capitals-2011').click();
+        await expect(
+            position(page, 'Full Stack Web Developer / Designer, Legacy Platforms').getByRole('heading', { level: 3 }),
+        ).toBeInViewport();
 
-        await stops(page).locator('a[href="#e2e-first-2005"]').click();
-        await expect(page.locator('#e2e-first-2005 h3')).toBeInViewport();
+        await stop(page, 'Ostrava').click();
+        await expect(position(page, 'Trainee').getByRole('heading', { level: 3 })).toBeInViewport();
     });
 });
 
@@ -389,15 +395,13 @@ test.describe('the arrow of a line that goes on moves, unless animations are sto
         test(name, async ({ page }) => {
             await page.setViewportSize({ width: 1440, height: 900 });
             await page.emulateMedia({ reducedMotion });
-            await page.addInitScript((choice) => {
-                sessionStorage.setItem('boot_sequence_played', '1');
-                if (choice !== null) localStorage.setItem('motion', choice);
-            }, motion);
+            await arrive(page, { motion });
             await page.goto('/fr/cv');
 
-            const arrows = page.locator('.cv-map-arrow');
-            await expect(arrows).toHaveCount(2);
-            const running = await arrows.evaluateAll((all) => all.map((arrow) => arrow.getAnimations().length));
+            // Drawn by the server: both are there from the first look.
+            const running = await cvMap(page).evaluate((map) =>
+                [...map.querySelectorAll('.cv-map-arrow')].map((arrow) => arrow.getAnimations().length),
+            );
             expect(running).toEqual(moves ? [1, 1] : [0, 0]);
         });
     }

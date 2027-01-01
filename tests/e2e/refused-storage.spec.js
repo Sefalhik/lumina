@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
-import { chooseLanguage, chooseTheme, themeList } from './helpers/header.js';
+import { bootSequence, root } from './helpers/unnamed.js';
+import { chooseLanguage, chooseTheme, motionSwitch, themeList } from './helpers/header.js';
 import { expectNoBootSequence, skipBootSequence } from './helpers/boot.js';
 import { holdTime } from './helpers/time.js';
 
@@ -29,8 +30,6 @@ function uncaught(page) {
     return errors;
 }
 
-const motionToggle = (page) => page.locator('[data-motion-toggle]');
-
 test.describe('storage that cannot be read', () => {
     test('the page shows in its default theme, without the boot sequence, and throws nothing', async ({ page }) => {
         await refuse(page, 'getItem');
@@ -38,10 +37,10 @@ test.describe('storage that cannot be read', () => {
 
         await page.goto('/fr/');
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'neon-noir');
-        await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.*/);
+        await expect(root(page)).toHaveAttribute('data-theme', 'neon-noir');
+        await expect(root(page)).not.toHaveAttribute('data-motion', /.*/);
         // A mark that cannot be read counts as seen: otherwise the sequence would play on every page.
-        await expect(motionToggle(page)).toBeVisible();
+        await expect(motionSwitch(page)).toBeVisible();
         await expectNoBootSequence(page);
         expect(errors).toEqual([]);
     });
@@ -51,11 +50,11 @@ test.describe('storage that cannot be read', () => {
         const errors = uncaught(page);
         await page.goto('/fr/');
 
-        await motionToggle(page).click();
-        await expect(motionToggle(page)).toHaveAttribute('aria-pressed', 'false');
+        await motionSwitch(page).click();
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
 
         await chooseTheme(page, 'steampunk');
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'steampunk');
+        await expect(root(page)).toHaveAttribute('data-theme', 'steampunk');
         await expect(themeList(page, 'steampunk')).toBeVisible();
 
         expect(errors).toEqual([]);
@@ -70,7 +69,7 @@ test.describe('storage that refuses to keep anything', () => {
         const errors = uncaught(page);
         await holdTime(page);
         await page.goto('/fr/');
-        await expect(page.locator('.boot-overlay')).toBeVisible();
+        await expect(bootSequence(page)).toBeVisible();
 
         await skipBootSequence(page);
 
@@ -88,7 +87,7 @@ test.describe('storage that refuses to keep anything', () => {
 
         await chooseTheme(page, 'sprawl');
 
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sprawl');
+        await expect(root(page)).toHaveAttribute('data-theme', 'sprawl');
         await expect(themeList(page, 'sprawl')).toBeVisible();
         expect(errors).toEqual([]);
     });
@@ -100,10 +99,10 @@ test.describe('storage that refuses to keep anything', () => {
         await page.goto('/fr/');
         await skipBootSequence(page);
 
-        await motionToggle(page).click();
+        await motionSwitch(page).click();
 
-        await expect(motionToggle(page)).toHaveAttribute('aria-pressed', 'false');
-        await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+        await expect(motionSwitch(page)).toHaveAttribute('aria-pressed', 'false');
+        await expect(root(page)).toHaveAttribute('data-motion', 'off');
         expect(errors).toEqual([]);
     });
 

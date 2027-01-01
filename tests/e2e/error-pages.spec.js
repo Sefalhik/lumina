@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './helpers/test.js';
+import { favicon, root } from './helpers/unnamed.js';
 import { label } from './helpers/labels.js';
 
 /**
@@ -29,7 +30,7 @@ async function open(page, theme, motion) {
         document.adoptedStyleSheets = [sheet];
     });
     await page.goto('/fr/lumina-no-such-page');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(root(page)).toHaveAttribute('data-theme', theme);
 }
 
 /** Every animation the page runs, in the order of the alphabet, and when each one ends. */
@@ -53,13 +54,14 @@ for (const [theme, { signal, effects: expected }] of Object.entries(THEMES)) {
         await open(page, theme);
         await settle(page);
 
+        // eslint-disable-next-line playwright/no-raw-locators -- a line drawn by the stylesheet, hidden from a screen reader
         const signalLine = page.locator('.error-signal');
         expect(await signalLine.evaluate((element) => getComputedStyle(element, '::before').content)).toBe(
             `"${signal}"`,
         );
         // English and decoration: a screen reader skips it.
         await expect(signalLine).toHaveAttribute('aria-hidden', 'true');
-        await expect(page.locator('#favicon')).toHaveAttribute('href', `/favicons/favicon-${theme}.svg`);
+        await expect(favicon(page)).toHaveAttribute('href', `/favicons/favicon-${theme}.svg`);
         await expect(
             page.getByRole('main').getByRole('heading', { level: 1, name: 'Not found', exact: true }),
         ).toBeVisible();
@@ -114,6 +116,7 @@ for (const [theme, { signal, effects: expected }] of Object.entries(THEMES)) {
 
 test('the rain freezes where it fell, rather than going back up', async ({ page }) => {
     await open(page, 'neon-noir', 'on');
+    // eslint-disable-next-line playwright/no-raw-locators -- the rain: an empty box the stylesheet draws on
     const place = () => page.locator('.rain-overlay').evaluate((element) => getComputedStyle(element).transform);
 
     await settle(page);
@@ -212,13 +215,16 @@ test("Steampunk's figures light up, from a glimmer to full", async ({ page }) =>
     await open(page, 'steampunk', 'on');
 
     expect(await visible(page)).toEqual([expect.objectContaining({ name: 'error-lamp', shortest: null })]);
-    const lit = await page.locator('.error-code').evaluate((element) => {
-        const [lamp] = element.getAnimations();
-        return [0, 3000].map((time) => {
-            lamp.currentTime = time;
-            return Number(getComputedStyle(element).opacity);
+    const lit = await page
+        .getByRole('main')
+        .getByText('404', { exact: true })
+        .evaluate((element) => {
+            const [lamp] = element.getAnimations();
+            return [0, 3000].map((time) => {
+                lamp.currentTime = time;
+                return Number(getComputedStyle(element).opacity);
+            });
         });
-    });
     expect(lit).toEqual([0.25, 1]);
 });
 
@@ -264,7 +270,7 @@ for (const [status, title] of [
         await page.goto(`/e2e/error/${status}/de`);
         await settle(page);
 
-        await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(root(page)).toHaveAttribute('lang', 'de');
         await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

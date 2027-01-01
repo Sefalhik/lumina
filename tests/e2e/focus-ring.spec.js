@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { mainNavigation, motionSwitch } from './helpers/header.js';
 import { label } from './helpers/labels.js';
 import { ADMIN_FOCUS_SESSION } from './helpers/auth.js';
 import { walkTheRings } from './helpers/focus-ring.js';
@@ -15,13 +16,13 @@ async function open(page, url, theme) {
     await openPage(page, url, { theme });
 }
 
-/** The islands are mounted: their buttons are there to be reached. */
-const islands = (page) => expect(page.locator('#theme-switcher button').first()).toBeVisible();
-
-for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
+for (const [theme, otherTheme] of [
+    ['sprawl', 'neon-noir'],
+    ['steampunk', 'neon-noir'],
+    ['neon-noir', 'sprawl'],
+]) {
     test(`${theme} — every kind of link, button and field of the homepage shows its ring`, async ({ page }) => {
         await open(page, '/fr/', theme);
-        await islands(page);
 
         const { seen, faults } = await walkTheRings(page);
 
@@ -29,14 +30,13 @@ for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
         // The three families of the ticket — a button with its halo, one without, a link — and the entries of
         // the menus, whose ring DaisyUI removes. The other entries are of the same kinds: of the themes, the one in
         // use and the first of the others.
-        const otherTheme = theme === 'neon-noir' ? /Sprawl/ : /Neon Noir/;
         for (const name of [
             RegExp.escape(label('home.cta_cv')),
             'LinkedIn',
             RegExp.escape(label('nav.home')),
             /GitHub/,
             /Български/,
-            otherTheme,
+            RegExp.escape(label(`js.theme_switcher.themes.${otherTheme}.label`)),
         ]) {
             expect(seen).toContainEqual(expect.stringMatching(name));
         }
@@ -87,8 +87,7 @@ test.describe('the administration', () => {
 
     test('the homepage editor shows the ring of its fields and of its small buttons', async ({ page }) => {
         await open(page, '/fr/admin/homepage', 'neon-noir');
-        await islands(page);
-        await expect(page.locator('.drag-tech').first()).toBeVisible();
+        await expect(page.getByRole('button', { name: label('js.skills_editor.add_category') })).toBeVisible();
 
         // The header is the public pages', measured on the homepage.
         const { seen, faults } = await walkTheRings(page, 'main');
@@ -99,7 +98,7 @@ test.describe('the administration', () => {
 
     test('a card lights up under the keyboard as it does under the pointer', async ({ page }) => {
         await open(page, '/fr/admin', 'sprawl');
-        const card = page.locator('main a.group').first();
+        const card = page.getByRole('main').getByRole('link', { name: label('admin.identity_nav') });
         const border = () => card.evaluate((element) => getComputedStyle(element).borderTopColor);
         const resting = await border();
 
@@ -118,8 +117,8 @@ test.describe('the administration', () => {
 
 test('the Tab key draws a ring that was not there, and moves it along', async ({ page }) => {
     await open(page, '/fr/', 'sprawl');
-    const logo = page.locator('header a').first();
-    const next = page.locator('header nav a').first();
+    const logo = page.getByRole('banner').getByRole('link', { name: 'Cardascia IT' });
+    const next = mainNavigation(page).getByRole('link', { name: label('nav.home') });
     const ring = (element) => element.evaluate((node) => getComputedStyle(node).outlineStyle);
     // First, the way to the content.
     await page.keyboard.press('Tab');
@@ -135,7 +134,7 @@ test('the Tab key draws a ring that was not there, and moves it along', async ({
 
 test('a click leaves no ring on a button: only the keyboard asks for one', async ({ page }) => {
     await open(page, '/fr/', 'sprawl');
-    const toggle = page.locator('[data-motion-toggle]');
+    const toggle = motionSwitch(page);
 
     await toggle.click();
 

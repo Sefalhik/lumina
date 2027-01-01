@@ -58,8 +58,8 @@ server per core. Re-measure before changing the number, and change it in `helper
 
 `parallelIndex`, not `workerIndex`: the first is the worker's slot, stable from 0 to workers − 1;
 the second grows every time a worker restarts after a failure. A spec that names a port
-(`localhost:8001`) or imports `@playwright/test` directly escapes its slot: the Vitest guard above
-fails on both (LUMN-109 turns the import rule into an ESLint rule).
+(`localhost:8001`) or imports `@playwright/test` directly escapes its slot: the Vitest guard above fails on the first,
+ESLint on the second.
 
 ### The databases
 Prerequisite (one-time): the template database, and a role allowed to create databases.

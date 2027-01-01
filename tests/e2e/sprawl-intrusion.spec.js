@@ -1,4 +1,9 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { contacts, mainNavigation, themeButton, themeChoice } from './helpers/header.js';
+import { profile } from './helpers/homepage.js';
+import { label } from './helpers/labels.js';
+import { root } from './helpers/unnamed.js';
 
 /**
  * Sprawl's intrusion (LUMN-103, criterion 7): on hover or keyboard focus, a link or a button
@@ -11,36 +16,31 @@ import { test, expect } from './helpers/test.js';
 const INTRUSION = 'sprawl-intrusion';
 
 async function open(page, theme) {
-    await page.addInitScript(
-        ({ chosen, name }) => {
-            sessionStorage.setItem('boot_sequence_played', '1');
-            localStorage.setItem('theme', chosen);
-
-            // Every start, repeat and end of the intrusion, with the element it played on. Its duration is read in
-            // the styles, not on the animation: when a frame lasts longer than the burst, the browser announces the
-            // start of an animation that is already over, and gone.
-            window.intrusions = [];
-            for (const type of ['animationstart', 'animationiteration', 'animationend']) {
-                document.addEventListener(
-                    type,
-                    (event) => {
-                        if (event.animationName !== name) return;
-                        const { animationDuration, animationIterationCount } = getComputedStyle(event.target);
-                        window.intrusions.push({
-                            type,
-                            target: event.target,
-                            duration: parseFloat(animationDuration) * 1000,
-                            iterations: Number(animationIterationCount),
-                        });
-                    },
-                    true,
-                );
-            }
-        },
-        { chosen: theme, name: INTRUSION },
-    );
+    await arrive(page, { theme });
+    await page.addInitScript((name) => {
+        // Every start, repeat and end of the intrusion, with the element it played on. Its duration is read in
+        // the styles, not on the animation: when a frame lasts longer than the burst, the browser announces the
+        // start of an animation that is already over, and gone.
+        window.intrusions = [];
+        for (const type of ['animationstart', 'animationiteration', 'animationend']) {
+            document.addEventListener(
+                type,
+                (event) => {
+                    if (event.animationName !== name) return;
+                    const { animationDuration, animationIterationCount } = getComputedStyle(event.target);
+                    window.intrusions.push({
+                        type,
+                        target: event.target,
+                        duration: parseFloat(animationDuration) * 1000,
+                        iterations: Number(animationIterationCount),
+                    });
+                },
+                true,
+            );
+        }
+    }, INTRUSION);
     await page.goto('/fr/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(root(page)).toHaveAttribute('data-theme', theme);
 }
 
 /** The recorded events of one type on the element itself. */
@@ -69,7 +69,8 @@ async function hovered(locator) {
 /** Moves the pointer onto the page's margin, away from every control. */
 const leave = (page) => page.mouse.move(2, 600);
 
-const navLink = (page) => page.locator('header nav a').first();
+const navLink = (page) => mainNavigation(page).getByRole('link', { name: label('nav.home') });
+const footerLink = (page) => contacts(page).getByRole('link', { name: 'GitHub' });
 
 test('a link shudders once on hover, never loops, and again on the next approach', async ({ page }) => {
     await open(page, 'sprawl');
@@ -93,14 +94,14 @@ test('a link shudders once on hover, never loops, and again on the next approach
     await expect.poll(() => recorded(link, 'animationstart')).toHaveLength(2);
 });
 
-for (const [kind, selector] of [
-    ['a link styled as a button (.btn)', '#hero-profiles > a'],
-    ['a button styled as a button (the theme switcher)', '#theme-switcher > .dropdown > button'],
-    ['a footer link', 'footer nav a'],
+for (const [kind, find] of [
+    ['a link styled as a button (.btn)', (page) => profile(page, 'LinkedIn')],
+    ['a button styled as a button (the theme switcher)', themeButton],
+    ['a footer link', footerLink],
 ]) {
     test(`${kind} shudders too`, async ({ page }) => {
         await open(page, 'sprawl');
-        const control = page.locator(selector).first();
+        const control = find(page);
 
         await control.hover();
         await expect.poll(() => recorded(control, 'animationstart')).toHaveLength(1);
@@ -110,8 +111,8 @@ for (const [kind, selector] of [
 test('a plain button shudders too: a theme in the switcher', async ({ page }) => {
     // Every other button of the public page is a .btn: this one proves `button` itself is covered.
     await open(page, 'sprawl');
-    await page.locator('#theme-switcher > .dropdown > button').click();
-    const option = page.locator('#theme-switcher li button').first();
+    await themeButton(page).click();
+    const option = themeChoice(page, 'neon-noir');
     await expect(option).toBeVisible();
     expect(await option.evaluate((element) => element.classList.contains('btn'))).toBe(false);
 
@@ -122,7 +123,7 @@ test('a plain button shudders too: a theme in the switcher', async ({ page }) =>
 test("nothing loops in a footer link: Néon's hover glitch stays in Néon", async ({ page }) => {
     // The footer's labels carry .glitch-hover, which repeats for as long as the pointer stays.
     await open(page, 'sprawl');
-    const link = page.locator('footer nav a').first();
+    const link = footerLink(page);
 
     await link.hover();
     await expect.poll(() => recorded(link, 'animationend')).toHaveLength(1);
@@ -139,7 +140,7 @@ test("nothing loops in a footer link: Néon's hover glitch stays in Néon", asyn
 test("Néon keeps its hover glitch on the footer's labels", async ({ page }) => {
     // Its selector was narrowed to Néon by LUMN-103: this proves the narrowing kept it there.
     await open(page, 'neon-noir');
-    const link = page.locator('footer nav a').first();
+    const link = footerLink(page);
     const playing = () =>
         link.evaluate((element) =>
             element
@@ -158,7 +159,7 @@ test("Néon keeps its hover glitch on the footer's labels", async ({ page }) => 
 test('keyboard focus: the burst plays once, and the focus ring is drawn all through it', async ({ page }) => {
     await open(page, 'sprawl');
     // The one with a transform in its burst — the case that could move or clip the ring.
-    const button = page.locator('#hero-profiles > a').first();
+    const button = profile(page, 'LinkedIn');
 
     // Paused by the stylesheet before it starts, never caught as it plays: on a slow machine, one frame can last
     // longer than the whole burst, which is then over before a script hears of it.
@@ -253,7 +254,7 @@ for (const [name, options, stop] of STOPPED) {
         test("Néon's footer labels do not glitch on hover", async ({ page }) => {
             await stop(page);
             await open(page, 'neon-noir');
-            const link = page.locator('footer nav a').first();
+            const link = footerLink(page);
 
             await hovered(link);
 

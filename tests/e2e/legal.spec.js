@@ -1,4 +1,7 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { chooseLanguage, chooseTheme, motionSwitch } from './helpers/header.js';
+import { entryBeingRead, root } from './helpers/unnamed.js';
 import { label } from './helpers/labels.js';
 import { playBootSequence } from './helpers/boot.js';
 import { pageReady } from './helpers/ready.js';
@@ -11,46 +14,45 @@ import { holdTime } from './helpers/time.js';
  * tests/Feature/Http/LegalPageTest.php, the accessibility in accessibility.spec.js.
  */
 
-const skipBoot = (page) => page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
-
 for (const [name, path] of [
     ['the homepage', '/de'],
     ['the login page', '/de/login'],
 ]) {
     test(`the footer of ${name} leads to it, in the same language`, async ({ page }) => {
-        await skipBoot(page);
+        await arrive(page);
         await page.goto(path);
-        await page.locator('footer a[href$="/de/legal"]').click();
+        const link = page.getByRole('contentinfo').getByRole('link', { name: label('legal.title', 'de') });
+        await link.click();
 
         await expect(page).toHaveURL(/\/de\/legal$/);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await expect(page.locator('footer [aria-current="page"]')).toBeVisible();
+        await expect(link).toHaveAttribute('aria-current', 'page');
     });
 }
 
 test('the keyboard goes from the contents to a section, which the sticky header does not cover', async ({ page }) => {
-    await skipBoot(page);
+    await arrive(page);
     await page.goto('/fr/legal');
 
     const entry = page
         .getByRole('navigation', { name: label('legal.contents_label') })
         .getByRole('link', { name: label('legal.rights_heading') });
-    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+    await expect(root(page)).toHaveCSS('scroll-behavior', 'smooth');
     await chooseByKeyboard(page, entry);
 
     await expect(page).toHaveURL(/#rights$/);
     const heading = page.getByRole('heading', { name: label('legal.rights_heading') });
     await expect(heading).toBeInViewport();
 
-    const header = await page.locator('body > header').boundingBox();
+    const header = await page.getByRole('banner').boundingBox();
     await expect.poll(async () => (await heading.boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height);
 });
 
 test('the contents mark the section being read, as the page scrolls and when an entry is chosen', async ({ page }) => {
-    await skipBoot(page);
+    await arrive(page);
     await page.goto('/fr/legal');
     const contents = page.getByRole('navigation', { name: label('legal.contents_label') });
-    const current = contents.locator('[aria-current="location"]');
+    const current = entryBeingRead(contents);
     await expect(current).toHaveCount(0);
 
     const ids = await contents.getByRole('link').evaluateAll((links) => links.map((link) => link.hash.slice(1)));
@@ -70,22 +72,19 @@ test.describe('choosing an entry glides to its section, unless animations are st
     ]) {
         test(name, async ({ page }) => {
             await page.emulateMedia({ reducedMotion });
-            await page.addInitScript((choice) => {
-                sessionStorage.setItem('boot_sequence_played', '1');
-                if (choice !== null) localStorage.setItem('motion', choice);
-            }, motion);
+            await arrive(page, { motion });
             await page.goto('/fr/legal');
 
             await pageReady(page);
 
             // Asked of the browser, not counted on the way: a slow machine shows one place of a glide, or none.
-            await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
+            await expect(root(page)).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
             const entry = page.getByRole('link', { name: label('legal.backups_heading') });
             await entry.click();
             // The pointer never stops the glide: only an entry reached by keyboard does, until it is chosen.
-            await expect(page.locator('html')).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
+            await expect(root(page)).toHaveCSS('scroll-behavior', glides ? 'smooth' : 'auto');
 
-            await expect(page.locator('#backups')).toBeInViewport();
+            await expect(page.getByRole('heading', { name: label('legal.backups_heading') })).toBeInViewport();
             await expect(entry).toHaveAttribute('aria-current', 'location');
         });
     }
@@ -93,13 +92,13 @@ test.describe('choosing an entry glides to its section, unless animations are st
 
 test('a phone reads it without scrolling sideways, in every theme', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 }); // WCAG 1.4.10, the narrowest width asked for
-    await skipBoot(page);
+    await arrive(page);
 
     for (const theme of ['sprawl', 'steampunk', 'neon-noir']) {
         await page.goto('/fr/legal');
         await page.evaluate((chosen) => localStorage.setItem('theme', chosen), theme);
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(root(page)).toHaveAttribute('data-theme', theme);
 
         // The text itself, not the page: what overflows its box is cut or covered without a scrollbar.
         const tooWide = await page.evaluate(() =>
@@ -116,11 +115,9 @@ test('the browser holds, after a visit, exactly what the page declares', async (
     await holdTime(page);
     await page.goto('/fr/');
     await playBootSequence(page);
-    await page.locator('[data-motion-toggle]').click();
-    await page.locator('#theme-switcher button').first().click();
-    await page.locator('#theme-switcher [role="option"] button').nth(1).click();
-    await page.locator('#language-switcher button').first().click();
-    await page.locator('#language-switcher a[href*="/en"]').first().click();
+    await motionSwitch(page).click();
+    await chooseTheme(page, 'steampunk');
+    await chooseLanguage(page, 'English');
     await expect(page).toHaveURL(/\/en/);
     await page.goto('/fr/legal');
 

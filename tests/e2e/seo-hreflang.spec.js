@@ -1,5 +1,7 @@
 import { test, expect } from './helpers/test.js';
-import { languageButton } from './helpers/header.js';
+import { arrive } from './helpers/open-page.js';
+import { headLinks } from './helpers/unnamed.js';
+import { languageButton, languageList } from './helpers/header.js';
 
 /**
  * Guards against divergence between the TWO implementations of "what is this
@@ -35,19 +37,14 @@ const headAlternates = (page) =>
 const switcherHrefs = async (page) => {
     await languageButton(page).click();
 
-    return page.evaluate(() =>
-        Object.fromEntries(
-            [...document.querySelectorAll('#language-switcher [role="listbox"] a[hreflang]')].map((el) => [
-                el.getAttribute('hreflang'),
-                el.href,
-            ]),
-        ),
-    );
+    return languageList(page)
+        .getByRole('link')
+        .evaluateAll((links) => Object.fromEntries(links.map((link) => [link.hreflang, link.href])));
 };
 
 test.describe('SEO — hreflang tags and language switcher agree', () => {
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
     });
 
     test('head alternates and switcher links match on the homepage', async ({ page }) => {
@@ -88,18 +85,18 @@ test.describe('SEO — hreflang tags and language switcher agree', () => {
         // match would happily accept.
         await page.goto('/fr/cv');
 
-        const canonical = await page.locator('head link[rel="canonical"]').getAttribute('href');
+        const canonical = await headLinks(page, 'canonical').getAttribute('href');
 
         expect(path(canonical)).toBe('/fr/cv');
 
-        await expect(page.locator('head link[rel="alternate"]')).toHaveCount(INDEXABLE.length + 1);
-        await expect(page.locator('head link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
+        await expect(headLinks(page, 'alternate')).toHaveCount(INDEXABLE.length + 1);
+        await expect(headLinks(page, 'alternate', 'x-default')).toHaveCount(1);
     });
 
     test('a served but non-indexed locale exposes no alternates', async ({ page }) => {
         await page.goto('/mt/');
 
-        await expect(page.locator('head link[rel="canonical"]')).toHaveCount(1);
-        await expect(page.locator('head link[rel="alternate"]')).toHaveCount(0);
+        await expect(headLinks(page, 'canonical')).toHaveCount(1);
+        await expect(headLinks(page, 'alternate')).toHaveCount(0);
     });
 });

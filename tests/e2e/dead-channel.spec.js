@@ -1,4 +1,6 @@
 import { test, expect } from './helpers/test.js';
+import { arrive } from './helpers/open-page.js';
+import { snow } from './helpers/unnamed.js';
 import { ADMIN_SNOW_SESSION } from './helpers/auth.js';
 import { pageReady } from './helpers/ready.js';
 import { holdTime, playTime } from './helpers/time.js';
@@ -12,18 +14,14 @@ import { holdTime, playTime } from './helpers/time.js';
  * draws twelve frames a second on any machine, and one that is stopped draws none however long it is given.
  */
 
-const canvas = (page) => page.locator('canvas.dead-channel');
-const frames = async (page) => Number(await canvas(page).getAttribute('data-frames'));
+const frames = async (page) => Number(await snow(page).getAttribute('data-frames'));
 
 /** A second of the page's time, and the frames a running snow draws in it: twelve, less one for the roundings. */
 const SECOND = 1000;
 const FRAMES = 11;
 
 async function open(page, theme) {
-    await page.addInitScript((chosen) => {
-        sessionStorage.setItem('boot_sequence_played', '1');
-        localStorage.setItem('theme', chosen);
-    }, theme);
+    await arrive(page, { theme });
     await holdTime(page);
     await page.goto('/fr/');
     await pageReady(page);
@@ -40,9 +38,9 @@ async function setHidden(page, hidden) {
 test('Sprawl draws the snow behind the page, marked decorative', async ({ page }) => {
     await open(page, 'sprawl');
 
-    await expect(canvas(page)).toBeVisible();
-    await expect(canvas(page)).toHaveAttribute('aria-hidden', 'true');
-    await expect(canvas(page)).toHaveAttribute('data-a11y-role', 'decorative');
+    await expect(snow(page)).toBeVisible();
+    await expect(snow(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(snow(page)).toHaveAttribute('data-a11y-role', 'decorative');
 
     const before = await frames(page);
     await playTime(page, SECOND);
@@ -94,7 +92,7 @@ for (const theme of ['steampunk', 'neon-noir']) {
     test(`${theme} shows no snow, and runs nothing`, async ({ page }) => {
         await open(page, theme);
 
-        await expect(canvas(page)).toBeHidden();
+        await expect(snow(page)).toBeHidden();
         await playTime(page, SECOND);
         expect(await frames(page)).toBe(0);
     });
@@ -105,7 +103,7 @@ test('leaving Sprawl stops the snow, coming back starts it', async ({ page }) =>
     await expect.poll(() => frames(page)).toBeGreaterThan(0);
 
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'neon-noir'));
-    await expect(canvas(page)).toBeHidden();
+    await expect(snow(page)).toBeHidden();
     const away = await frames(page);
     await playTime(page, SECOND);
     expect(await frames(page)).toBe(away);
@@ -180,7 +178,7 @@ test.describe('the admin pages', () => {
         await holdTime(page);
         await page.goto('/fr/admin');
 
-        await expect(canvas(page)).toBeVisible();
+        await expect(snow(page)).toBeVisible();
         const before = await frames(page);
         await playTime(page, SECOND);
         expect(await frames(page)).toBeGreaterThanOrEqual(before + FRAMES);
@@ -229,8 +227,8 @@ test.describe("Sprawl's console panels", () => {
         await open(page, 'sprawl');
 
         const { height, lineHeight } = await page
-            .locator('h1 span')
-            .nth(1)
+            .getByRole('heading', { level: 1 })
+            .getByText('Bernard-Cardascia', { exact: true })
             .evaluate((span) => ({
                 height: span.getBoundingClientRect().height,
                 lineHeight: parseFloat(getComputedStyle(span).lineHeight),

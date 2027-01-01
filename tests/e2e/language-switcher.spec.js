@@ -1,11 +1,12 @@
 import { test, expect } from './helpers/test.js';
+import { root } from './helpers/unnamed.js';
 import { label } from './helpers/labels.js';
 import { chooseLanguage, languageButton, languageList } from './helpers/header.js';
-import { openTwoTabs } from './helpers/open-page.js';
+import { arrive, openTwoTabs } from './helpers/open-page.js';
 
 test.describe('LanguageSwitcher', () => {
     test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
+        await arrive(page);
         await page.goto('/fr/');
     });
 
@@ -47,7 +48,7 @@ test.describe('LanguageSwitcher', () => {
     test('switching locale reloads the page with the correct html[lang]', async ({ page }) => {
         await chooseLanguage(page, 'Deutsch');
 
-        await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(root(page)).toHaveAttribute('lang', 'de');
         await expect(page).toHaveURL(/\/de\//);
     });
 
@@ -55,7 +56,7 @@ test.describe('LanguageSwitcher', () => {
         await page.goto('/fr/cv');
         await chooseLanguage(page, 'English');
 
-        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(root(page)).toHaveAttribute('lang', 'en');
         await expect(page).toHaveURL(/\/en\/cv/);
     });
 });
@@ -67,7 +68,7 @@ test.describe('LanguageSwitcher — cross-tab sync', () => {
         await chooseLanguage(page, 'Deutsch');
 
         await expect(other).toHaveURL(/\/de\//);
-        await expect(other.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(root(other)).toHaveAttribute('lang', 'de');
     });
 
     test('other tab navigates to the equivalent sub-path in the new locale', async ({ context }) => {
@@ -76,6 +77,6 @@ test.describe('LanguageSwitcher — cross-tab sync', () => {
         await chooseLanguage(page, 'English');
 
         await expect(other).toHaveURL(/\/en\/cv/);
-        await expect(other.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(root(other)).toHaveAttribute('lang', 'en');
     });
 });

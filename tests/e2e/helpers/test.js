@@ -17,8 +17,8 @@ import { sessionFileFor, urlFor } from './workers.js';
  * that exists in no slot's database. That is exactly how the first version of this file failed.
  *
  * The slot is testInfo.parallelIndex, stable from 0 to workers - 1 — not workerIndex, which grows
- * every time a worker restarts after a failure. scripts/__tests__/e2e-workers.test.js fails when a
- * spec imports @playwright/test directly or sets storageState, and so escapes all of this.
+ * every time a worker restarts after a failure. ESLint refuses a spec that imports
+ * @playwright/test directly, scripts/__tests__/e2e-workers.test.js one that sets storageState: both escape all of this.
  */
 export const test = base.extend({
     adminSession: [null, { option: true }],

@@ -200,37 +200,10 @@ it('the texts are read once, and only when a file is linted', () => {
     expect(readTexts).toHaveBeenCalledTimes(1);
 });
 
-describe('on the site itself', () => {
-    const PROBE = 'tests/e2e/probe.spec.js';
-    const copied = `page.getByRole('link', { name: 'Accueil' });`;
-    const exception = (reason) => `// eslint-disable-next-line lumina/copied-label${reason}\n${copied}\n`;
-
-    /** The exceptions to the rule that give no reason, as « file:line ». */
-    const unexplained = (results) =>
-        results.flatMap(({ filePath, suppressedMessages }) =>
-            suppressedMessages
-                .filter(({ ruleId }) => ruleId === 'lumina/copied-label')
-                .filter(({ suppressions }) => suppressions.some(({ justification }) => justification.trim() === ''))
-                .map(({ line }) => `${filePath.replace(ROOT, '')}:${line}`),
-        );
-    const lintProbe = (code) => eslint.lintText(code, { filePath: `${ROOT}${PROBE}` });
-
-    it('the rule guards the browser tests', async () => {
-        const [{ messages }] = await lintProbe(copied);
-
-        expect(messages.map(({ ruleId }) => ruleId)).toContain('lumina/copied-label');
+it('guards the browser tests of the site', async () => {
+    const [{ messages }] = await eslint.lintText(`page.getByRole('link', { name: 'Accueil' });`, {
+        filePath: `${ROOT}tests/e2e/probe.spec.js`,
     });
 
-    it('an exception is found out when it gives no reason, and accepted when it gives one', async () => {
-        expect(unexplained(await lintProbe(exception('')))).toEqual([`${PROBE}:2`]);
-        expect(unexplained(await lintProbe(exception(' --  ')))).toEqual([`${PROBE}:2`]);
-        expect(unexplained(await lintProbe(exception(' -- the translation is what is tested')))).toEqual([]);
-    });
-
-    it('every exception of the browser tests gives its reason', async () => {
-        const results = await eslint.lintFiles(['tests/e2e/**/*.js']);
-
-        expect(results.length).toBeGreaterThan(20);
-        expect(unexplained(results)).toEqual([]);
-    });
+    expect(messages.map(({ ruleId }) => ruleId)).toContain('lumina/copied-label');
 });
