@@ -17,7 +17,7 @@
         "lint:scss": "stylelint 'resources/css/**/*.scss'",
         "lint:copies": "jscpd --baseline .jscpd-baseline.json --fail-on-new-clones --new-only --fail-on-empty --no-tips",
         "lint:fix": "stylelint 'resources/css/**/*.scss' --fix",
-        "format": "prettier --write 'resources/**/*.{scss,vue,js}'",
+        "format": "prettier --write 'resources/**/*.{scss,vue,js}' '{scripts,tests/e2e}/**/*.js' '*.{js,mjs}'",
         "test:unit": "vitest",
         "test:unit:run": "vitest run",
         "test:unit:coverage": "vitest run --coverage",

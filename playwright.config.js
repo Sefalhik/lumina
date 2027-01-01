@@ -1,5 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_WORKERS, e2eBrowser, e2eMode, modeNotice, portFor, serverEnv, slots, urlFor } from './tests/e2e/helpers/workers.js';
+import {
+    E2E_WORKERS,
+    e2eBrowser,
+    e2eMode,
+    modeNotice,
+    portFor,
+    serverEnv,
+    slots,
+    urlFor,
+} from './tests/e2e/helpers/workers.js';
 
 // Said once, by the runner: its workers load this file too (LUMN-106). Read here rather than in the
 // preflight, so that `npm run test:e2e`, which runs no preflight, announces it as well.

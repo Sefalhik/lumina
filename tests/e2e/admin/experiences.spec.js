@@ -69,7 +69,11 @@ test('creating an experience publishes it on the CV page', async ({ page }) => {
 
 test('the position just created was given an identifier, which the form explains', async ({ page }) => {
     await page.goto('/fr/admin/experiences');
-    await page.getByRole('listitem').filter({ hasText: JOB_TITLE }).getByRole('link', { name: label('admin.experience_edit_heading') }).click();
+    await page
+        .getByRole('listitem')
+        .filter({ hasText: JOB_TITLE })
+        .getByRole('link', { name: label('admin.experience_edit_heading') })
+        .click();
 
     const slug = page.getByRole('textbox', { name: label('admin.experience_field_slug') });
     await expect(slug).toHaveValue('playwright-holdings-2022');

@@ -39,8 +39,13 @@ function faults(found, width) {
     return found.flatMap((piece, index) => [
         ...(piece.left < 0 || piece.right > width ? [`${width}px: "${piece.name}" leaves the screen`] : []),
         // WCAG 2.5.8.
-        ...(piece.right - piece.left < 24 || piece.bottom - piece.top < 24 ? [`${width}px: "${piece.name}" is too small to press`] : []),
-        ...found.slice(index + 1).filter((other) => overlap(piece, other)).map((other) => `${width}px: "${piece.name}" and "${other.name}" overlap`),
+        ...(piece.right - piece.left < 24 || piece.bottom - piece.top < 24
+            ? [`${width}px: "${piece.name}" is too small to press`]
+            : []),
+        ...found
+            .slice(index + 1)
+            .filter((other) => overlap(piece, other))
+            .map((other) => `${width}px: "${piece.name}" and "${other.name}" overlap`),
     ]);
 }
 
@@ -73,13 +78,20 @@ test.describe('nothing in the header touches anything else, at any width', () =>
     test('with the links that come back to the navigation: projects, blog', async ({ page }) => {
         // LUMN-104 withdrew them until their pages are ready. The header must hold the day they return.
         await open(page, '/el/', 'neon-noir');
-        await page.getByRole('banner').getByRole('navigation').getByRole('list').evaluate((list, labels) => {
-            for (const label of labels) {
-                const item = list.firstElementChild.cloneNode(true);
-                item.querySelector('a').textContent = label;
-                list.append(item);
-            }
-        }, ['Έργα', 'Ιστολόγιο']);
+        await page
+            .getByRole('banner')
+            .getByRole('navigation')
+            .getByRole('list')
+            .evaluate(
+                (list, labels) => {
+                    for (const label of labels) {
+                        const item = list.firstElementChild.cloneNode(true);
+                        item.querySelector('a').textContent = label;
+                        list.append(item);
+                    }
+                },
+                ['Έργα', 'Ιστολόγιο'],
+            );
 
         expect(await faultsAtEveryWidth(page)).toEqual([]);
     });
@@ -270,7 +282,11 @@ test.describe('the menu, under 1024 pixels', () => {
     });
 
     test('it opens without JavaScript, on the links of the site', async ({ browser, baseURL }) => {
-        const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 700 } });
+        const context = await browser.newContext({
+            baseURL,
+            javaScriptEnabled: false,
+            viewport: { width: 390, height: 700 },
+        });
         const page = await context.newPage();
         await page.goto('/fr/');
         await expect(page.locator('[data-header-menu]')).toBeHidden();
@@ -293,7 +309,12 @@ test.describe('from the keyboard', () => {
                 if (!element.closest('header, a[href="#main-content"]')) return null;
                 const shown = element.cloneNode(true);
                 shown.querySelectorAll('.sr-only').forEach((said) => said.remove());
-                return element.getAttribute('aria-label') ?? (element.hasAttribute('data-motion-toggle') ? 'motion' : shown.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name');
+                return (
+                    element.getAttribute('aria-label') ??
+                    (element.hasAttribute('data-motion-toggle')
+                        ? 'motion'
+                        : shown.textContent.replace(/\s+/g, ' ').trim() || 'a box with no name')
+                );
             });
             if (stop === null) break;
             reached.push(stop);
@@ -301,11 +322,18 @@ test.describe('from the keyboard', () => {
         return reached;
     }
 
-    test('on a phone, the menu comes after the way to the content, the logo and the motion switch', async ({ page }) => {
+    test('on a phone, the menu comes after the way to the content, the logo and the motion switch', async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, '/fr/', 'sprawl');
 
-        expect(await stops(page, 4)).toEqual([label('nav.skip_to_content'), 'CARDASCIA::IT', 'motion', label('nav.menu')]);
+        expect(await stops(page, 4)).toEqual([
+            label('nav.skip_to_content'),
+            'CARDASCIA::IT',
+            'motion',
+            label('nav.menu'),
+        ]);
     });
 
     test('on a desk, the folded menu leaves no stop behind it', async ({ page }) => {

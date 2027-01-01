@@ -224,7 +224,7 @@ describe('how the end-to-end specs wait', () => {
     it('is held on the files about to be committed', () => {
         const staged = JSON.parse(readFileSync(`${ROOT}.lintstagedrc.json`, 'utf8'));
 
-        expect(staged['tests/e2e/**/*.js']).toEqual(['eslint']);
+        expect(staged['tests/e2e/**/*.js']).toEqual(['prettier --write', 'eslint']);
     });
 
     it('is held by the command the hook and the CI run', () => {

@@ -31,9 +31,7 @@ test.describe('Footer — site identity', () => {
 
     test('every seeded network is linked', async ({ page }) => {
         for (const network of NETWORKS) {
-            await expect(
-                contactNav(page).getByRole('link', { name: new RegExp(network, 'i') }),
-            ).toHaveCount(1);
+            await expect(contactNav(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveCount(1);
         }
     });
 
@@ -47,9 +45,10 @@ test.describe('Footer — site identity', () => {
 
     test('external links do not leak the opener', async ({ page }) => {
         for (const network of NETWORKS) {
-            await expect(
-                contactNav(page).getByRole('link', { name: new RegExp(network, 'i') }),
-            ).toHaveAttribute('rel', /noopener/);
+            await expect(contactNav(page).getByRole('link', { name: new RegExp(network, 'i') })).toHaveAttribute(
+                'rel',
+                /noopener/,
+            );
         }
     });
 
@@ -206,7 +205,9 @@ test.describe('Admin — site identity form', () => {
 
         await save(page);
 
-        await expect(page.getByText(label('admin.identity_url_wrong_host', 'fr', { host: 'github.com' }))).toBeVisible();
+        await expect(
+            page.getByText(label('admin.identity_url_wrong_host', 'fr', { host: 'github.com' })),
+        ).toBeVisible();
     });
 
     test('a rejected submission keeps what the user typed', async ({ page }) => {
@@ -234,9 +235,10 @@ test.describe('Admin — site identity form', () => {
 
         const footer = page.locator('footer');
         await expect(footer).toContainText('Identité Modifiée');
-        await expect(
-            footer.getByRole('link', { name: /Mastodon/i }),
-        ).toHaveAttribute('href', 'https://piaille.fr/@quelquun');
+        await expect(footer.getByRole('link', { name: /Mastodon/i })).toHaveAttribute(
+            'href',
+            'https://piaille.fr/@quelquun',
+        );
     });
 
     test('clearing a field removes it from the footer and the hero', async ({ page }) => {
@@ -247,9 +249,7 @@ test.describe('Admin — site identity form', () => {
         await page.addInitScript(() => sessionStorage.setItem('boot_sequence_played', '1'));
         await page.goto('/fr/');
 
-        await expect(
-            page.locator('footer').getByRole('link', { name: /Mastodon/i }),
-        ).toHaveCount(0);
+        await expect(page.locator('footer').getByRole('link', { name: /Mastodon/i })).toHaveCount(0);
         await expect(page.locator('#hero-profiles').getByRole('link', { name: /Mastodon/i })).toHaveCount(0);
         await expect(page.locator('#hero-profiles').getByRole('link', { name: /LinkedIn/i })).toHaveCount(1);
     });

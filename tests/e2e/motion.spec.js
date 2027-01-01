@@ -318,7 +318,9 @@ test.describe('the switch itself', () => {
     test('is named in the language of the page', async ({ page }) => {
         await open(page, '/de/');
 
-        await expect(page.getByRole('button', { name: label('js.motion_toggle.label', 'de'), exact: true })).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: label('js.motion_toggle.label', 'de'), exact: true }),
+        ).toBeVisible();
     });
 
     test('works from the keyboard, and comes before the languages', async ({ page }) => {
