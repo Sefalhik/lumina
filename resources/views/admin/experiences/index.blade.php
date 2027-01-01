@@ -23,7 +23,7 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <p class="font-mono text-[10px] tracking-[0.3em] uppercase text-base-content/70 mb-2">
-                    {{ $row['period'] }}
+                    <x-said :text="$row['period']"/>
                 </p>
                 <p class="font-display text-lg text-primary tracking-wide">{{ $row['job_title'] }}</p>
                 <p class="font-mono text-sm text-base-content/70">{{ $row['employer'] }}</p>

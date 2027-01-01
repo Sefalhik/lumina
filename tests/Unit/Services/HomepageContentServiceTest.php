@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services;
 
 use App\Services\HomepageContentService;
+use App\Services\TwoTexts;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -113,7 +114,7 @@ class HomepageContentServiceTest extends TestCase
     #[DataProvider('subtitles')]
     public function test_the_subtitle_is_drawn_as_written_and_said_with_its_pauses(string $subtitle, string $said): void
     {
-        $this->assertSame(['drawn' => $subtitle, 'said' => $said], $this->service->subtitle($subtitle));
+        $this->assertEquals(new TwoTexts(drawn: $subtitle, said: $said), $this->service->subtitle($subtitle));
     }
 
     /**

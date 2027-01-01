@@ -7,11 +7,11 @@
         <div class="min-w-0">
             <h3 id="{{ $item['slug'] }}-title" lang="en" class="font-display text-xl leading-tight tracking-wide text-primary md:text-2xl">{{ $item['job_title'] }}</h3>
             <p class="mt-2 font-mono text-sm text-base-content/85">
-                <x-said :text="$item['workplace']['drawn']" :as="$item['workplace']['said']" name :capitals="false"/>
+                <x-said :text="$item['workplace']" name :capitals="false"/>
             </p>
         </div>
         <div class="font-mono">
-            <p class="font-bold text-base-content">{{ $item['period'] }}</p>
+            <p class="font-bold text-base-content"><x-said :text="$item['period']" :capitals="false"/></p>
             <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-content/75">
                 @if ($item['duration'])
                 <span>{{ $item['duration'] }}</span>

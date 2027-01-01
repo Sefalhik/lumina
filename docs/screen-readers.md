@@ -32,6 +32,7 @@ drawn and hidden from the voice, one said and seen by nobody.
 <h2 class="uppercase"><x-said :text="__('home.about_heading')"/></h2>          {{-- capitals: drawn, not said --}}
 <x-said :text="$link['label']" :as="__('footer.social_aria', …)"/>             {{-- other words for the ear --}}
 <x-said :text="$item['employer']" name :capitals="false"/>                     {{-- a name that may be in capitals --}}
+<x-said :text="$item['period']" :capitals="false"/>                        {{-- a TwoTexts: a service wrote both --}}
 <x-said :text="$tech" :capitals="false"/>                                      {{-- one text, unless a rule changes it --}}
 ```
 
@@ -81,6 +82,7 @@ What may be done is to write it **another right way**. `App\Services\SpokenTextS
 | `CV` | « chevaux », the unit of power | `C.V.` |
 | `PHP 8.6` | « 8 Philippine pesos point 6 »: PHP is a currency too | `PHP, 8.6` |
 | `CYLANDE`, marked as a name | nine letters | `Cylande` |
+| `11/2016`, the month of a position | « onze 2016èmes »: a fraction | `novembre 2016`, written by ICU in the language of the page: `CvService::period()` |
 
 - **A new rule is heard before it is written**, on a real voice, with its alternatives side by side.
 - **What the voice alone gets wrong is left alone.** « Neuromatrix » loses its x in Google's French voice, in any case.
@@ -90,7 +92,7 @@ What may be done is to write it **another right way**. `App\Services\SpokenTextS
 
 | Test | What it refuses |
 |---|---|
-| `spoken-text.spec.js`, on each public page | a symbol said; a text the stylesheet changes; punctuation alone; a word of five letters or more in capitals, in a text or a label; a text said twice in a row; the text for the ear, copied with the other |
+| `spoken-text.spec.js`, on each public page | a symbol said; a text the stylesheet changes; punctuation alone; a word of five letters or more in capitals, in a text or a label; a date in figures; a text said twice in a row; the text for the ear, copied with the other |
 | `spoken-text.spec.js`, on a phone and on a desk | a text for the ear that does not lie over the one that is drawn |
 | `silent-decoration.test.js` | a symbol in a view, a translation or a style that no browser test opens |
 | `ListenedPagesTest`, in the HTML alone | a public page that `helpers/public-pages.js` does not list; a component Blade could not read; a bare text under `uppercase`, up to what no browser test opens: the second factor, a refused form, the menus of an account |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http;
 
+use App\Services\TwoTexts;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Blade;
@@ -82,6 +83,33 @@ class DecorationComponentsTest extends TestCase
         $this->assertSame(2, $page->querySelector('p > .two-texts')?->childNodes->length);
         // `said` takes it out of the capitals of whatever holds it, and out of what is copied: _effects.scss.
         $this->assertSame('sr-only said', $page->querySelector('.two-texts > :last-child')?->getAttribute('class'));
+    }
+
+    /** @return array<string, array{string, string, string}> what a service draws, what it says, and what is heard */
+    public static function pairs(): array
+    {
+        return [
+            'both, as they were written' => ['11/2016', 'novembre 2016', 'novembre 2016'],
+            'the rules on words hold for it too' => ['CV', 'Mon CV', 'Mon C.V.'],
+            'nothing to say: never silence' => ['11/2016', '', '11/2016'],
+            'only spaces to say' => ['11/2016', ' ', '11/2016'],
+        ];
+    }
+
+    #[DataProvider('pairs')]
+    public function test_the_two_texts_of_a_service_are_taken_together(string $drawn, string $said, string $heard): void
+    {
+        $page = $this->read(Blade::render('<p><x-said :text="$texts" :capitals="false"/></p>', ['texts' => new TwoTexts($drawn, $said)]));
+
+        $this->assertSame([$drawn], $this->texts($page, 'p'));
+        $this->assertSame([$heard], $this->said($page, 'p'));
+    }
+
+    public function test_what_a_view_asks_to_say_wins_over_what_the_service_wrote(): void
+    {
+        $page = $this->read(Blade::render('<p><x-said :text="$texts" as="depuis 2016"/></p>', ['texts' => new TwoTexts('11/2016', 'novembre 2016')]));
+
+        $this->assertSame(['depuis 2016'], $this->said($page, 'p'));
     }
 
     public function test_its_class_and_attributes_go_to_what_is_drawn(): void

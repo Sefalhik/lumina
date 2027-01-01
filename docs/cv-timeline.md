@@ -109,7 +109,8 @@ scope makes it deterministic. Swapping either for an unstable sort loses the tie
 ## The period sentence has one author
 
 `CvService::period()` writes "04/2024 — 09/2026", or "04/2024 — aujourd'hui" while the position is
-held, and **both** the public page and the admin index read it — the latter through
+held, and the same in words for a screen reader: [Abbreviations and figures](screen-readers.md#abbreviations-and-figures).
+**Both** the public page and the admin index read it — the latter through
 `ExperienceService::adminRows()`. The index used to rebuild that ternary in Blade with its own
 label, so the same business rule lived in a service and in a template. Two tests now read the same
 string from both pages, so a format change on one side fails unless it is made on both.

@@ -85,7 +85,7 @@ test('an open-ended position is shown as current', async ({ page }) => {
     const entry = page.getByRole('listitem').filter({ hasText: JOB_TITLE });
 
     await expect(entry).toContainText(label('cv.current_badge'));
-    await expect(entry.getByText(label('cv.period_present'))).toBeVisible();
+    await expect(entry.getByText(`06/2022 — ${label('cv.period_present')}`, { exact: true })).toBeVisible();
 });
 
 test('setting an end date removes the current marker', async ({ page }) => {

@@ -200,6 +200,17 @@ class CvPageTest extends TestCase
         $this->assertSame(['Ligne principale', 'En parallèle'], $this->texts($page, '.cv-map p > span'));
     }
 
+    /** « 11/2016 » is a fraction for a voice: « onze 2016èmes » (LUMN-257). */
+    public function test_a_period_is_shown_in_figures_and_said_in_words_in_the_contents_as_in_the_position(): void
+    {
+        $this->career();
+        $page = $this->page();
+
+        $this->assertSame('Vantarel janvier 2009 — janvier 2016', $this->said($page, 'nav[data-section-spy] a')[2]);
+        $this->assertContains('janvier 2009 — janvier 2016', $this->said($page, '#vantarel header p'));
+        $this->assertContains('01/2009 — 01/2016', $this->texts($page, '#vantarel header p'));
+    }
+
     public function test_a_career_on_one_line_needs_no_legend(): void
     {
         $this->position('first', '2010-01-01', '2011-01-31');
@@ -219,6 +230,7 @@ class CvPageTest extends TestCase
 
         $this->assertSame(['Job at meridian'], $this->texts($position, 'h3'));
         $this->assertSame(['Meridian · Lille', '12/2018 — aujourd’hui', '8 ans 1 mois En poste'], $this->texts($position, 'header p'));
+        $this->assertSame(['Meridian, Lille', 'décembre 2018 — aujourd’hui', '8 ans 1 mois En poste'], $this->said($position, 'header p'));
         $this->assertSame(['Une accroche.'], $this->texts($position, '.cv-hook'));
         $this->assertSame(['Une accroche.', 'Un récit.', 'Sa suite, sur deux lignes.'], $this->texts($position, '.cv-story p'));
         $this->assertSame(['Réalisations'], $this->texts($position, 'h4'));
